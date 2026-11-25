@@ -1,0 +1,279 @@
+<?php
+
+namespace App\Http\Controllers\Siswa;
+
+use App\Http\Controllers\Controller;
+use App\Models\Jawaban;
+use App\Models\Ujian;
+use App\Models\UjianPeserta;
+use App\Services\PenilaianService;
+use Illuminate\Http\Request;
+
+class UjianController extends Controller
+{
+    public function __construct(private PenilaianService $penilaian) {}
+
+    /** Pastikan ujian ditujukan untuk kelas siswa & sedang diaktifkan. */
+    private function cekAkses(Ujian $ujian): void
+    {
+        $user = auth()->user();
+        $boleh = $ujian->is_active && (
+            $user->isRealSuperadmin()
+            || $ujian->kelas()->where('kelas.id', $user->kelas_id)->exists()
+        );
+        abort_unless($boleh, 403, 'Ujian ini tidak tersedia untuk kelas Anda.');
+
+        if (! $user->isRealSuperadmin()) {
+            $alasan = $user->alasanDibatasiUjian($ujian);
+            abort_if($alasan !== null, 403, $alasan);
+        }
+    }
+
+    /** Siswa hanya boleh mengakses data pengerjaan miliknya sendiri. */
+    private function attempt(Ujian $ujian): ?UjianPeserta
+    {
+        return UjianPeserta::where('ujian_id', $ujian->id)->where('user_id', auth()->id())->first();
+    }
+
+    /** Selesaikan otomatis bila waktu habis. Mengembalikan true jika sudah selesai. */
+    private function cekWaktu(UjianPeserta $p): bool
+    {
+        if ($p->isSelesai()) {
+            return true;
+        }
+        if (now()->gt($p->batas_at->copy()->addSeconds(15))) {
+            $this->penilaian->selesaikan($p, 'Waktu habis');
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function index(Request $request)
+    {
+        $user = auth()->user()->load('kelas.jurusan');
+        $attempts = UjianPeserta::where('user_id', $user->id)->get()->keyBy('ujian_id');
+
+        $semua = Ujian::with('mapel')->withCount('soal')
+            ->untukKelas($user->kelas_id)
+            ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', $v))
+            ->orderByDesc('waktu_mulai')->get();
+
+        $tab = $request->get('tab', 'tersedia');
+        $daftar = $semua->filter(function ($u) use ($attempts, $tab) {
+            $a = $attempts->get($u->id);
+            $selesai = $a && $a->isSelesai();
+
+            return match ($tab) {
+                'selesai' => $selesai,
+                'terlewat' => ! $a && $u->waktu_selesai->isPast(),
+                default => ! $selesai && ! (! $a && $u->waktu_selesai->isPast()), // tersedia & mendatang
+            };
+        })->values();
+
+        $count = [
+            'tersedia' => $semua->filter(fn ($u) => ! ($attempts->get($u->id)?->isSelesai()) && ! (! $attempts->has($u->id) && $u->waktu_selesai->isPast()))->count(),
+            'selesai' => $semua->filter(fn ($u) => $attempts->get($u->id)?->isSelesai())->count(),
+            'terlewat' => $semua->filter(fn ($u) => ! $attempts->has($u->id) && $u->waktu_selesai->isPast())->count(),
+        ];
+
+        $mapelList = $semua->pluck('mapel')->unique('id')->sortBy('nama')->values();
+
+        return view('siswa.ujian.index', compact('daftar', 'attempts', 'tab', 'count', 'mapelList', 'user'));
+    }
+
+    public function konfirmasi(Ujian $ujian)
+    {
+        $this->cekAkses($ujian);
+        $ujian->load('mapel')->loadCount('soal');
+        $attempt = $this->attempt($ujian);
+
+        if ($attempt && $this->cekWaktu($attempt)) {
+            return redirect()->route('siswa.ujian.hasil', $ujian);
+        }
+
+        return view('siswa.ujian.konfirmasi', compact('ujian', 'attempt'));
+    }
+
+    public function mulai(Request $request, Ujian $ujian)
+    {
+        $this->cekAkses($ujian);
+        $attempt = $this->attempt($ujian);
+
+        if ($attempt) {
+            return $this->cekWaktu($attempt)
+                ? redirect()->route('siswa.ujian.hasil', $ujian)
+                : redirect()->route('siswa.ujian.kerjakan', $ujian);
+        }
+
+        if (! $ujian->bisaDikerjakan()) {
+            return back()->with('error', 'Ujian belum dimulai atau sudah berakhir.');
+        }
+
+        $soalIds = $ujian->soal()->pluck('soal.id')->all();
+        if (empty($soalIds)) {
+            return back()->with('error', 'Ujian belum memiliki soal. Hubungi guru.');
+        }
+        if ($ujian->acak_soal) {
+            shuffle($soalIds);
+        }
+
+        $batas = now()->addMinutes($ujian->durasi);
+        if ($batas->gt($ujian->waktu_selesai)) {
+            $batas = $ujian->waktu_selesai->copy();
+        }
+
+        UjianPeserta::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => auth()->id(),
+            'mulai_at' => now(),
+            'batas_at' => $batas,
+            'status' => 'berlangsung',
+            'urutan_soal' => $soalIds,
+            'ip_address' => $request->ip(),
+        ]);
+
+        return redirect()->route('siswa.ujian.kerjakan', $ujian);
+    }
+
+    public function kerjakan(Ujian $ujian)
+    {
+        $this->cekAkses($ujian);
+        $attempt = $this->attempt($ujian);
+        if (! $attempt) {
+            return redirect()->route('siswa.ujian.konfirmasi', $ujian);
+        }
+        if ($this->cekWaktu($attempt)) {
+            return redirect()->route('siswa.ujian.hasil', $ujian);
+        }
+
+        $ujian->load('mapel', 'soal.passage');
+        $urutan = $attempt->urutan_soal ?: $ujian->soal->pluck('id')->all();
+        $soalList = $ujian->soal->whereIn('id', $urutan)
+            ->sortBy(fn ($s) => array_search($s->id, $urutan))->values();
+        $jawaban = $attempt->jawaban()->pluck('jawaban', 'soal_id');
+
+        return response()
+            ->view('siswa.ujian.kerjakan', compact('ujian', 'attempt', 'soalList', 'jawaban'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+
+    public function jawab(Request $request, Ujian $ujian)
+    {
+        $attempt = $this->attempt($ujian);
+        if (! $attempt || $this->cekWaktu($attempt)) {
+            return response()->json(['ok' => false, 'selesai' => true, 'redirect' => route('siswa.ujian.hasil', $ujian)]);
+        }
+
+        $data = $request->validate([
+            'soal_id' => 'required|integer',
+            'jawaban' => 'nullable|string|max:20000',
+        ]);
+        abort_unless(in_array((int) $data['soal_id'], $attempt->urutan_soal ?? []), 422);
+
+        Jawaban::updateOrCreate(
+            ['ujian_peserta_id' => $attempt->id, 'soal_id' => $data['soal_id']],
+            ['jawaban' => $data['jawaban']]
+        );
+
+        return response()->json(['ok' => true, 'sisa' => $attempt->sisaDetik()]);
+    }
+
+    public function pelanggaran(Request $request, Ujian $ujian)
+    {
+        $attempt = $this->attempt($ujian);
+        if (! $attempt || $this->cekWaktu($attempt)) {
+            return response()->json(['selesai' => true, 'redirect' => route('siswa.ujian.hasil', $ujian)]);
+        }
+
+        $attempt->increment('pelanggaran');
+        $max = $ujian->max_pelanggaran;
+
+        if ($attempt->pelanggaran >= $max) {
+            $this->penilaian->selesaikan($attempt, "Dihentikan otomatis: {$attempt->pelanggaran}x keluar dari halaman ujian");
+
+            return response()->json([
+                'selesai' => true,
+                'pelanggaran' => $attempt->pelanggaran,
+                'max' => $max,
+                'redirect' => route('siswa.ujian.hasil', $ujian),
+            ]);
+        }
+
+        return response()->json(['selesai' => false, 'pelanggaran' => $attempt->pelanggaran, 'max' => $max]);
+    }
+
+    public function selesai(Request $request, Ujian $ujian)
+    {
+        $attempt = $this->attempt($ujian);
+        if ($attempt && ! $attempt->isSelesai()) {
+            // simpan jawaban terakhir yang ikut terkirim (fallback jika autosave gagal)
+            foreach ((array) $request->input('jawaban', []) as $soalId => $isi) {
+                if (in_array((int) $soalId, $attempt->urutan_soal ?? []) && is_string($isi) && $isi !== '') {
+                    Jawaban::updateOrCreate(
+                        ['ujian_peserta_id' => $attempt->id, 'soal_id' => (int) $soalId],
+                        ['jawaban' => mb_substr($isi, 0, 20000)]
+                    );
+                }
+            }
+            $this->penilaian->selesaikan($attempt, $request->input('alasan') === 'waktu' ? 'Waktu habis' : null);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['redirect' => route('siswa.ujian.hasil', $ujian)]);
+        }
+
+        return redirect()->route('siswa.ujian.hasil', $ujian)->with('success', 'Ujian selesai. Jawaban Anda telah tersimpan.');
+    }
+
+    public function hasil(Ujian $ujian)
+    {
+        $attempt = $this->attempt($ujian);
+        if (! $attempt) {
+            return redirect()->route('dashboard');
+        }
+        if (! $this->cekWaktu($attempt)) {
+            return redirect()->route('siswa.ujian.kerjakan', $ujian);
+        }
+        $ujian->load('mapel', 'soal.passage');
+        $attempt->setRelation('ujian', $ujian);
+        $jawaban = $attempt->jawaban()->get();
+
+        $ringkas = [
+            'pg_total' => $ujian->soal->where('tipe', 'pg')->count(),
+            'pg_benar' => $jawaban->where('is_benar', true)->count(),
+            'essay_total' => $ujian->soal->where('tipe', 'essay')->count(),
+            'terjawab' => $jawaban->filter(fn ($j) => trim((string) $j->jawaban) !== '')->count(),
+        ];
+
+        return view('siswa.ujian.hasil', compact('ujian', 'attempt', 'ringkas'));
+    }
+
+    public function jadwal(Request $request)
+    {
+        $user = auth()->user()->load('kelas.jurusan');
+        $semuaUjian = Ujian::with('mapel')
+            ->untukKelas($user->kelas_id)
+            ->orderBy('waktu_mulai')
+            ->get();
+
+        $jenisList = [];
+        foreach (Ujian::JENIS as $k => $v) {
+            $cnt = $semuaUjian->where('jenis', $k)->count();
+            if ($cnt > 0) {
+                $jenisList[$k] = ['kode' => $k, 'label' => $v, 'count' => $cnt];
+            }
+        }
+
+        $jenisTerpilih = $request->get('jenis');
+        if (! $jenisTerpilih || ! isset($jenisList[$jenisTerpilih])) {
+            $jenisTerpilih = array_key_first($jenisList) ?: 'PTS';
+        }
+
+        $ujianList = $semuaUjian->where('jenis', $jenisTerpilih)->values();
+
+        return view('siswa.ujian.jadwal', compact('user', 'semuaUjian', 'ujianList', 'jenisList', 'jenisTerpilih'));
+    }
+}
+

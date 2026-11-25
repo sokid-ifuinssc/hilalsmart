@@ -1,0 +1,55 @@
+@php
+    $u = auth()->user();
+    $menu = [];
+
+    $menu[] = ['label' => 'Utama', 'items' => [
+        [$u->isSiswa() ? 'Beranda' : 'Dashboard', 'ri-dashboard-3-line', 'dashboard', 'dashboard'],
+    ]];
+
+    if ($u->isAdmin()) {
+        $menu[] = ['label' => 'Master Data', 'items' => [
+            ['Data Pengguna', 'ri-group-line', 'admin.pengguna.index', 'admin.pengguna.*'],
+            ['Cetak Kartu Ujian', 'ri-id-card-line', 'admin.kartu-ujian.index', 'admin.kartu-ujian.*'],
+            ['Pembatasan Ujian', 'ri-forbid-line', 'admin.pembatasan-ujian.index', 'admin.pembatasan-ujian.*'],
+            ['Data Jurusan', 'ri-git-branch-line', 'admin.jurusan.index', 'admin.jurusan.*'],
+            ['Data Kelas', 'ri-community-line', 'admin.kelas.index', 'admin.kelas.*'],
+            ['Data Mapel', 'ri-book-read-line', 'admin.mapel.index', 'admin.mapel.*'],
+        ]];
+    }
+
+    if ($u->isPengajar()) {
+        $mengajar = [];
+        if ($u->isGuru()) {
+            $mengajar[] = ['Mapel Saya', 'ri-book-open-line', 'guru.mapel.index', 'guru.mapel.*'];
+        }
+        $mengajar[] = ['Kelola Ujian', 'ri-file-list-3-line', 'ujian.index', 'ujian.*'];
+        $mengajar[] = ['Jadwal Serempak', 'ri-calendar-event-line', 'ujian.jadwal-serempak', 'ujian.jadwal-serempak*'];
+        $mengajar[] = ['Bank Soal', 'ri-questionnaire-line', 'soal.index', 'soal.*'];
+        $mengajar[] = ['Histori Nilai', 'ri-bar-chart-box-line', 'nilai.index', 'nilai.*'];
+        $menu[] = ['label' => $u->isAdmin() ? 'Ujian & Penilaian' : 'Mengajar', 'items' => $mengajar];
+    }
+
+    if ($u->isSiswa()) {
+        $menu[] = ['label' => 'Belajar', 'items' => [
+            ['Ujian', 'ri-edit-box-line', 'siswa.ujian.index', 'siswa.ujian.*'],
+            ['Jadwal Ujian', 'ri-calendar-event-line', 'siswa.ujian.jadwal', 'siswa.ujian.jadwal*'],
+            ['Mata Pelajaran', 'ri-book-read-line', 'siswa.mapel', 'siswa.mapel'],
+            ['Riwayat Nilai', 'ri-award-line', 'siswa.nilai', 'siswa.nilai'],
+            ['Kartu Ujian Saya', 'ri-id-card-line', 'siswa.kartu-ujian', 'siswa.kartu-ujian'],
+        ]];
+    }
+
+    $menu[] = ['label' => 'Akun', 'items' => [
+        ['Profil Saya', 'ri-user-settings-line', 'profil', 'profil*'],
+    ]];
+@endphp
+@foreach($menu as $group)
+    <div class="nav-label">{{ $group['label'] }}</div>
+    @foreach($group['items'] as [$label, $icon, $route, $pattern])
+        <a href="{{ route($route) }}" class="{{ request()->routeIs($pattern) ? 'active' : '' }}">
+            <i class="{{ $icon }}"></i>
+            <span>{{ $label }}</span>
+        </a>
+    @endforeach
+@endforeach
+

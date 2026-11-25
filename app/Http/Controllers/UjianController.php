@@ -1,0 +1,611 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Jawaban;
+use App\Models\Kelas;
+use App\Models\Mapel;
+use App\Models\Soal;
+use App\Models\Ujian;
+use App\Models\UjianPeserta;
+use App\Models\User;
+use App\Services\ExcelService;
+use App\Services\PenilaianService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class UjianController extends Controller
+{
+    private function authorizeUjian(Ujian $ujian): void
+    {
+        $this->authorizeMapel($ujian->mapel_id);
+    }
+
+    private function mapelList()
+    {
+        return Mapel::dapatDikelola(auth()->user())->with(['jurusan', 'jurusanList'])->orderBy('nama')->get();
+    }
+
+    public function index(Request $request)
+    {
+        $ujian = Ujian::with(['mapel', 'kelas', 'pembuat'])
+            ->withCount(['soal', 'peserta'])
+            ->dapatDikelola(auth()->user())
+            ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', $v))
+            ->when($request->jenis, fn ($q, $v) => $q->where('jenis', $v))
+            ->when($request->q, fn ($q, $v) => $q->where(fn ($w) => $w->where('judul', 'like', "%$v%")->orWhere('kode', 'like', "%$v%")))
+            ->when($request->status, function ($q, $v) {
+                $now = now();
+
+                return match ($v) {
+                    'nonaktif' => $q->where('is_active', false),
+                    'belum' => $q->where('is_active', true)->where('waktu_mulai', '>', $now),
+                    'berlangsung' => $q->where('is_active', true)->where('waktu_mulai', '<=', $now)->where('waktu_selesai', '>=', $now),
+                    'selesai' => $q->where('is_active', true)->where('waktu_selesai', '<', $now),
+                    default => $q,
+                };
+            })
+            ->latest('waktu_mulai')
+            ->paginate(10)->withQueryString();
+
+        return view('ujian.index', ['ujian' => $ujian, 'mapelList' => $this->mapelList()]);
+    }
+
+    public function create(Request $request)
+    {
+        $mapelList = $this->mapelList();
+        $defaultMapelId = $request->mapel && $mapelList->contains('id', (int) $request->mapel)
+            ? (int) $request->mapel
+            : ($mapelList->count() === 1 ? $mapelList->first()->id : null);
+
+        $defaultJenis = in_array($request->get('jenis'), array_keys(Ujian::JENIS), true)
+            ? $request->get('jenis')
+            : 'PTS';
+
+        $ujian = new Ujian([
+            'mapel_id' => $defaultMapelId, 'jenis' => $defaultJenis, 'durasi' => 60, 'kkm' => 75,
+            'max_pelanggaran' => 3, 'acak_soal' => true, 'acak_opsi' => false, 'tampilkan_nilai' => true,
+            'waktu_mulai' => now()->addDay()->setTime(7, 30), 'waktu_selesai' => now()->addDay()->setTime(9, 30),
+        ]);
+
+        return view('ujian.form', [
+            'ujian' => $ujian, 'mapelList' => $mapelList,
+            'jurusanList' => \App\Models\Jurusan::orderBy('kode')->get(),
+            'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'kelasTerpilih' => [],
+            'mapelTerpilih' => $defaultMapelId ? [$defaultMapelId] : [],
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        // Dukung input mapel_ids[] (banyak mapel serempak) maupun mapel_id (1 mapel)
+        $rawMapelIds = $request->input('mapel_ids', []);
+        if (empty($rawMapelIds) && $request->filled('mapel_id')) {
+            $rawMapelIds = [$request->input('mapel_id')];
+        }
+        $mapelIds = array_values(array_unique(array_filter(array_map('intval', (array) $rawMapelIds))));
+        $request->merge(['mapel_ids' => $mapelIds]);
+
+        $baseRules = [
+            'kode' => ['nullable', 'string', 'max:30', Rule::unique('ujian', 'kode')],
+            'judul' => 'required|string|max:255',
+            'mapel_ids' => 'required|array|min:1',
+            'mapel_ids.*' => 'exists:mapel,id',
+            'jenis' => ['required', Rule::in(array_keys(Ujian::JENIS))],
+            'durasi' => 'required|integer|min:1|max:600',
+            'waktu_mulai' => 'required|date',
+            'waktu_selesai' => 'required|date|after:waktu_mulai',
+            'kkm' => 'required|integer|min:0|max:100',
+            'max_pelanggaran' => 'required|integer|min:1|max:10',
+            'kelas_ids' => 'required|array|min:1',
+            'kelas_ids.*' => 'exists:kelas,id',
+            'keterangan' => 'nullable|string|max:2000',
+        ];
+
+        $data = $request->validate($baseRules, [], [
+            'kode' => 'Kode ujian', 'mapel_ids' => 'Mata pelajaran',
+            'waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai', 'kelas_ids' => 'Kelas tujuan',
+            'max_pelanggaran' => 'Batas pelanggaran', 'kkm' => 'KKM',
+        ]);
+
+        foreach ($mapelIds as $mId) {
+            $this->authorizeMapel((int) $mId);
+        }
+
+        $kelasIds = array_map('intval', $data['kelas_ids']);
+        $acakSoal = $request->boolean('acak_soal');
+        $acakOpsi = $request->boolean('acak_opsi');
+        $tampilkanNilai = $request->boolean('tampilkan_nilai');
+
+        // Jika hanya 1 mapel dipilih, alur langsung ke pemilihan soal ujian tersebut
+        if (count($mapelIds) === 1) {
+            $singleMapelId = $mapelIds[0];
+            $kode = filled($data['kode'] ?? null)
+                ? strtoupper(trim($data['kode']))
+                : $this->kodeBaru($data['jenis']);
+
+            $ujian = Ujian::create([
+                'kode' => $kode,
+                'judul' => $data['judul'],
+                'mapel_id' => $singleMapelId,
+                'created_by' => auth()->id(),
+                'jenis' => $data['jenis'],
+                'durasi' => $data['durasi'],
+                'waktu_mulai' => $data['waktu_mulai'],
+                'waktu_selesai' => $data['waktu_selesai'],
+                'kkm' => $data['kkm'],
+                'max_pelanggaran' => $data['max_pelanggaran'],
+                'keterangan' => $data['keterangan'] ?? null,
+                'acak_soal' => $acakSoal,
+                'acak_opsi' => $acakOpsi,
+                'tampilkan_nilai' => $tampilkanNilai,
+            ]);
+            $ujian->kelas()->sync($kelasIds);
+
+            return redirect()->route('ujian.soal', $ujian)
+                ->with('success', 'Ujian dibuat. Silakan pilih / generate soal dari bank soal.');
+        }
+
+        // Jika banyak mapel dipilih (serempak, misal PTS / PAS untuk banyak pelajaran sekaligus)
+        $mapels = Mapel::with(['jurusanList', 'kelas'])->whereIn('id', $mapelIds)->orderBy('nama')->get();
+        $kelasModels = Kelas::whereIn('id', $kelasIds)->get();
+        $sesuaikanKelas = $request->boolean('sesuaikan_kelas_mapel', true);
+        $createdCount = 0;
+
+        DB::transaction(function () use ($mapels, $data, $kelasIds, $kelasModels, $sesuaikanKelas, $acakSoal, $acakOpsi, $tampilkanNilai, &$createdCount) {
+            foreach ($mapels as $m) {
+                $judulDasar = trim($data['judul']);
+                $judulUjian = Str::contains(mb_strtolower($judulDasar), mb_strtolower($m->nama))
+                    ? $judulDasar
+                    : "{$judulDasar} — {$m->nama}";
+
+                // Tentukan kelas tujuan untuk mapel ini
+                $targetKelasIds = $kelasIds;
+                if ($sesuaikanKelas) {
+                    $mapelKelasIds = $m->kelas->pluck('id')->all();
+                    $mapelJurusanIds = array_values(array_unique(array_filter(array_merge(
+                        $m->jurusan_id ? [(int) $m->jurusan_id] : [],
+                        $m->jurusanList->pluck('id')->map(fn ($v) => (int) $v)->all()
+                    ))));
+
+                    if (! empty($mapelKelasIds)) {
+                        $matched = array_values(array_intersect($kelasIds, $mapelKelasIds));
+                        if (! empty($matched)) {
+                            $targetKelasIds = $matched;
+                        }
+                    } elseif (! empty($mapelJurusanIds)) {
+                        $matched = $kelasModels->whereIn('jurusan_id', $mapelJurusanIds)->pluck('id')->all();
+                        if (! empty($matched)) {
+                            $targetKelasIds = array_values($matched);
+                        }
+                    }
+                }
+
+                $u = Ujian::create([
+                    'kode' => $this->kodeBaru($data['jenis']),
+                    'judul' => $judulUjian,
+                    'mapel_id' => $m->id,
+                    'created_by' => auth()->id(),
+                    'jenis' => $data['jenis'],
+                    'durasi' => $data['durasi'],
+                    'waktu_mulai' => $data['waktu_mulai'],
+                    'waktu_selesai' => $data['waktu_selesai'],
+                    'kkm' => $data['kkm'],
+                    'max_pelanggaran' => $data['max_pelanggaran'],
+                    'keterangan' => $data['keterangan'] ?? null,
+                    'acak_soal' => $acakSoal,
+                    'acak_opsi' => $acakOpsi,
+                    'tampilkan_nilai' => $tampilkanNilai,
+                ]);
+                $u->kelas()->sync($targetKelasIds);
+                $createdCount++;
+            }
+        });
+
+        return redirect()->route('ujian.index', ['jenis' => $data['jenis']])
+            ->with('success', "Berhasil membuat {$createdCount} ujian {$data['jenis']} secara serempak. Silakan sesuaikan jadwal masing-masing mata pelajaran melalui tombol Atur Jadwal Serempak.");
+    }
+
+    public function edit(Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+
+        return view('ujian.form', [
+            'ujian' => $ujian, 'mapelList' => $this->mapelList(),
+            'jurusanList' => \App\Models\Jurusan::orderBy('kode')->get(),
+            'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'kelasTerpilih' => $ujian->kelas()->pluck('kelas.id')->all(),
+            'mapelTerpilih' => [$ujian->mapel_id],
+        ]);
+    }
+
+    public function update(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $data = $this->validated($request, $ujian->id);
+        $this->authorizeMapel((int) $data['mapel_id']);
+        $kelasIds = $data['kelas_ids'];
+        unset($data['kelas_ids']);
+
+        $ujian->update($data);
+        $ujian->kelas()->sync($kelasIds);
+
+        return redirect()->route('ujian.index')->with('success', 'Ujian diperbarui.');
+    }
+
+    public function destroy(Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->delete();
+
+        return back()->with('success', 'Ujian dihapus beserta hasilnya.');
+    }
+
+    public function toggle(Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        if (! $ujian->is_active) {
+            if ($ujian->soal()->count() === 0) {
+                return back()->with('error', 'Ujian belum memiliki soal. Tambahkan soal sebelum mengaktifkan.');
+            }
+            if ($ujian->kelas()->count() === 0) {
+                return back()->with('error', 'Ujian belum memiliki kelas tujuan.');
+            }
+        }
+        $ujian->update(['is_active' => ! $ujian->is_active]);
+
+        return back()->with('success', 'Ujian ' . ($ujian->is_active ? 'diaktifkan' : 'dinonaktifkan') . '.');
+    }
+
+    private function validated(Request $request, ?int $ignoreId = null): array
+    {
+        $data = $request->validate([
+            'kode' => ['nullable', 'string', 'max:30', Rule::unique('ujian', 'kode')->ignore($ignoreId)],
+            'judul' => 'required|string|max:255',
+            'mapel_id' => 'required|exists:mapel,id',
+            'jenis' => ['required', Rule::in(array_keys(Ujian::JENIS))],
+            'durasi' => 'required|integer|min:1|max:600',
+            'waktu_mulai' => 'required|date',
+            'waktu_selesai' => 'required|date|after:waktu_mulai',
+            'kkm' => 'required|integer|min:0|max:100',
+            'max_pelanggaran' => 'required|integer|min:1|max:10',
+            'kelas_ids' => 'required|array|min:1',
+            'kelas_ids.*' => 'exists:kelas,id',
+            'keterangan' => 'nullable|string|max:2000',
+        ], [], [
+            'kode' => 'Kode ujian', 'mapel_id' => 'Mata pelajaran',
+            'waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai', 'kelas_ids' => 'Kelas tujuan',
+            'max_pelanggaran' => 'Batas pelanggaran', 'kkm' => 'KKM',
+        ]);
+
+        $data['kode'] = filled($data['kode'] ?? null)
+            ? strtoupper(trim($data['kode']))
+            : $this->kodeBaru($data['jenis']);
+        $data['acak_soal'] = $request->boolean('acak_soal');
+        $data['acak_opsi'] = $request->boolean('acak_opsi');
+        $data['tampilkan_nilai'] = $request->boolean('tampilkan_nilai');
+
+        return $data;
+    }
+
+    private function kodeBaru(string $jenis): string
+    {
+        do {
+            $kode = strtoupper($jenis) . '-' . now()->format('ymd') . '-' . strtoupper(Str::random(4));
+        } while (Ujian::where('kode', $kode)->exists());
+
+        return $kode;
+    }
+
+    // ================= Soal ujian =================
+
+    public function preview(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->load(['mapel', 'kelas', 'soal.passage']);
+        $soalList = $ujian->soal->values();
+        $mode = $request->get('mode') === 'all' ? 'all' : 'interaktif';
+        $tampilkanKunci = $request->boolean('kunci', true);
+
+        return view('ujian.preview', compact('ujian', 'soalList', 'mode', 'tampilkanKunci'));
+    }
+
+    public function soal(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->load(['mapel', 'kelas', 'soal.mapel', 'soal.passage']);
+        $terpasang = $ujian->soal->pluck('id');
+
+        $mapelList = Mapel::dapatDikelola(auth()->user())->withCount('soal')->orderBy('nama')->get();
+        $selectedMapel = $request->get('mapel', (string) $ujian->mapel_id);
+        if ($selectedMapel !== 'all' && ! $mapelList->contains('id', (int) $selectedMapel)) {
+            $selectedMapel = (string) $ujian->mapel_id;
+        }
+
+        $bank = Soal::with('mapel')->dapatDikelola(auth()->user())
+            ->whereNotIn('soal.id', $terpasang)
+            ->when($selectedMapel !== 'all', fn ($q) => $q->where('mapel_id', $selectedMapel))
+            ->when($request->tipe, fn ($q, $v) => $q->where('tipe', $v))
+            ->when($request->q, fn ($q, $v) => $q->where('pertanyaan', 'like', "%$v%"))
+            ->latest()->get();
+
+        $targetMapelId = $selectedMapel !== 'all' ? (int) $selectedMapel : $ujian->mapel_id;
+        $sisaPg = Soal::where('mapel_id', $targetMapelId)->where('tipe', 'pg')->whereNotIn('id', $terpasang)->count();
+        $sisaEssay = Soal::where('mapel_id', $targetMapelId)->where('tipe', 'essay')->whereNotIn('id', $terpasang)->count();
+
+        return view('ujian.soal', compact('ujian', 'bank', 'mapelList', 'selectedMapel', 'targetMapelId', 'sisaPg', 'sisaEssay'));
+    }
+
+    private function attach(Ujian $ujian, array $ids): int
+    {
+        $existing = $ujian->soal()->pluck('soal.id')->all();
+        $ids = array_values(array_diff(array_map('intval', $ids), $existing));
+        $start = (int) DB::table('ujian_soal')->where('ujian_id', $ujian->id)->max('urutan');
+        $attach = [];
+        foreach ($ids as $i => $id) {
+            $attach[$id] = ['urutan' => $start + $i + 1];
+        }
+        $ujian->soal()->attach($attach);
+
+        return count($attach);
+    }
+
+    public function attachSoal(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $ids = Soal::dapatDikelola(auth()->user())->whereIn('soal.id', (array) $request->input('ids', []))->pluck('soal.id')->all();
+        $n = $this->attach($ujian, $ids);
+
+        return back()->with('success', "$n soal dari bank soal berhasil dipasang ke ujian.");
+    }
+
+    public function generateSoal(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $data = $request->validate([
+            'mapel_id' => 'nullable|exists:mapel,id',
+            'jumlah_pg' => 'nullable|integer|min:0|max:500',
+            'jumlah_essay' => 'nullable|integer|min:0|max:100',
+        ]);
+        $targetMapelId = (int) ($data['mapel_id'] ?? $ujian->mapel_id);
+        $this->authorizeMapel($targetMapelId);
+        $terpasang = $ujian->soal()->pluck('soal.id');
+
+        $pick = function ($tipe, $n) use ($targetMapelId, $terpasang) {
+            if ($n <= 0) {
+                return [];
+            }
+
+            return Soal::where('mapel_id', $targetMapelId)->where('tipe', $tipe)
+                ->whereNotIn('id', $terpasang)->inRandomOrder()->limit($n)->pluck('id')->all();
+        };
+
+        $ids = array_merge($pick('pg', (int) ($data['jumlah_pg'] ?? 0)), $pick('essay', (int) ($data['jumlah_essay'] ?? 0)));
+        $n = $this->attach($ujian, $ids);
+
+        return back()->with('success', "Generate selesai: $n soal diambil acak dari bank soal.");
+    }
+
+    public function storeSoalBaru(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $request->merge(['mapel_id' => $ujian->mapel_id]);
+        $data = $request->validate(SoalController::rules(), [], SoalController::attributes());
+        if ($data['tipe'] === 'pg' && empty($data['opsi_' . strtolower((string) $data['kunci'])])) {
+            return back()->withInput()->withErrors(['kunci' => 'Kunci jawaban menunjuk ke opsi yang kosong.']);
+        }
+
+        $attrs = SoalController::normalisasi($data) + ['created_by' => auth()->id()];
+        $attrs = SoalController::prosesMediaDanWacana($request, $attrs);
+
+        $soal = Soal::create($attrs);
+        $this->attach($ujian, [$soal->id]);
+
+        return back()->with('success', 'Soal baru disimpan ke bank soal dan ditambahkan ke ujian.');
+    }
+
+    public function detachSoal(Ujian $ujian, Soal $soal)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->soal()->detach($soal->id);
+
+        return back()->with('success', 'Soal dilepas dari ujian (tetap ada di bank soal).');
+    }
+
+    public function detachAll(Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->soal()->detach();
+
+        return back()->with('success', 'Semua soal dilepas dari ujian.');
+    }
+
+    // ================= Hasil =================
+
+    private function daftarSiswa(Ujian $ujian, ?int $kelasId = null)
+    {
+        $kelasIds = $kelasId ? [$kelasId] : $ujian->kelas->pluck('id')->all();
+
+        return User::siswa()->with('kelas')->whereIn('kelas_id', $kelasIds)
+            ->orderBy('kelas_id')->orderBy('name')->get();
+    }
+
+    public function hasil(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->load(['mapel', 'kelas'])->loadCount('soal');
+
+        $siswa = $this->daftarSiswa($ujian, $request->kelas ? (int) $request->kelas : null);
+        $peserta = UjianPeserta::where('ujian_id', $ujian->id)->get()->keyBy('user_id');
+        $ids = $siswa->pluck('id');
+        $selesai = $peserta->where('status', 'selesai')->whereIn('user_id', $ids);
+
+        $ringkas = [
+            'total' => $siswa->count(),
+            'selesai' => $selesai->count(),
+            'berlangsung' => $peserta->where('status', 'berlangsung')->whereIn('user_id', $ids)->count(),
+            'rata' => $selesai->count() ? round((float) $selesai->avg('nilai'), 2) : 0,
+            'tuntas' => $selesai->filter(fn ($p) => (float) $p->nilai >= $ujian->kkm)->count(),
+        ];
+
+        return view('ujian.hasil', compact('ujian', 'siswa', 'peserta', 'ringkas'));
+    }
+
+    public function exportHasil(Ujian $ujian, ExcelService $excel)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->load(['mapel', 'kelas']);
+        $siswa = $this->daftarSiswa($ujian);
+        $peserta = UjianPeserta::where('ujian_id', $ujian->id)->get()->keyBy('user_id');
+
+        $rows = $siswa->values()->map(function ($m, $i) use ($peserta, $ujian) {
+            $p = $peserta->get($m->id);
+
+            return [
+                $i + 1, $m->username, $m->name, $m->kelas?->nama,
+                $p ? ($p->isSelesai() ? 'Selesai' : 'Berlangsung') : 'Belum ikut',
+                $p?->nilai ?? '',
+                $p && $p->isSelesai() ? ((float) $p->nilai >= $ujian->kkm ? 'Tuntas' : 'Belum tuntas') : '',
+                $p?->pelanggaran ?? '', $p?->selesai_at?->format('d/m/Y H:i') ?? '', $p?->catatan ?? '',
+            ];
+        })->all();
+
+        return $excel->download(
+            'hasil_' . Str::slug($ujian->kode) . '.xlsx',
+            ['No', 'NIS', 'Nama', 'Kelas', 'Status', 'Nilai', 'Ketuntasan', 'Pelanggaran', 'Selesai', 'Catatan'],
+            $rows, 'Hasil',
+            [$ujian->judul . ' - ' . $ujian->mapel->nama . ' (' . $ujian->jenis_label . ') | KKM ' . $ujian->kkm]
+        );
+    }
+
+    public function detailPeserta(Ujian $ujian, UjianPeserta $peserta, PenilaianService $penilaian)
+    {
+        $this->authorizeUjian($ujian);
+        abort_unless($peserta->ujian_id === $ujian->id, 404);
+        $peserta->load(['user.kelas', 'jawaban']);
+        $ujian->load('soal.passage', 'mapel');
+        $jawaban = $peserta->jawaban->keyBy('soal_id');
+        $urutan = $peserta->urutan_soal ?: $ujian->soal->pluck('id')->all();
+        $soalList = $ujian->soal->sortBy(fn ($s) => array_search($s->id, $urutan))->values();
+
+        return view('ujian.peserta', compact('ujian', 'peserta', 'jawaban', 'soalList', 'penilaian'));
+    }
+
+    public function updateSkor(Request $request, Ujian $ujian, UjianPeserta $peserta, PenilaianService $penilaian)
+    {
+        $this->authorizeUjian($ujian);
+        abort_unless($peserta->ujian_id === $ujian->id, 404);
+        abort_unless($peserta->isSelesai(), 422, 'Ujian peserta belum selesai.');
+        $skor = (array) $request->input('skor', []);
+        $soalMap = $ujian->soal->keyBy('id');
+
+        foreach ($skor as $soalId => $nilai) {
+            $soal = $soalMap->get((int) $soalId);
+            if (! $soal || $soal->isPg() || $nilai === null || $nilai === '' || ! is_numeric($nilai)) {
+                continue;
+            }
+            $nilai = max(0, min((float) $nilai, (float) $soal->bobot));
+            Jawaban::updateOrCreate(
+                ['ujian_peserta_id' => $peserta->id, 'soal_id' => $soal->id],
+                ['skor' => $nilai, 'skor_manual' => true]
+            );
+        }
+        $penilaian->hitungNilai($peserta);
+
+        return back()->with('success', 'Skor essay diperbarui. Nilai akhir: ' . $peserta->nilai);
+    }
+
+    public function resetPeserta(Ujian $ujian, UjianPeserta $peserta)
+    {
+        $this->authorizeUjian($ujian);
+        abort_unless($peserta->ujian_id === $ujian->id, 404);
+        $peserta->delete();
+
+        return back()->with('success', 'Data ujian peserta direset. Siswa dapat mengulang ujian.');
+    }
+
+    // ================= Atur Jadwal Serempak & Cetak Jadwal =================
+
+    public function jadwalSerempak(Request $request)
+    {
+        $user = auth()->user();
+        $jenisList = Ujian::JENIS;
+        $jenisTerpilih = $request->get('jenis');
+        if (! $jenisTerpilih || ! array_key_exists($jenisTerpilih, $jenisList)) {
+            $jenisTerpilih = Ujian::dapatDikelola($user)->latest('waktu_mulai')->value('jenis') ?: 'PTS';
+        }
+
+        $ujianList = Ujian::with(['mapel', 'kelas'])
+            ->withCount('soal')
+            ->dapatDikelola($user)
+            ->where('jenis', $jenisTerpilih)
+            ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', $v))
+            ->when($request->kelas, fn ($q, $v) => $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', $v)))
+            ->orderBy('waktu_mulai')
+            ->orderBy('id')
+            ->get();
+
+        $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
+        $mapelList = $this->mapelList();
+
+        return view('ujian.jadwal-serempak', compact('ujianList', 'jenisList', 'jenisTerpilih', 'kelasList', 'mapelList'));
+    }
+
+    public function updateJadwalSerempak(Request $request)
+    {
+        $user = auth()->user();
+        $data = $request->validate([
+            'jadwal' => 'required|array',
+            'jadwal.*.waktu_mulai' => 'required|date',
+            'jadwal.*.waktu_selesai' => 'required|date|after:jadwal.*.waktu_mulai',
+            'jadwal.*.durasi' => 'required|integer|min:1|max:600',
+            'jadwal.*.is_active' => 'nullable|boolean',
+        ], [], [
+            'jadwal.*.waktu_mulai' => 'Waktu mulai',
+            'jadwal.*.waktu_selesai' => 'Waktu selesai',
+            'jadwal.*.durasi' => 'Durasi',
+        ]);
+
+        $count = 0;
+        DB::transaction(function () use ($data, $user, &$count) {
+            foreach ($data['jadwal'] as $ujianId => $row) {
+                $ujian = Ujian::dapatDikelola($user)->find((int) $ujianId);
+                if (! $ujian) {
+                    continue;
+                }
+                $ujian->update([
+                    'waktu_mulai' => $row['waktu_mulai'],
+                    'waktu_selesai' => $row['waktu_selesai'],
+                    'durasi' => (int) $row['durasi'],
+                    'is_active' => ! empty($row['is_active']),
+                ]);
+                $count++;
+            }
+        });
+
+        return back()->with('success', "Jadwal untuk {$count} mata pelajaran berhasil diperbarui.");
+    }
+
+    public function cetakJadwal(Request $request)
+    {
+        $user = auth()->user();
+        $jenisList = Ujian::JENIS;
+        $jenisTerpilih = $request->get('jenis', 'PTS');
+
+        $ujianList = Ujian::with(['mapel', 'kelas'])
+            ->dapatDikelola($user)
+            ->where('jenis', $jenisTerpilih)
+            ->when($request->kelas, fn ($q, $v) => $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', $v)))
+            ->orderBy('waktu_mulai')
+            ->get();
+
+        $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
+        $kelasAktif = $request->kelas ? Kelas::find((int) $request->kelas) : null;
+
+        return view('ujian.cetak-jadwal', compact('ujianList', 'jenisList', 'jenisTerpilih', 'kelasList', 'kelasAktif'));
+    }
+}
+
