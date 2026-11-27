@@ -74,7 +74,13 @@
                         <td>
                             <div class="cell-user">
                                 <div class="avatar">{{ $u->inisial }}</div>
-                                <div><div class="n">{{ $u->name }}</div><div class="u mono">{{ $u->username }}</div></div>
+                                <div>
+                                    <div class="n">{{ $u->name }}</div>
+                                    <div class="u mono">{{ $u->username }}</div>
+                                    @if($u->isSiswa() && $u->nisn)
+                                        <div class="u mono" style="font-size:.7rem;">NISN/NIS: {{ $u->nisn }}</div>
+                                    @endif
+                                </div>
                             </div>
                         </td>
                         <td>

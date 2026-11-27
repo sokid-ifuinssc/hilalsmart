@@ -35,6 +35,11 @@
                         <input type="text" id="username" name="username" class="form-control @error('username') is-invalid @enderror" value="{{ old('username', $user->username) }}" required maxlength="50" autocapitalize="none">
                         <div class="form-hint">Dipakai untuk login. Huruf, angka, titik, strip, garis bawah.</div>
                     </div>
+                    <div class="form-group" id="boxNisn">
+                        <label class="form-label" for="nisn">NISN / NIS</label>
+                        <input type="text" id="nisn" name="nisn" class="form-control mono @error('nisn') is-invalid @enderror" value="{{ old('nisn', $user->nisn) }}" maxlength="50" placeholder="Masukkan NISN atau NIS resmi siswa (tampil di Kartu Ujian)">
+                        <div class="form-hint">Ditampilkan pada kolom <strong>NISN / NIS</strong> di Kartu Peserta Ujian (terpisah dari username login).</div>
+                    </div>
                     <div class="form-group">
                         <label class="form-label" for="name">Nama lengkap <span class="req">*</span></label>
                         <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $user->name) }}" required maxlength="150">
@@ -131,10 +136,11 @@
     function onRoleChange() {
         const r = (document.querySelector('input[name=role]:checked') || document.querySelector('input[name=role][type=hidden]')).value;
         document.getElementById('boxKelas').classList.toggle('hidden', r !== 'siswa');
+        document.getElementById('boxNisn').classList.toggle('hidden', r !== 'siswa');
         document.getElementById('boxMapel').classList.toggle('hidden', r !== 'guru');
         const adm = document.getElementById('boxAdmin');
         if (adm) adm.classList.toggle('hidden', !(r === 'guru' || r === 'tendik'));
-        document.getElementById('lblUsername').textContent = r === 'siswa' ? 'NIS' : (r === 'superadmin' ? 'Username' : 'NIP / NUPTK / Username');
+        document.getElementById('lblUsername').textContent = r === 'siswa' ? 'Username Login' : (r === 'superadmin' ? 'Username' : 'NIP / NUPTK / Username');
     }
     function acakPassword() {
         const chars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';

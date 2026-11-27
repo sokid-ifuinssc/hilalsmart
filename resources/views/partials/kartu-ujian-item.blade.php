@@ -13,7 +13,7 @@
             <div class="ec-title">KARTU PESERTA {{ strtoupper($paket->nama) }}</div>
             <div class="ec-sub">{{ strtoupper($paket->jenis_label) }} &middot; TP {{ $tahunAjaran }}</div>
         </div>
-        <img src="{{ asset('images/icon-hilalsmart.png') }}" alt="HilalSmart" class="ec-logo">
+        <div style="width: 40px; flex-shrink: 0;" aria-hidden="true"></div>
     </div>
 
     <div class="ec-body">
@@ -23,8 +23,8 @@
                 <td class="val fw-700">{{ $siswa->name }}</td>
             </tr>
             <tr>
-                <td class="lbl">NIS / No. Induk</td><td class="sep">:</td>
-                <td class="val mono">{{ $siswa->username }}</td>
+                <td class="lbl">NISN / NIS</td><td class="sep">:</td>
+                <td class="val mono">{{ $siswa->nisn ?: '-' }}</td>
             </tr>
             <tr>
                 <td class="lbl">Kelas / Jurusan</td><td class="sep">:</td>

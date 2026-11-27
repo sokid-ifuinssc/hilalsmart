@@ -7,6 +7,7 @@ use App\Models\PaketUjian;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class KartuUjianController extends Controller
 {
@@ -41,7 +42,13 @@ class KartuUjianController extends Controller
                     ->where('ruang_ujian_id', (int) $request->input('ruang_id'))->pluck('user_id')))
                 ->when($request->filled('q'), function ($q) use ($request) {
                     $v = trim((string) $request->input('q'));
-                    $q->where(fn ($w) => $w->where('name', 'like', "%$v%")->orWhere('username', 'like', "%$v%"));
+                    $punyaNisn = Schema::hasColumn('users', 'nisn');
+                    $q->where(function ($w) use ($v, $punyaNisn) {
+                        $w->where('name', 'like', "%$v%")->orWhere('username', 'like', "%$v%");
+                        if ($punyaNisn) {
+                            $w->orWhere('nisn', 'like', "%$v%");
+                        }
+                    });
                 })
                 ->orderBy('kelas_id')->orderBy('name')->get();
 

@@ -10,6 +10,7 @@ use App\Services\ExcelService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -28,7 +29,15 @@ class PenggunaController extends Controller
             ->when(in_array($request->role, ['guru', 'tendik', 'siswa']), fn ($q) => $q->where('role', $request->role))
             ->when($request->kelas, fn ($q, $v) => $q->where('kelas_id', $v))
             ->when($request->status !== null && $request->status !== '', fn ($q) => $q->where('is_active', (bool) $request->status))
-            ->when($request->q, fn ($q, $v) => $q->where(fn ($w) => $w->where('name', 'like', "%$v%")->orWhere('username', 'like', "%$v%")))
+            ->when($request->q, function ($q, $v) {
+                $punyaNisn = Schema::hasColumn('users', 'nisn');
+                $q->where(function ($w) use ($v, $punyaNisn) {
+                    $w->where('name', 'like', "%$v%")->orWhere('username', 'like', "%$v%");
+                    if ($punyaNisn) {
+                        $w->orWhere('nisn', 'like', "%$v%");
+                    }
+                });
+            })
             ->orderByRaw("CASE role WHEN 'superadmin' THEN 0 WHEN 'guru' THEN 1 WHEN 'tendik' THEN 2 ELSE 3 END")
             ->orderBy('kelas_id')->orderBy('name');
     }
@@ -237,10 +246,10 @@ class PenggunaController extends Controller
             $contohKelas = Kelas::orderBy('nama')->value('nama') ?: 'X TKJ 1';
 
             return $excel->download('template_siswa.xlsx',
-                ['username', 'nama', 'kelas', 'jenis_kelamin', 'email', 'no_hp', 'password'],
-                [['2630801001', 'Ahmad Fauzi', $contohKelas, 'L', 'ahmad@smkalhilal.sch.id', '08123456789', '']],
+                ['username', 'nisn', 'nama', 'kelas', 'jenis_kelamin', 'email', 'no_hp', 'password'],
+                [['ahmadfauzi', '0081234567', 'Ahmad Fauzi', $contohKelas, 'L', 'ahmad@smkalhilal.sch.id', '08123456789', '']],
                 'Siswa',
-                ['Template impor siswa. username = NIS. Kelas harus sudah terdaftar (nama persis). Password dikosongkan = sama dengan username.']
+                ['Template impor siswa. username = akun login; nisn = NISN/NIS (tampil di kartu ujian). Kelas harus sudah terdaftar (nama persis). Password dikosongkan = dibuatkan unik otomatis.']
             );
         }
 
@@ -289,10 +298,11 @@ class PenggunaController extends Controller
         $kelasMap = Kelas::all()->keyBy(fn ($k) => mb_strtolower(trim($k->nama)));
         $mapelByKode = Mapel::all()->keyBy(fn ($m) => mb_strtolower(trim($m->kode)));
         $mapelByNama = Mapel::all()->keyBy(fn ($m) => mb_strtolower(trim($m->nama)));
+        $punyaKolomNisn = Schema::hasColumn('users', 'nisn');
         $baru = $update = 0;
         $gagal = [];
 
-        DB::transaction(function () use ($rows, $jenis, $kelasMap, $mapelByKode, $mapelByNama, &$baru, &$update, &$gagal) {
+        DB::transaction(function () use ($rows, $jenis, $kelasMap, $mapelByKode, $mapelByNama, $punyaKolomNisn, &$baru, &$update, &$gagal) {
             foreach ($rows as $i => $r) {
                 $baris = $r['_row'] ?? ($i + 2);
                 $username = ExcelService::pick($r, ['username', 'nis', 'nip', 'nuptk']);
@@ -332,6 +342,15 @@ class PenggunaController extends Controller
                         continue;
                     }
                     $attrs['kelas_id'] = $kelas->id;
+                    if ($punyaKolomNisn) {
+                        $nisn = ExcelService::pick($r, ['nisn', 'nisn_nis', 'no_induk']);
+                        if ($nisn === '' && ExcelService::pick($r, ['username']) !== '' && ExcelService::pick($r, ['nis']) !== '') {
+                            $nisn = ExcelService::pick($r, ['nis']);
+                        }
+                        if ($nisn !== '') {
+                            $attrs['nisn'] = mb_substr($nisn, 0, 50);
+                        }
+                    }
                 } else {
                     $adminVal = mb_strtolower(ExcelService::pick($r, ['admin', 'is_admin']));
                     if ($adminVal !== '') {
@@ -398,7 +417,7 @@ class PenggunaController extends Controller
     public function export(Request $request, ExcelService $excel)
     {
         $rows = $this->filtered($request)->with('mapelDiampu')->get()->values()->map(fn ($u, $i) => [
-            $i + 1, $u->username, $u->password_plain ?: $u->username, $u->name, $u->role_label, $u->kelas?->nama ?? '',
+            $i + 1, $u->username, $u->isSiswa() ? ($u->nisn ?? '') : '', $u->password_plain ?: $u->username, $u->name, $u->role_label, $u->kelas?->nama ?? '',
             $u->jenis_kelamin ?? '', $u->email ?? '', $u->no_hp ?? '',
             $u->is_admin || $u->isSuperadmin() ? 'Ya' : 'Tidak',
             $u->isGuru() ? $u->mapelDiampu->pluck('kode')->join(', ') : '',
@@ -406,7 +425,7 @@ class PenggunaController extends Controller
         ])->all();
 
         return $excel->download('data_pengguna.xlsx',
-            ['No', 'username', 'password', 'nama', 'peran', 'kelas', 'jenis_kelamin', 'email', 'no_hp', 'admin', 'mapel', 'status'],
+            ['No', 'username', 'nisn', 'password', 'nama', 'peran', 'kelas', 'jenis_kelamin', 'email', 'no_hp', 'admin', 'mapel', 'status'],
             $rows, 'Pengguna', ['Data pengguna HilalSmart - SMK Plus Al Hilal (dapat diedit & diimpor kembali)']
         );
     }
@@ -451,6 +470,7 @@ class PenggunaController extends Controller
         $data = $request->validate([
             'role' => ['required', Rule::in($allowedRoles)],
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-]+$/', Rule::unique('users', 'username')->ignore($user?->id)],
+            'nisn' => 'nullable|string|max:50',
             'name' => 'required|string|max:150',
             'email' => 'nullable|email|max:150',
             'no_hp' => 'nullable|string|max:25',
@@ -462,7 +482,7 @@ class PenggunaController extends Controller
         ], [
             'username.regex' => 'Username hanya boleh huruf, angka, titik, strip, dan garis bawah.',
         ], [
-            'role' => 'Peran', 'username' => 'Username (NIS/NIP)', 'name' => 'Nama',
+            'role' => 'Peran', 'username' => 'Username', 'nisn' => 'NISN / NIS', 'name' => 'Nama',
             'kelas_id' => 'Kelas', 'jenis_kelamin' => 'Jenis kelamin', 'no_hp' => 'No. HP',
         ]);
 
@@ -473,6 +493,11 @@ class PenggunaController extends Controller
         $data['is_admin'] = in_array($data['role'], ['guru', 'tendik']) && $request->boolean('is_admin');
         $data['is_active'] = $request->boolean('is_active', true);
         $data['kelas_id'] = $data['role'] === 'siswa' ? $data['kelas_id'] : null;
+        if (Schema::hasColumn('users', 'nisn')) {
+            $data['nisn'] = ($data['role'] === 'siswa' && filled($data['nisn'] ?? null)) ? trim((string) $data['nisn']) : null;
+        } else {
+            unset($data['nisn']);
+        }
         $data['mapel_ids'] = $data['role'] === 'guru' ? ($data['mapel_ids'] ?? []) : [];
 
         return $data;

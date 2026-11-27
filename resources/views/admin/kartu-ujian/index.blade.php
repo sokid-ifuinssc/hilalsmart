@@ -38,7 +38,7 @@
                     <input type="hidden" name="paket_id" value="{{ $paket->id }}">
                     <div class="search">
                         <i class="ri-search-line"></i>
-                        <input type="search" name="q" class="form-control" placeholder="Cari nama / NIS siswa…" value="{{ request('q') }}">
+                        <input type="search" name="q" class="form-control" placeholder="Cari nama / NISN / username…" value="{{ request('q') }}">
                     </div>
                     <select name="kelas_id" class="form-select" onchange="this.form.submit()">
                         <option value="">Semua kelas peserta</option>

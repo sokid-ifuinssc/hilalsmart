@@ -34,7 +34,7 @@ class User extends Authenticatable
     ];
 
     protected $fillable = [
-        'username', 'name', 'email', 'no_hp', 'jenis_kelamin', 'role',
+        'username', 'nisn', 'name', 'email', 'no_hp', 'jenis_kelamin', 'role',
         'is_admin', 'is_active', 'izin_ujian', 'alasan_blokir_ujian',
         'must_change_password', 'kelas_id', 'password', 'password_plain',
     ];
