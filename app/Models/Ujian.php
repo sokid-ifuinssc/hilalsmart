@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class Ujian extends Model
 {
@@ -63,11 +65,33 @@ class Ujian extends Model
         return $this->belongsToMany(Kelas::class, 'ujian_kelas');
     }
 
+    private static ?bool $cachePunyaKolomHalaman = null;
+
+    /**
+     * Nama Fungsi: punyaKolomHalaman
+     * Algoritma: Cek ketersediaan kolom `halaman` pada tabel `ujian_soal` (di-cache per request) agar aman bila migrasi belum dijalankan.
+     */
+    public static function punyaKolomHalaman(): bool
+    {
+        if (self::$cachePunyaKolomHalaman !== null) {
+            return self::$cachePunyaKolomHalaman;
+        }
+
+        try {
+            return self::$cachePunyaKolomHalaman = Schema::hasColumn('ujian_soal', 'halaman');
+        } catch (\Throwable) {
+            return self::$cachePunyaKolomHalaman = false;
+        }
+    }
+
     public function soal(): BelongsToMany
     {
+        $pivotCols = self::punyaKolomHalaman() ? ['urutan', 'halaman'] : ['urutan'];
+
         return $this->belongsToMany(Soal::class, 'ujian_soal')
-            ->withPivot('urutan')
-            ->orderBy('ujian_soal.urutan');
+            ->withPivot($pivotCols)
+            ->orderBy('ujian_soal.urutan')
+            ->orderBy('ujian_soal.id');
     }
 
     public function peserta(): HasMany
@@ -184,6 +208,71 @@ class Ujian extends Model
         }
 
         return array_diff_key(self::JENIS, array_flip(self::JENIS_PANITIA));
+    }
+
+    /**
+     * Nama Fungsi: kelompokkanHalaman
+     * Algoritma:
+     * 1. Iterasi koleksi soal secara berurutan (`0..N-1`).
+     * 2. Jika soal memiliki grup `halaman` yang sama secara berurutan dengan halaman aktif, gabungkan dalam satu halaman.
+     * 3. Soal tanpa grup atau dengan grup berbeda membuka halaman baru; kembalikan `halaman` dan peta `soal_ke_halaman`.
+     */
+    public static function kelompokkanHalaman(Collection $soalList): array
+    {
+        $pages = [];
+        $map = [];
+        $punyaKolom = self::punyaKolomHalaman();
+        $grupSebelumnya = null;
+
+        foreach ($soalList->values() as $idx => $s) {
+            $grup = $punyaKolom ? ($s->pivot?->halaman ?? null) : null;
+            $grupId = $grup !== null ? (int) $grup : null;
+
+            $gabungKeSebelumnya = $grupId !== null
+                && $grupSebelumnya !== null
+                && $grupId === $grupSebelumnya
+                && ! empty($pages);
+
+            if (! $gabungKeSebelumnya) {
+                $pages[] = ['grup' => $grupId, 'items' => []];
+            }
+
+            $pageIdx = count($pages) - 1;
+            $pages[$pageIdx]['items'][] = [
+                'idx' => $idx,
+                'nomor' => $idx + 1,
+                'soal' => $s,
+            ];
+            $map[$idx] = $pageIdx;
+            $grupSebelumnya = $grupId;
+        }
+
+        return [
+            'halaman' => $pages,
+            'soal_ke_halaman' => $map,
+        ];
+    }
+
+    /**
+     * Nama Fungsi: acakDenganGrupHalaman
+     * Algoritma:
+     * 1. Kelompokkan soal ke blok halaman via `kelompokkanHalaman()`.
+     * 2. Acak urutan antar blok halaman sehingga soal yang digabung dalam 1 halaman tetap berdampingan.
+     * 3. Kembalikan array ID soal yang sudah diratakan.
+     */
+    public static function acakDenganGrupHalaman(Collection $soalList): array
+    {
+        $halaman = self::kelompokkanHalaman($soalList)['halaman'];
+        shuffle($halaman);
+
+        $ids = [];
+        foreach ($halaman as $blok) {
+            foreach ($blok['items'] as $it) {
+                $ids[] = (int) $it['soal']->id;
+            }
+        }
+
+        return $ids;
     }
 }
 

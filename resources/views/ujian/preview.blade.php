@@ -59,100 +59,125 @@
                 <div class="alert alert-info mb-3">
                     <i class="ri-information-line"></i>
                     <div>
-                        <strong>Pratinjau Ujian ({{ $soalList->count() }} soal):</strong>
-                        Halaman ini menampilkan soal, bacaan/wacana, gambar, dan video persis seperti tampilan lembar ujian siswa. Jawaban yang Anda klik di sini hanya uji coba dan tidak tersimpan.
+                        <strong>Pratinjau Ujian ({{ $soalList->count() }} soal &middot; {{ count($halamanList) }} halaman):</strong>
+                        Halaman ini menampilkan soal, grup halaman, bacaan/wacana, gambar, dan video persis seperti tampilan lembar ujian siswa. Jawaban yang Anda klik di sini hanya uji coba dan tidak tersimpan.
                     </div>
                 </div>
 
-                @foreach($soalList as $idx => $s)
-                    <div class="question-card soal-panel" id="panel-{{ $idx }}" style="{{ $idx === 0 ? '' : 'display:none;' }}">
-                        <div class="qhead">
-                            <div class="flex items-center gap-2 wrap">
-                                <span class="qno">Soal No. {{ $idx + 1 }} / {{ $soalList->count() }}</span>
-                                <span class="badge {{ $s->isPg() ? 'badge-blue' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
-                                @if($s->passage_id)
-                                    <span class="badge badge-green"><i class="ri-article-line"></i> Bacaan #{{ $s->passage_id }}</span>
-                                @endif
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span class="badge">Bobot {{ $s->bobot }}</span>
-                                <a href="{{ route('soal.edit', $s) }}" class="btn btn-ghost btn-sm" title="Edit soal ini di Bank Soal">
-                                    <i class="ri-edit-line"></i> Edit Soal
-                                </a>
-                                <label class="check text-xs">
-                                    <input type="checkbox" onchange="toggleFlag({{ $idx }}, this.checked)"> Ragu-ragu
-                                </label>
-                            </div>
-                        </div>
-
-                        @if($s->passage)
-                            <div class="mb-3" style="background: var(--gray-50); border-left: 4px solid var(--blue); padding: .75rem 1rem; border-radius: 8px; font-size: .92rem; white-space: pre-line;">
-                                <div class="text-xs fw-700 text-blue mb-1"><i class="ri-book-open-line"></i> Wacana / Bacaan Soal:</div>
-                                {{ $s->passage->content }}
-                            </div>
-                        @endif
-
-                        <div class="question-text">{{ $s->pertanyaan }}</div>
-
-                        @if($s->image_url)
-                            <div class="mb-3">
-                                <img src="{{ $s->image_url }}" alt="Gambar soal" style="max-width: 100%; max-height: 340px; border-radius: 10px; border: 1px solid var(--gray-200);">
-                            </div>
-                        @endif
-
-                        @if($s->youtube_embed_url)
-                            <div class="mb-3" style="max-width: 560px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--gray-200);">
-                                <iframe src="{{ $s->youtube_embed_url }}" title="Video soal" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
-                            </div>
-                        @elseif($s->video_url)
-                            <div class="mb-3 text-sm"><a href="{{ $s->video_url }}" target="_blank" rel="noopener"><i class="ri-youtube-line"></i> Buka Video Soal</a></div>
-                        @endif
-
-                        @if($s->isPg())
-                            <div class="options">
-                                @foreach($s->opsi() as $opt => $text)
-                                    @php $isKunci = strtoupper((string) $s->kunci) === $opt; @endphp
-                                    <label class="option" onclick="selectOption({{ $idx }}, {{ $s->id }}, '{{ $opt }}', this)">
-                                        <input type="radio" name="jwb_{{ $s->id }}" value="{{ $opt }}">
-                                        <span class="letter">{{ $opt }}</span>
-                                        <span class="otext">
-                                            {{ $text }}
-                                            @if($isKunci)
-                                                <span class="badge badge-green key-indicator" style="margin-left: .5rem;"><i class="ri-check-line"></i> Kunci Jawaban</span>
-                                            @endif
-                                        </span>
-                                    </label>
-                                @endforeach
-                            </div>
-                        @else
-                            <div>
-                                <label class="form-label" for="essay_{{ $s->id }}">Uji Coba Jawaban Essay Siswa:</label>
-                                <textarea id="essay_{{ $s->id }}" class="form-control essay-input"
-                                          placeholder="Ketik uji coba jawaban essay di sini…"
-                                          oninput="onEssayInput({{ $idx }}, {{ $s->id }}, this)"></textarea>
-                                <div class="mt-2 key-indicator">
-                                    <span class="text-xs text-muted">Kata kunci penilaian otomatis:</span>
-                                    @forelse($s->daftarKataKunci() as $kw)
-                                        <span class="kw hit">{{ $kw }}</span>
-                                    @empty
-                                        <span class="text-xs text-muted">Koreksi manual oleh guru</span>
-                                    @endforelse
+                @foreach($halamanList as $pIdx => $hal)
+                    @php
+                        $jmlDiHalaman = count($hal['items']);
+                        $noAwal = $hal['items'][0]['nomor'];
+                        $noAkhir = $hal['items'][$jmlDiHalaman - 1]['nomor'];
+                        $prevPassageId = null;
+                    @endphp
+                    <div class="page-panel" id="page-{{ $pIdx }}" style="{{ $pIdx === 0 ? '' : 'display:none;' }}">
+                        @if($jmlDiHalaman > 1)
+                            <div class="alert alert-warn mb-3">
+                                <i class="ri-pages-line"></i>
+                                <div>
+                                    <strong>Halaman {{ $pIdx + 1 }} &mdash; Soal No. {{ $noAwal }} s.d. {{ $noAkhir }}</strong>
+                                    ({{ $jmlDiHalaman }} soal tampil bersamaan dalam satu halaman)
                                 </div>
                             </div>
                         @endif
 
-                        <div class="qnav-btns nav-step-buttons">
+                        @foreach($hal['items'] as $item)
+                            @php
+                                $idx = $item['idx'];
+                                $s = $item['soal'];
+                            @endphp
+                            <div class="question-card {{ $jmlDiHalaman > 1 ? 'mb-3' : '' }}" id="soal-card-{{ $idx }}">
+                                <div class="qhead">
+                                    <div class="flex items-center gap-2 wrap">
+                                        <span class="qno">Soal No. {{ $item['nomor'] }} / {{ $soalList->count() }}</span>
+                                        <span class="badge {{ $s->isPg() ? 'badge-blue' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
+                                        @if($s->passage_id)
+                                            <span class="badge badge-green"><i class="ri-article-line"></i> Bacaan #{{ $s->passage_id }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="badge">Bobot {{ $s->bobot }}</span>
+                                        <a href="{{ route('soal.edit', $s) }}" class="btn btn-ghost btn-sm" title="Edit soal ini di Bank Soal">
+                                            <i class="ri-edit-line"></i> Edit Soal
+                                        </a>
+                                        <label class="check text-xs">
+                                            <input type="checkbox" onchange="toggleFlag({{ $idx }}, this.checked)"> Ragu-ragu
+                                        </label>
+                                    </div>
+                                </div>
+
+                                @if($s->passage && (int) $s->passage_id !== $prevPassageId)
+                                    <div class="mb-3" style="background: var(--gray-50); border-left: 4px solid var(--blue); padding: .75rem 1rem; border-radius: 8px; font-size: .92rem; white-space: pre-line;">
+                                        <div class="text-xs fw-700 text-blue mb-1"><i class="ri-book-open-line"></i> Wacana / Bacaan Soal:</div>
+                                        {{ $s->passage->content }}
+                                    </div>
+                                    @php $prevPassageId = (int) $s->passage_id; @endphp
+                                @endif
+
+                                <div class="question-text">{{ $s->pertanyaan }}</div>
+
+                                @if($s->image_url)
+                                    <div class="mb-3">
+                                        <img src="{{ $s->image_url }}" alt="Gambar soal" style="max-width: 100%; max-height: 340px; border-radius: 10px; border: 1px solid var(--gray-200);">
+                                    </div>
+                                @endif
+
+                                @if($s->youtube_embed_url)
+                                    <div class="mb-3" style="max-width: 560px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--gray-200);">
+                                        <iframe src="{{ $s->youtube_embed_url }}" title="Video soal" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
+                                    </div>
+                                @elseif($s->video_url)
+                                    <div class="mb-3 text-sm"><a href="{{ $s->video_url }}" target="_blank" rel="noopener"><i class="ri-youtube-line"></i> Buka Video Soal</a></div>
+                                @endif
+
+                                @if($s->isPg())
+                                    <div class="options">
+                                        @foreach($s->opsi() as $opt => $text)
+                                            @php $isKunci = strtoupper((string) $s->kunci) === $opt; @endphp
+                                            <label class="option" onclick="selectOption({{ $idx }}, {{ $s->id }}, '{{ $opt }}', this)">
+                                                <input type="radio" name="jwb_{{ $s->id }}" value="{{ $opt }}">
+                                                <span class="letter">{{ $opt }}</span>
+                                                <span class="otext">
+                                                    {{ $text }}
+                                                    @if($isKunci)
+                                                        <span class="badge badge-green key-indicator" style="margin-left: .5rem;"><i class="ri-check-line"></i> Kunci Jawaban</span>
+                                                    @endif
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <div>
+                                        <label class="form-label" for="essay_{{ $s->id }}">Uji Coba Jawaban Essay Siswa:</label>
+                                        <textarea id="essay_{{ $s->id }}" class="form-control essay-input"
+                                                  placeholder="Ketik uji coba jawaban essay di sini…"
+                                                  oninput="onEssayInput({{ $idx }}, {{ $s->id }}, this)"></textarea>
+                                        <div class="mt-2 key-indicator">
+                                            <span class="text-xs text-muted">Kata kunci penilaian otomatis:</span>
+                                            @forelse($s->daftarKataKunci() as $kw)
+                                                <span class="kw hit">{{ $kw }}</span>
+                                            @empty
+                                                <span class="text-xs text-muted">Koreksi manual oleh guru</span>
+                                            @endforelse
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+
+                        <div class="qnav-btns nav-step-buttons" style="margin-top: .75rem;">
                             <div>
-                                @if($idx > 0)
-                                    <button type="button" class="btn btn-outline" onclick="goToQuestion({{ $idx - 1 }})">
-                                        <i class="ri-arrow-left-line"></i> Sebelumnya
+                                @if($pIdx > 0)
+                                    <button type="button" class="btn btn-outline" onclick="goToPage({{ $pIdx - 1 }})">
+                                        <i class="ri-arrow-left-line"></i> Halaman Sebelumnya
                                     </button>
                                 @endif
                             </div>
                             <div>
-                                @if($idx < $soalList->count() - 1)
-                                    <button type="button" class="btn btn-primary" onclick="goToQuestion({{ $idx + 1 }})">
-                                        Selanjutnya <i class="ri-arrow-right-line"></i>
+                                @if($pIdx < count($halamanList) - 1)
+                                    <button type="button" class="btn btn-primary" onclick="goToPage({{ $pIdx + 1 }})">
+                                        Halaman Selanjutnya <i class="ri-arrow-right-line"></i>
                                     </button>
                                 @else
                                     <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-green">
@@ -203,31 +228,50 @@
     @endif
 @endsection
 
+@php
+    $soalPageMap = $soalKeHalaman ?? [];
+    $modeIsAll = $mode === 'all';
+    $keyInit = (bool) $tampilkanKunci;
+@endphp
 @push('scripts')
 <script>
     const totalSoal = {{ $soalList->count() }};
-    let currentIdx = 0;
+    const totalPages = {{ count($halamanList) }};
+    let currentPage = 0;
     let sisaDetik = {{ (int) $ujian->durasi * 60 }};
-    let showAllMode = @json($mode === 'all');
-    let showKey = @json($tampilkanKunci);
+    const soalToPage = @json($soalPageMap);
+    let showAllMode = @json($modeIsAll);
+    let showKey = @json($keyInit);
 
     function closeDrawer() { document.getElementById('sidePanel')?.classList.remove('open'); }
 
+    function goToPage(pIdx, focusSoalIdx = null) {
+        if (pIdx < 0 || pIdx >= totalPages) return;
+        document.getElementById(`page-${currentPage}`)?.setAttribute('style', 'display:none;');
+        currentPage = pIdx;
+        const pageEl = document.getElementById(`page-${currentPage}`);
+        if (pageEl) pageEl.setAttribute('style', '');
+
+        if (focusSoalIdx === null) {
+            const firstIdx = Object.keys(soalToPage).map(Number).find(k => soalToPage[k] === pIdx);
+            document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('current'));
+            if (firstIdx !== undefined) document.getElementById(`num-${firstIdx}`)?.classList.add('current');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            document.getElementById(`soal-card-${focusSoalIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
     function goToQuestion(idx) {
         if (idx < 0 || idx >= totalSoal) return;
+        document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('current'));
+        document.getElementById(`num-${idx}`)?.classList.add('current');
         if (showAllMode) {
-            document.getElementById(`panel-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('current'));
-            document.getElementById(`num-${idx}`)?.classList.add('current');
-            currentIdx = idx;
+            document.getElementById(`soal-card-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             return;
         }
-        document.getElementById(`panel-${currentIdx}`)?.setAttribute('style', 'display:none;');
-        document.getElementById(`num-${currentIdx}`)?.classList.remove('current');
-        currentIdx = idx;
-        document.getElementById(`panel-${currentIdx}`)?.setAttribute('style', '');
-        document.getElementById(`num-${currentIdx}`)?.classList.add('current');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const targetPage = soalToPage[idx] ?? 0;
+        goToPage(targetPage, idx);
     }
 
     function switchPreviewMode() {
@@ -236,15 +280,15 @@
     }
 
     function applyPreviewMode() {
-        const panels = document.querySelectorAll('.soal-panel');
+        const panels = document.querySelectorAll('.page-panel');
         const navBtns = document.querySelectorAll('.nav-step-buttons');
         const lbl = document.getElementById('modeLabel');
         if (showAllMode) {
             panels.forEach(p => { p.style.display = ''; p.style.marginBottom = '1.25rem'; });
             navBtns.forEach(b => b.style.display = 'none');
-            if (lbl) lbl.textContent = 'Mode Per Nomor (Interaktif)';
+            if (lbl) lbl.textContent = 'Mode Per Halaman (Interaktif)';
         } else {
-            panels.forEach((p, i) => { p.style.display = i === currentIdx ? '' : 'none'; p.style.marginBottom = ''; });
+            panels.forEach((p, i) => { p.style.display = i === currentPage ? '' : 'none'; p.style.marginBottom = ''; });
             navBtns.forEach(b => b.style.display = '');
             if (lbl) lbl.textContent = 'Tampilkan Semua Sekaligus';
         }
@@ -306,4 +350,3 @@
     applyKeyVisibility();
 </script>
 @endpush
-

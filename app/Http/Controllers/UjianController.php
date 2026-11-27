@@ -406,7 +406,11 @@ class UjianController extends Controller
         $mode = $request->get('mode') === 'all' ? 'all' : 'interaktif';
         $tampilkanKunci = $request->boolean('kunci', true);
 
-        return view('ujian.preview', compact('ujian', 'soalList', 'mode', 'tampilkanKunci'));
+        $halamanData = Ujian::kelompokkanHalaman($soalList);
+        $halamanList = $halamanData['halaman'];
+        $soalKeHalaman = $halamanData['soal_ke_halaman'];
+
+        return view('ujian.preview', compact('ujian', 'soalList', 'mode', 'tampilkanKunci', 'halamanList', 'soalKeHalaman'));
     }
 
     public function soal(Request $request, Ujian $ujian)
@@ -431,8 +435,9 @@ class UjianController extends Controller
         $targetMapelId = $selectedMapel !== 'all' ? (int) $selectedMapel : $ujian->mapel_id;
         $sisaPg = Soal::where('mapel_id', $targetMapelId)->where('tipe', 'pg')->whereNotIn('id', $terpasang)->count();
         $sisaEssay = Soal::where('mapel_id', $targetMapelId)->where('tipe', 'essay')->whereNotIn('id', $terpasang)->count();
+        $punyaKolomHalaman = Ujian::punyaKolomHalaman();
 
-        return view('ujian.soal', compact('ujian', 'bank', 'mapelList', 'selectedMapel', 'targetMapelId', 'sisaPg', 'sisaEssay'));
+        return view('ujian.soal', compact('ujian', 'bank', 'mapelList', 'selectedMapel', 'targetMapelId', 'sisaPg', 'sisaEssay', 'punyaKolomHalaman'));
     }
 
     private function attach(Ujian $ujian, array $ids): int
@@ -501,6 +506,212 @@ class UjianController extends Controller
         $this->attach($ujian, [$soal->id]);
 
         return back()->with('success', 'Soal baru disimpan ke bank soal dan ditambahkan ke ujian.');
+    }
+
+    /**
+     * Nama Fungsi: importSoal
+     * Algoritma:
+     * 1. Validasi tipe soal dan file Excel/CSV serta pastikan pengguna berhak mengelola ujian/mapel terkait.
+     * 2. Jalankan `SoalController::imporDariFile()` untuk menyimpan soal ke Bank Soal pada mapel ujian ini.
+     * 3. Pasang otomatis soal baru tersebut ke ujian (kecuali opsi `pasang_ke_ujian` dimatikan) dan tampilkan ringkasan hasil impor.
+     */
+    public function importSoal(Request $request, Ujian $ujian, ExcelService $excel)
+    {
+        $this->authorizeUjian($ujian);
+        $request->validate([
+            'tipe' => 'required|in:pg,essay',
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:5120',
+        ], [], ['file' => 'File soal']);
+
+        try {
+            $hasil = SoalController::imporDariFile($request, $excel, (int) $ujian->mapel_id, (string) $request->tipe);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal membaca file: ' . $e->getMessage());
+        }
+
+        $ok = count($hasil['ids']);
+        $dipasang = 0;
+        if ($ok > 0 && $request->boolean('pasang_ke_ujian', true)) {
+            $dipasang = $this->attach($ujian, $hasil['ids']);
+        }
+
+        $gagal = $hasil['gagal'];
+        $pesan = $ok > 0
+            ? "Impor selesai: {$ok} soal masuk Bank Soal" . ($dipasang > 0 ? " dan {$dipasang} soal langsung dipasang ke ujian." : '.')
+            : 'Tidak ada soal valid yang dapat diimpor.';
+
+        if ($gagal) {
+            $pesan .= ' ' . count($gagal) . ' baris dilewati.';
+        }
+
+        $resp = back()->with($ok > 0 ? 'success' : 'error', $pesan);
+
+        return $gagal ? $resp->with('import_errors', array_slice($gagal, 0, 30)) : $resp;
+    }
+
+    /**
+     * Nama Fungsi: exportSoal
+     * Algoritma: Muat seluruh soal yang terpasang pada ujian beserta mapel & wacananya, lalu unduh sebagai file Excel siap pakai ulang.
+     */
+    public function exportSoal(Ujian $ujian, ExcelService $excel)
+    {
+        $this->authorizeUjian($ujian);
+        $ujian->load(['mapel', 'soal.mapel', 'soal.passage']);
+
+        return SoalController::eksporKoleksi(
+            $ujian->soal->values(),
+            $excel,
+            'soal_' . Str::slug($ujian->kode) . '.xlsx',
+            'Soal Ujian',
+            "{$ujian->judul} ({$ujian->mapel?->nama}) - Ekspor Soal HilalSmart"
+        );
+    }
+
+    /**
+     * Nama Fungsi: updateUrutanSoal
+     * Algoritma:
+     * 1. Validasi array ID soal (`order`) dari drag-and-drop atau tombol panah Naik/Turun.
+     * 2. Perbarui nilai kolom `urutan` (`1..N`) pada tabel `ujian_soal` dalam satu transaksi database.
+     * 3. Kembalikan respons JSON sukses agar perubahan tersimpan tanpa reload halaman.
+     */
+    public function updateUrutanSoal(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+        $data = $request->validate([
+            'order' => 'required|array|min:1',
+            'order.*' => 'integer',
+        ]);
+
+        DB::transaction(function () use ($ujian, $data) {
+            foreach (array_values($data['order']) as $idx => $soalId) {
+                DB::table('ujian_soal')
+                    ->where('ujian_id', $ujian->id)
+                    ->where('soal_id', (int) $soalId)
+                    ->update(['urutan' => $idx + 1]);
+            }
+        });
+
+        return response()->json(['ok' => true, 'message' => 'Urutan soal tersimpan.']);
+    }
+
+    /**
+     * Nama Fungsi: gabungHalaman
+     * Algoritma:
+     * 1. Pastikan kolom `ujian_soal.halaman` tersedia; jika belum, beri pesan instruksi migrasi.
+     * 2. Tangani aksi `gabung_rentang` (No. dari s.d. sampai), `gabung_pilih` (rapatkan urutan soal tercentang lalu beri grup halaman baru), `pisah_pilih`, atau `pisah_semua`.
+     * 3. Simpan perubahan grup halaman pada `ujian_soal` di dalam transaksi database.
+     */
+    public function gabungHalaman(Request $request, Ujian $ujian)
+    {
+        $this->authorizeUjian($ujian);
+
+        if (! Ujian::punyaKolomHalaman()) {
+            return back()->with('error', 'Fitur Gabung Soal 1 Halaman membutuhkan migrasi database. Jalankan "php artisan migrate --force" di server.');
+        }
+
+        $data = $request->validate([
+            'aksi' => ['required', Rule::in(['gabung_rentang', 'gabung_pilih', 'pisah_pilih', 'pisah_semua'])],
+            'dari' => 'nullable|integer|min:1',
+            'sampai' => 'nullable|integer|min:1',
+            'soal_ids' => 'nullable|array',
+            'soal_ids.*' => 'integer',
+        ]);
+
+        $aksi = $data['aksi'];
+
+        if ($aksi === 'pisah_semua') {
+            DB::table('ujian_soal')->where('ujian_id', $ujian->id)->update(['halaman' => null]);
+
+            return back()->with('success', 'Semua grup halaman dipisahkan. Tiap soal kini tampil 1 nomor per halaman.');
+        }
+
+        if ($aksi === 'pisah_pilih') {
+            $ids = array_values(array_unique(array_map('intval', $data['soal_ids'] ?? [])));
+            if (empty($ids)) {
+                return back()->with('error', 'Pilih minimal 1 soal yang ingin dipisah dari grup halaman.');
+            }
+            DB::table('ujian_soal')
+                ->where('ujian_id', $ujian->id)
+                ->whereIn('soal_id', $ids)
+                ->update(['halaman' => null]);
+
+            return back()->with('success', count($ids) . ' soal dilepas dari grup halaman.');
+        }
+
+        $semuaIds = $ujian->soal()->pluck('soal.id')->map(fn ($id) => (int) $id)->values()->all();
+        $nextGrup = ((int) DB::table('ujian_soal')->where('ujian_id', $ujian->id)->max('halaman')) + 1;
+
+        if ($aksi === 'gabung_rentang') {
+            $dari = (int) ($data['dari'] ?? 1);
+            $sampai = (int) ($data['sampai'] ?? $dari);
+            if ($dari > $sampai) {
+                [$dari, $sampai] = [$sampai, $dari];
+            }
+
+            $awalIdx = max(0, $dari - 1);
+            $akhirIdx = min(count($semuaIds) - 1, $sampai - 1);
+            $targetIds = $akhirIdx >= $awalIdx
+                ? array_slice($semuaIds, $awalIdx, ($akhirIdx - $awalIdx) + 1)
+                : [];
+
+            if (count($targetIds) < 2) {
+                return back()->with('error', 'Rentang penggabungan minimal harus mencakup 2 nomor soal.');
+            }
+
+            DB::table('ujian_soal')
+                ->where('ujian_id', $ujian->id)
+                ->whereIn('soal_id', $targetIds)
+                ->update(['halaman' => $nextGrup]);
+
+            return back()->with('success', "Soal No. {$dari} s.d. {$sampai} (" . count($targetIds) . ' soal) berhasil digabung tampil dalam 1 halaman.');
+        }
+
+        // gabung_pilih: satukan soal tercentang agar berurutan berdampingan mulai dari posisi teratasnya
+        $dipilih = array_values(array_unique(array_map('intval', $data['soal_ids'] ?? [])));
+        $selectedOrdered = array_values(array_filter($semuaIds, fn ($id) => in_array($id, $dipilih, true)));
+
+        if (count($selectedOrdered) < 2) {
+            return back()->with('error', 'Centang minimal 2 soal yang ingin digabung dalam 1 halaman.');
+        }
+
+        $firstPos = null;
+        foreach ($semuaIds as $pos => $id) {
+            if (in_array($id, $selectedOrdered, true)) {
+                $firstPos = $pos;
+                break;
+            }
+        }
+
+        $sebelum = [];
+        $sesudah = [];
+        foreach ($semuaIds as $pos => $id) {
+            if (in_array($id, $selectedOrdered, true)) {
+                continue;
+            }
+            if ($pos < $firstPos) {
+                $sebelum[] = $id;
+            } else {
+                $sesudah[] = $id;
+            }
+        }
+
+        $urutanBaru = array_merge($sebelum, $selectedOrdered, $sesudah);
+
+        DB::transaction(function () use ($ujian, $urutanBaru, $selectedOrdered, $nextGrup) {
+            foreach ($urutanBaru as $idx => $sId) {
+                DB::table('ujian_soal')
+                    ->where('ujian_id', $ujian->id)
+                    ->where('soal_id', $sId)
+                    ->update(['urutan' => $idx + 1]);
+            }
+
+            DB::table('ujian_soal')
+                ->where('ujian_id', $ujian->id)
+                ->whereIn('soal_id', $selectedOrdered)
+                ->update(['halaman' => $nextGrup]);
+        });
+
+        return back()->with('success', count($selectedOrdered) . ' soal terpilih berhasil dirapatkan dan digabung dalam 1 halaman.');
     }
 
     public function detachSoal(Ujian $ujian, Soal $soal)

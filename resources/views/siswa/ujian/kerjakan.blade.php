@@ -12,7 +12,7 @@
             </div>
             <div class="exam-title">
                 <div class="t">{{ $ujian->judul }}</div>
-                <div class="s">{{ $ujian->mapel->nama }} &middot; {{ auth()->user()->name }} ({{ auth()->user()->username }})</div>
+                <div class="s">{{ $ujian->mapel?->nama ?? '-' }} &middot; {{ auth()->user()->name }} ({{ auth()->user()->username }})</div>
             </div>
             <span class="save-state" id="saveState"><i class="ri-checkbox-circle-fill text-green"></i> <span class="hide-sm">Tersimpan</span></span>
             <span class="violation-pill {{ $attempt->pelanggaran > 0 ? 'on' : '' }}" id="violationPill">
@@ -28,78 +28,103 @@
 
     <div class="exam-wrap">
         <div>
-            @foreach($soalList as $idx => $s)
-                @php $ans = $jawaban->get($s->id); @endphp
-                <div class="question-card soal-panel" id="panel-{{ $idx }}" style="{{ $idx === 0 ? '' : 'display:none;' }}">
-                    <div class="qhead">
-                        <div class="flex items-center gap-2">
-                            <span class="qno">Soal No. {{ $idx + 1 }} / {{ $soalList->count() }}</span>
-                            <span class="badge {{ $s->isPg() ? 'badge-blue' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="badge">Bobot {{ $s->bobot }}</span>
-                            <label class="check text-xs">
-                                <input type="checkbox" onchange="toggleFlag({{ $idx }}, this.checked)"> Ragu-ragu
-                            </label>
-                        </div>
-                    </div>
-
-                    @if($s->passage)
-                        <div class="mb-3" style="background: var(--gray-50); border-left: 4px solid var(--blue); padding: .75rem 1rem; border-radius: 8px; font-size: .92rem; white-space: pre-line;">{{ $s->passage->content }}</div>
-                    @endif
-
-                    <div class="question-text">{{ $s->pertanyaan }}</div>
-
-                    @if($s->image_url)
-                        <div class="mb-3">
-                            <img src="{{ $s->image_url }}" alt="Gambar soal" style="max-width: 100%; max-height: 320px; border-radius: 10px; border: 1px solid var(--gray-200);">
+            @foreach($halamanList as $pIdx => $hal)
+                @php
+                    $jmlDiHalaman = count($hal['items']);
+                    $noAwal = $hal['items'][0]['nomor'];
+                    $noAkhir = $hal['items'][$jmlDiHalaman - 1]['nomor'];
+                    $prevPassageId = null;
+                @endphp
+                <div class="page-panel" id="page-{{ $pIdx }}" style="{{ $pIdx === 0 ? '' : 'display:none;' }}">
+                    @if($jmlDiHalaman > 1)
+                        <div class="alert alert-info mb-3">
+                            <i class="ri-pages-line"></i>
+                            <div>
+                                <strong>Halaman {{ $pIdx + 1 }} &mdash; Soal No. {{ $noAwal }} s.d. {{ $noAkhir }}</strong>
+                                ({{ $jmlDiHalaman }} soal ditampilkan bersamaan dalam satu halaman)
+                            </div>
                         </div>
                     @endif
 
-                    @if($s->youtube_embed_url)
-                        <div class="mb-3" style="max-width: 560px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--gray-200);">
-                            <iframe src="{{ $s->youtube_embed_url }}" title="Video soal" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
-                        </div>
-                    @elseif($s->video_url)
-                        <div class="mb-3 text-sm"><a href="{{ $s->video_url }}" target="_blank" rel="noopener"><i class="ri-youtube-line"></i> Buka Video Soal</a></div>
-                    @endif
+                    @foreach($hal['items'] as $item)
+                        @php
+                            $idx = $item['idx'];
+                            $s = $item['soal'];
+                            $ans = $jawaban->get($s->id);
+                        @endphp
+                        <div class="question-card {{ $jmlDiHalaman > 1 ? 'mb-3' : '' }}" id="soal-card-{{ $idx }}">
+                            <div class="qhead">
+                                <div class="flex items-center gap-2">
+                                    <span class="qno">Soal No. {{ $item['nomor'] }} / {{ $soalList->count() }}</span>
+                                    <span class="badge {{ $s->isPg() ? 'badge-blue' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="badge">Bobot {{ $s->bobot }}</span>
+                                    <label class="check text-xs">
+                                        <input type="checkbox" onchange="toggleFlag({{ $idx }}, this.checked)"> Ragu-ragu
+                                    </label>
+                                </div>
+                            </div>
 
-                    @if($s->isPg())
-                        <div class="options">
-                            @foreach($s->opsi() as $opt => $text)
-                                @php $checked = strtoupper((string) $ans) === $opt; @endphp
-                                <label class="option {{ $checked ? 'selected' : '' }}" onclick="selectOption({{ $idx }}, {{ $s->id }}, '{{ $opt }}', this)">
-                                    <input type="radio" name="jwb_{{ $s->id }}" value="{{ $opt }}" {{ $checked ? 'checked' : '' }}>
-                                    <span class="letter">{{ $opt }}</span>
-                                    <span class="otext">{{ $text }}</span>
-                                </label>
-                            @endforeach
+                            @if($s->passage && (int) $s->passage_id !== $prevPassageId)
+                                <div class="mb-3" style="background: var(--gray-50); border-left: 4px solid var(--blue); padding: .75rem 1rem; border-radius: 8px; font-size: .92rem; white-space: pre-line;">{{ $s->passage->content }}</div>
+                                @php $prevPassageId = (int) $s->passage_id; @endphp
+                            @endif
+
+                            <div class="question-text">{{ $s->pertanyaan }}</div>
+
+                            @if($s->image_url)
+                                <div class="mb-3">
+                                    <img src="{{ $s->image_url }}" alt="Gambar soal" style="max-width: 100%; max-height: 320px; border-radius: 10px; border: 1px solid var(--gray-200);">
+                                </div>
+                            @endif
+
+                            @if($s->youtube_embed_url)
+                                <div class="mb-3" style="max-width: 560px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--gray-200);">
+                                    <iframe src="{{ $s->youtube_embed_url }}" title="Video soal" style="width:100%; height:100%; border:0;" allowfullscreen loading="lazy"></iframe>
+                                </div>
+                            @elseif($s->video_url)
+                                <div class="mb-3 text-sm"><a href="{{ $s->video_url }}" target="_blank" rel="noopener"><i class="ri-youtube-line"></i> Buka Video Soal</a></div>
+                            @endif
+
+                            @if($s->isPg())
+                                <div class="options">
+                                    @foreach($s->opsi() as $opt => $text)
+                                        @php $checked = strtoupper((string) $ans) === $opt; @endphp
+                                        <label class="option {{ $checked ? 'selected' : '' }}" onclick="selectOption({{ $idx }}, {{ $s->id }}, '{{ $opt }}', this)">
+                                            <input type="radio" name="jwb_{{ $s->id }}" value="{{ $opt }}" {{ $checked ? 'checked' : '' }}>
+                                            <span class="letter">{{ $opt }}</span>
+                                            <span class="otext">{{ $text }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div>
+                                    <label class="form-label" for="essay_{{ $s->id }}">Jawaban Essay Anda:</label>
+                                    <textarea id="essay_{{ $s->id }}" class="form-control essay-input"
+                                              placeholder="Ketik jawaban lengkap di sini…"
+                                              oninput="onEssayInput({{ $idx }}, {{ $s->id }}, this)">{{ $ans }}</textarea>
+                                </div>
+                            @endif
                         </div>
-                    @else
+                    @endforeach
+
+                    <div class="qnav-btns" style="margin-top: .75rem;">
                         <div>
-                            <label class="form-label" for="essay_{{ $s->id }}">Jawaban Essay Anda:</label>
-                            <textarea id="essay_{{ $s->id }}" class="form-control essay-input"
-                                      placeholder="Ketik jawaban lengkap di sini…"
-                                      oninput="onEssayInput({{ $idx }}, {{ $s->id }}, this)">{{ $ans }}</textarea>
-                        </div>
-                    @endif
-
-                    <div class="qnav-btns">
-                        <div>
-                            @if($idx > 0)
-                                <button type="button" class="btn btn-outline" onclick="goToQuestion({{ $idx - 1 }})">
-                                    <i class="ri-arrow-left-line"></i> Sebelumnya
+                            @if($pIdx > 0)
+                                <button type="button" class="btn btn-outline" onclick="goToPage({{ $pIdx - 1 }})">
+                                    <i class="ri-arrow-left-line"></i> Halaman Sebelumnya
                                 </button>
                             @endif
                         </div>
                         <div>
-                            @if($idx < $soalList->count() - 1)
-                                <button type="button" class="btn btn-primary" onclick="goToQuestion({{ $idx + 1 }})">
-                                    Selanjutnya <i class="ri-arrow-right-line"></i>
+                            @if($pIdx < count($halamanList) - 1)
+                                <button type="button" class="btn btn-primary" onclick="goToPage({{ $pIdx + 1 }})">
+                                    Halaman Selanjutnya <i class="ri-arrow-right-line"></i>
                                 </button>
                             @else
                                 <button type="button" class="btn btn-green" onclick="openFinishModal()">
-                                    <i class="ri-check-double-line"></i> Selesai & Kirim Ujian
+                                    <i class="ri-check-double-line"></i> Selesai &amp; Kirim Ujian
                                 </button>
                             @endif
                         </div>
@@ -178,30 +203,48 @@
 @php
     $jawabUrl = route('siswa.ujian.jawab', $ujian);
     $pelanggaranUrl = route('siswa.ujian.pelanggaran', $ujian);
+    $soalPageMap = $soalKeHalaman ?? [];
 @endphp
 @push('scripts')
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
     const totalSoal = {{ $soalList->count() }};
-    let currentIdx = 0;
+    const totalPages = {{ count($halamanList) }};
+    let currentPage = 0;
     let sisaDetik = {{ $attempt->sisaDetik() }};
     const maxPelanggaran = {{ $ujian->max_pelanggaran }};
     let isSubmitting = false;
     let debounceTimer = null;
     const currentAnswers = @json($jawaban);
+    const soalToPage = @json($soalPageMap);
     const JAWAB_URL = @json($jawabUrl);
     const PELANGGARAN_URL = @json($pelanggaranUrl);
 
     function closeDrawer() { document.getElementById('sidePanel').classList.remove('open'); }
 
+    function goToPage(pIdx, focusSoalIdx = null) {
+        if (pIdx < 0 || pIdx >= totalPages) return;
+        document.getElementById(`page-${currentPage}`)?.setAttribute('style', 'display:none;');
+        currentPage = pIdx;
+        const pageEl = document.getElementById(`page-${currentPage}`);
+        if (pageEl) pageEl.setAttribute('style', '');
+
+        if (focusSoalIdx === null) {
+            const firstIdx = Object.keys(soalToPage).map(Number).find(k => soalToPage[k] === pIdx);
+            document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('current'));
+            if (firstIdx !== undefined) document.getElementById(`num-${firstIdx}`)?.classList.add('current');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            document.getElementById(`soal-card-${focusSoalIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
     function goToQuestion(idx) {
         if (idx < 0 || idx >= totalSoal) return;
-        document.getElementById(`panel-${currentIdx}`)?. setAttribute('style', 'display:none;');
-        document.getElementById(`num-${currentIdx}`)?.classList.remove('current');
-        currentIdx = idx;
-        document.getElementById(`panel-${currentIdx}`)?.setAttribute('style', '');
-        document.getElementById(`num-${currentIdx}`)?.classList.add('current');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('current'));
+        document.getElementById(`num-${idx}`)?.classList.add('current');
+        const targetPage = soalToPage[idx] ?? 0;
+        goToPage(targetPage, idx);
     }
 
     function toggleFlag(idx, flagged) {
@@ -332,4 +375,3 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) laporPelanggaran(); });
 </script>
 @endpush
-

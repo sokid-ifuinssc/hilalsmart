@@ -271,17 +271,33 @@ class SoalController extends Controller
         $this->authorizeMapel((int) $request->mapel_id);
 
         try {
-            $rows = $excel->read($request->file('file'), [['pertanyaan', 'soal']]);
+            $hasil = self::imporDariFile($request, $excel, (int) $request->mapel_id, (string) $request->tipe);
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal membaca file: ' . $e->getMessage());
         }
 
-        $tipeDefault = $request->tipe;
-        $mapelId = (int) $request->mapel_id;
-        $ok = 0;
+        $ok = count($hasil['ids']);
+        $gagal = $hasil['gagal'];
+        $resp = back()->with($ok ? 'success' : 'error', "Impor selesai: $ok soal masuk bank soal" . ($gagal ? ', ' . count($gagal) . ' baris dilewati.' : '. Gambar/video dapat diunggah manual melalui menu Edit pada masing-masing soal.'));
+
+        return $gagal ? $resp->with('import_errors', array_slice($gagal, 0, 30)) : $resp;
+    }
+
+    /**
+     * Nama Fungsi: imporDariFile
+     * Algoritma:
+     * 1. Baca baris Excel/CSV dari file upload dengan kolom wajib `pertanyaan`/`soal`.
+     * 2. Dalam transaksi database, validasi tipe (`pg`/`essay`), bobot, wacana bersama, serta opsi/kunci PG tiap baris.
+     * 3. Simpan setiap soal valid ke Bank Soal pada `$mapelId` dan kembalikan daftar ID soal baru serta daftar baris yang dilewati.
+     */
+    public static function imporDariFile(Request $request, ExcelService $excel, int $mapelId, string $tipeDefault): array
+    {
+        $rows = $excel->read($request->file('file'), [['pertanyaan', 'soal']]);
+
+        $createdIds = [];
         $gagal = [];
 
-        DB::transaction(function () use ($rows, $tipeDefault, $mapelId, &$ok, &$gagal) {
+        DB::transaction(function () use ($rows, $tipeDefault, $mapelId, &$createdIds, &$gagal) {
             foreach ($rows as $i => $r) {
                 $baris = $r['_row'] ?? ($i + 2);
                 $pertanyaan = ExcelService::pick($r, ['pertanyaan', 'soal']);
@@ -340,21 +356,36 @@ class SoalController extends Controller
                     $attrs['kata_kunci'] = $kw !== '' ? $kw : null;
                 }
 
-                Soal::create($attrs);
-                $ok++;
+                $soal = Soal::create($attrs);
+                $createdIds[] = $soal->id;
             }
         });
 
-        $resp = back()->with($ok ? 'success' : 'error', "Impor selesai: $ok soal masuk bank soal" . ($gagal ? ', ' . count($gagal) . ' baris dilewati.' : '. Gambar/video dapat diunggah manual melalui menu Edit pada masing-masing soal.'));
-
-        return $gagal ? $resp->with('import_errors', array_slice($gagal, 0, 30)) : $resp;
+        return ['ids' => $createdIds, 'gagal' => $gagal];
     }
 
     public function export(Request $request, ExcelService $excel)
     {
-        $rows = $this->filtered($request)->latest()->get()->values()->map(fn (Soal $s, int $i) => [
+        return self::eksporKoleksi(
+            $this->filtered($request)->latest()->get()->values(),
+            $excel,
+            'bank_soal.xlsx',
+            'Bank Soal',
+            'Bank soal HilalSmart - SMK Plus Al Hilal (dapat diedit & diimpor kembali; gambar/video diunggah manual di aplikasi)'
+        );
+    }
+
+    /**
+     * Nama Fungsi: eksporKoleksi
+     * Algoritma:
+     * 1. Ubah setiap item `Soal` pada `$soalList` menjadi baris Excel dengan kolom mapel, tipe, pertanyaan, opsi, kunci, kata kunci, bobot, wacana, status gambar, dan link video.
+     * 2. Kirim file `.xlsx` ke pengguna lewat `ExcelService::download()`.
+     */
+    public static function eksporKoleksi(\Illuminate\Support\Collection $soalList, ExcelService $excel, string $namaFile, string $judulSheet, string $catatan)
+    {
+        $rows = $soalList->values()->map(fn (Soal $s, int $i) => [
             $i + 1,
-            $s->mapel->nama,
+            $s->mapel?->nama ?? '-',
             $s->tipe,
             $s->pertanyaan,
             $s->opsi_a ?? '',
@@ -370,9 +401,12 @@ class SoalController extends Controller
             $s->video_url ?? '',
         ])->all();
 
-        return $excel->download('bank_soal.xlsx',
+        return $excel->download(
+            $namaFile,
             ['No', 'mapel', 'tipe', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci', 'kata_kunci', 'bobot', 'wacana', 'gambar', 'video_url'],
-            $rows, 'Bank Soal', ['Bank soal HilalSmart - SMK Plus Al Hilal (dapat diedit & diimpor kembali; gambar/video diunggah manual di aplikasi)']
+            $rows,
+            $judulSheet,
+            [$catatan]
         );
     }
 }

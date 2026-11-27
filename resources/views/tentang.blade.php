@@ -133,7 +133,8 @@
             <ul class="text-sm">
                 <li><strong>Bank Soal</strong>: tambah soal manual atau impor; unduh template pada menu Bank Soal.</li>
                 <li><strong>Kelola Ujian</strong>: menampilkan ujian untuk mapel yang ditugaskan kepada Anda. Untuk ujian resmi dari Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), jadwal &amp; pengaturannya dikunci panitia sehingga Anda langsung klik <strong>Kelola Soal</strong>, <strong>Pratinjau</strong>, atau <strong>Hasil</strong>. Untuk ujian mandiri (UH, Tryout, Remedial, Lainnya), Anda bisa membuat, mengatur jadwal/durasi/KKM, dan mengaktifkannya sendiri.</li>
-                <li><strong>Pratinjau &amp; Hasil</strong>: cek tampilan soal sebelum ujian dimulai, serta lihat <strong>Hasil</strong> untuk menilai esai dan mengekspor nilai (opsi izinkan ulang ujian tersedia untuk ujian mandiri guru atau oleh Admin).</li>
+                <li><strong>Kelola Soal Ujian</strong>: pada halaman soal ujian, Anda bisa langsung <strong>Impor / Ekspor Excel</strong>, mengambil soal acak atau memilih dari Bank Soal, <strong>mengatur urutan soal</strong> dengan menarik ke atas/bawah atau tombol panah, serta <strong>menggabungkan beberapa soal (misal No. 1 s.d. 5) agar tampil bersamaan dalam satu halaman</strong>.</li>
+                <li><strong>Pratinjau &amp; Hasil</strong>: cek tampilan soal (termasuk grup halaman) sebelum ujian dimulai, serta lihat <strong>Hasil</strong> untuk menilai esai dan mengekspor nilai (opsi izinkan ulang ujian tersedia untuk ujian mandiri guru atau oleh Admin).</li>
                 <li><strong>Tugas Pengawasan</strong>: tombol <em>Absen Hadir</em> aktif hanya pada tanggal tugas. Jika tidak bisa hadir, isi alasan lewat <em>Saya Berhalangan</em> agar Admin menunjuk pengganti. Isi berita acara setelah ujian selesai.</li>
             </ul>
         </details>
@@ -170,6 +171,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>28 Nov 2026</strong> &mdash; Penambahan <strong>Impor / Ekspor Excel</strong> langsung di halaman <em>Kelola Soal Ujian</em>, fitur atur <strong>Urutan Soal</strong> (tarik-lepas &amp; tombol panah atas/bawah), serta fitur <strong>Gabung Soal 1 Halaman</strong> (misal No. 1 s.d. 5 tampil bersamaan di Pratinjau maupun Ujian Siswa).</li>
             <li><strong>28 Nov 2026</strong> &mdash; Menambahkan tombol <strong>Simpan</strong> per baris mata pelajaran pada jadwal <em>Paket Ujian</em> lengkap dengan penanda status (<em>Belum disimpan / Tersimpan</em>) agar bisa langsung menyimpan satu mapel tertentu tanpa mengganggu baris lain.</li>
             <li><strong>28 Nov 2026</strong> &mdash; Menghapus <strong>Paket Ujian</strong> atau mapel di dalam paket kini otomatis menghapus jadwal ujian terkait di <em>Kelola Ujian</em> (soal di Bank Soal tetap aman), serta penambahan fitur centang &amp; <strong>Hapus Terpilih</strong> massal pada halaman <em>Kelola Ujian</em>.</li>
             <li><strong>28 Nov 2026</strong> &mdash; Menambahkan tombol <strong>Edit</strong> (ubah nama, jenis, tahun ajaran, semester) dan tombol <strong>Hapus</strong> langsung di halaman daftar <em>Paket Ujian</em>.</li>

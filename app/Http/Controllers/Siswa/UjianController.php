@@ -115,13 +115,13 @@ class UjianController extends Controller
             return back()->with('error', 'Ujian belum dimulai atau sudah berakhir.');
         }
 
-        $soalIds = $ujian->soal()->pluck('soal.id')->all();
-        if (empty($soalIds)) {
+        $soalKoleksi = $ujian->soal()->get();
+        if ($soalKoleksi->isEmpty()) {
             return back()->with('error', 'Ujian belum memiliki soal. Hubungi guru.');
         }
-        if ($ujian->acak_soal) {
-            shuffle($soalIds);
-        }
+        $soalIds = $ujian->acak_soal
+            ? Ujian::acakDenganGrupHalaman($soalKoleksi)
+            : $soalKoleksi->pluck('id')->all();
 
         $batas = now()->addMinutes($ujian->durasi);
         if ($batas->gt($ujian->waktu_selesai)) {
@@ -158,8 +158,12 @@ class UjianController extends Controller
             ->sortBy(fn ($s) => array_search($s->id, $urutan))->values();
         $jawaban = $attempt->jawaban()->pluck('jawaban', 'soal_id');
 
+        $halamanData = Ujian::kelompokkanHalaman($soalList);
+        $halamanList = $halamanData['halaman'];
+        $soalKeHalaman = $halamanData['soal_ke_halaman'];
+
         return response()
-            ->view('siswa.ujian.kerjakan', compact('ujian', 'attempt', 'soalList', 'jawaban'))
+            ->view('siswa.ujian.kerjakan', compact('ujian', 'attempt', 'soalList', 'jawaban', 'halamanList', 'soalKeHalaman'))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
