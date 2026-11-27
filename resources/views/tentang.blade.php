@@ -114,7 +114,7 @@
             <summary>Admin / Superadmin</summary>
             <ul class="text-sm">
                 <li><strong>Data Pengguna</strong>: tambah manual atau impor Excel; reset password; nonaktifkan akun; atur izin ujian siswa.</li>
-                <li><strong>Pembatasan Ujian</strong>: tahan siswa tertentu (per jenis/mapel/rentang tanggal) dengan alasan yang tampil kepada siswa.</li>
+                <li><strong>Pembatasan Ujian</strong>: seluruh daftar siswa tampil langsung. Filter kelas atau cari nama/NIS lalu klik tombol <strong>Batasi</strong> / <strong>Izinkan</strong> langsung di kolom aksi (atau centang banyak siswa untuk batasi/izinkan massal). Tombol ikon pengaturan di baris siswa dapat dipakai untuk pembatasan khusus per jenis/mapel/tanggal.</li>
                 <li><strong>Paket Ujian → Ruang / Pengawas</strong>: lihat alur di atas.</li>
                 <li><strong>Jadwal Serempak</strong> (menu Ujian &amp; Penilaian): mengubah tanggal/jam banyak ujian satu jenis sekaligus. Untuk PTS/PAS, cukup atur jadwal langsung di halaman Paket Ujian.</li>
                 <li><strong>Cetak Jadwal</strong>: tombol <em>Cetak Jadwal</em> di halaman Paket Ujian atau Cetak Kartu Ujian; istirahat tampil otomatis sesuai pengaturan paket.</li>
@@ -167,6 +167,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Penyederhanaan menu <strong>Pembatasan Ujian</strong>: langsung menampilkan daftar seluruh siswa (filter kelas &amp; pencarian nama/NIS) dengan tombol 1-klik <em>Batasi / Izinkan</em> serta aksi massal.</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan <strong>Monitoring Ruangan</strong> (diagram persentase, kotak hijau/merah pengawas, detail peserta), <strong>Notifikasi Perubahan</strong> otomatis di topbar &amp; halaman notifikasi, serta <strong>Log Keamanan Lengkap</strong> (IP, ISP, lokasi, perangkat, OS, browser, ekspor CSV).</li>
             <li><strong>27 Nov 2026</strong> — Halaman Tentang Aplikasi; tambah mapel langsung di Paket Ujian (banyak mapel sekaligus); pembersihan fitur lama (cetak jadwal per jenis dipindah ke Paket Ujian).</li>
             <li><strong>27 Nov 2026</strong> — Paket Ujian: satu kartu per siswa untuk semua mapel, cetak jadwal dengan istirahat, ruang &amp; penempatan siswa, jadwal pengawas, absen pengawas, berita acara harian.</li>

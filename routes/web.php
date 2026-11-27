@@ -52,7 +52,9 @@ Route::middleware(['auth', 'account'])->group(function () {
 
         // Pembatasan Akses Ujian Siswa (Kendala Administrasi)
         Route::get('pembatasan-ujian', [Admin\PembatasanUjianController::class, 'index'])->name('pembatasan-ujian.index');
+        Route::post('pembatasan-ujian/bulk', [Admin\PembatasanUjianController::class, 'bulkStatus'])->name('pembatasan-ujian.bulk');
         Route::post('pembatasan-ujian', [Admin\PembatasanUjianController::class, 'store'])->name('pembatasan-ujian.store');
+        Route::patch('pembatasan-ujian/{siswa}/status', [Admin\PembatasanUjianController::class, 'setStatus'])->name('pembatasan-ujian.set-status');
         Route::delete('pembatasan-ujian/{pembatasan}', [Admin\PembatasanUjianController::class, 'destroy'])->name('pembatasan-ujian.destroy');
 
         // Cetak Kartu Peserta Ujian
