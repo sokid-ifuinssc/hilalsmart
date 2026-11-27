@@ -292,7 +292,20 @@ class PaketUjianController extends Controller
             ]];
         }
 
+        $cfg = PengaturanSekolah::semua();
         $jenisAktif = $paket ? $paket->jenis : $jenisKode;
+        $jabatanPanitiaDefault = PengaturanSekolah::labelPanitiaUjian(
+            $jenisAktif,
+            $cfg['semester'],
+            $cfg['tahun_ajaran'],
+            $paket?->nama
+        );
+        $jabatanPanitia = $request->filled('jabatan_panitia')
+            ? trim((string) $request->input('jabatan_panitia'))
+            : $jabatanPanitiaDefault;
+        $namaPanitia = $request->exists('nama_panitia')
+            ? trim((string) $request->input('nama_panitia'))
+            : trim((string) ($cfg['nama_panitia'] ?? ''));
 
         if ($paket) {
             $matriks = PaketUjian::bangunMatriksJadwal(
@@ -321,6 +334,8 @@ class PaketUjianController extends Controller
             'tanggalSurat' => $tanggalSurat,
             'istirahatMulai' => $istirahatMulai,
             'istirahatSelesai' => $istirahatSelesai,
+            'jabatanPanitia' => $jabatanPanitia,
+            'namaPanitia' => $namaPanitia,
             'tampilkanToolbarFilter' => true,
         ];
     }

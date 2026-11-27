@@ -32,6 +32,8 @@ class PengaturanSekolah extends Model
         return [
             'tahun_ajaran' => $ta,
             'semester' => $sem,
+            'nama_panitia' => 'Ketua Panitia Ujian',
+            'nip_panitia' => '',
             'kepala_sekolah' => 'Kepala SMK Plus Al Hilal',
             'nip_kepala_sekolah' => '',
             'kota_surat' => 'Arjawinangun',
@@ -120,5 +122,42 @@ class PengaturanSekolah extends Model
         }
 
         return $judul . ' ' . $semester;
+    }
+
+    /**
+     * Nama Fungsi: labelPanitiaUjian
+     * Algoritma:
+     * 1. Gunakan semester dan tahun ajaran aktif dari `semua()` jika tidak diteruskan sebagai argumen.
+     * 2. Susun inti label panitia sesuai jenis ujian (`PTS`/`PAS` digabung dengan semester, `Lainnya` memakai nama paket, atau jenis lain seperti `PAT`/`UH`).
+     * 3. Gabungkan awalan `Panitia`, inti label, dan tahun ajaran tanpa menggandakan tahun ajaran jika sudah tercantum.
+     */
+    public static function labelPanitiaUjian(?string $jenis, ?string $semester = null, ?string $tahunAjaran = null, ?string $namaPaket = null): string
+    {
+        $cfg = self::semua();
+        $semester ??= $cfg['semester'];
+        $tahunAjaran ??= $cfg['tahun_ajaran'];
+
+        $jenis = trim((string) $jenis);
+        $namaPaket = trim((string) $namaPaket);
+
+        if ($jenis !== '' && in_array($jenis, ['PTS', 'PAS'], true)) {
+            $inti = "{$jenis} {$semester}";
+        } elseif ($jenis === 'Lainnya' && $namaPaket !== '') {
+            $tanpaTahun = trim((string) preg_replace('/\b\d{4}\/\d{4}\b/', '', $namaPaket));
+            $inti = self::labelDenganSemester($tanpaTahun ?: $namaPaket, $semester);
+        } elseif ($jenis !== '') {
+            $inti = $jenis;
+        } elseif ($namaPaket !== '') {
+            $tanpaTahun = trim((string) preg_replace('/\b\d{4}\/\d{4}\b/', '', $namaPaket));
+            $inti = self::labelDenganSemester($tanpaTahun ?: $namaPaket, $semester);
+        } else {
+            $inti = 'Ujian';
+        }
+
+        if ($tahunAjaran !== '' && ! str_contains($inti, $tahunAjaran)) {
+            return trim("Panitia {$inti} {$tahunAjaran}");
+        }
+
+        return trim("Panitia {$inti}");
     }
 }

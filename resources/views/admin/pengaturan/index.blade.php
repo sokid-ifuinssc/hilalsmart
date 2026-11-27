@@ -2,7 +2,7 @@
 
 @section('title', 'Pengaturan Sekolah')
 @section('page-title', 'Pengaturan Sekolah')
-@section('page-subtitle', 'Tahun Ajaran, Semester Ganjil/Genap & Kepala Sekolah')
+@section('page-subtitle', 'Tahun Ajaran, Semester Ganjil/Genap & Penandatangan Panitia')
 
 @push('styles')
     @include('partials.kartu-ujian-styles')
@@ -12,7 +12,7 @@
     <div class="grid grid-2" style="align-items: start;">
         <div class="card card-accent">
             <div class="card-header">
-                <h2><i class="ri-settings-3-line"></i> Tahun Ajaran, Semester &amp; Kepala Sekolah</h2>
+                <h2><i class="ri-settings-3-line"></i> Tahun Ajaran, Semester &amp; Penandatangan Panitia</h2>
             </div>
             <div class="card-body">
                 <form method="POST" action="{{ route('admin.pengaturan.update') }}">
@@ -38,21 +38,22 @@
                                 </label>
                             @endforeach
                         </div>
-                        <div class="form-hint">Kartu ujian otomatis menampilkan <strong>PTS Ganjil / PTS Genap</strong> (atau PAS/PAT sesuai paket).</div>
+                        <div class="form-hint">Kartu ujian &amp; tanda tangan panitia otomatis menyesuaikan (mis. <strong>PTS Ganjil / Genap</strong>).</div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="kepala_sekolah">Nama Kepala Sekolah (untuk TTD Kartu) <span class="req">*</span></label>
-                        <input type="text" id="kepala_sekolah" name="kepala_sekolah" class="form-control @error('kepala_sekolah') is-invalid @enderror"
-                               value="{{ old('kepala_sekolah', $pengaturan['kepala_sekolah']) }}" required maxlength="150"
-                               placeholder="Contoh: Drs. H. Ahmad Fauzi, M.Pd" oninput="perbaruiPratinjauPengaturan()">
+                        <label class="form-label" for="nama_panitia">Nama Penandatangan Panitia (TTD Kartu &amp; Jadwal) <span class="req">*</span></label>
+                        <input type="text" id="nama_panitia" name="nama_panitia" class="form-control @error('nama_panitia') is-invalid @enderror"
+                               value="{{ old('nama_panitia', $pengaturan['nama_panitia']) }}" required maxlength="150"
+                               placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd" oninput="perbaruiPratinjauPengaturan()">
+                        <div class="form-hint">Baris jabatan di atas nama otomatis tertulis <strong>Panitia &lt;Jenis Ujian&gt; &lt;Semester&gt; &lt;Tahun Ajaran&gt;</strong> (contoh: <em>Panitia PTS Ganjil {{ $pengaturan['tahun_ajaran'] }}</em>).</div>
                     </div>
 
                     <div class="grid grid-2" style="gap:.75rem;">
                         <div class="form-group">
-                            <label class="form-label" for="nip_kepala_sekolah">NIP / NUPTK Kepala Sekolah (Opsional)</label>
-                            <input type="text" id="nip_kepala_sekolah" name="nip_kepala_sekolah" class="form-control mono"
-                                   value="{{ old('nip_kepala_sekolah', $pengaturan['nip_kepala_sekolah']) }}" maxlength="60"
+                            <label class="form-label" for="nip_panitia">NIP / NUPTK Panitia (Opsional)</label>
+                            <input type="text" id="nip_panitia" name="nip_panitia" class="form-control mono"
+                                   value="{{ old('nip_panitia', $pengaturan['nip_panitia']) }}" maxlength="60"
                                    placeholder="Kosongkan jika tidak dicetak" oninput="perbaruiPratinjauPengaturan()">
                         </div>
                         <div class="form-group">
@@ -100,10 +101,10 @@
                         </div>
                         <div class="ec-sign">
                             <div id="prevKota">{{ $pengaturan['kota_surat'] }}, {{ now()->locale('id')->translatedFormat('d M Y') }}</div>
-                            <div class="fw-600">Kepala Sekolah</div>
+                            <div class="fw-600" id="prevPanitiaJabatan">Panitia PTS {{ $pengaturan['semester'] }} {{ $pengaturan['tahun_ajaran'] }}</div>
                             <div class="ec-sign-space"></div>
-                            <div class="ec-sign-line" id="prevKepsek">{{ $pengaturan['kepala_sekolah'] }}</div>
-                            <div style="font-size:.58rem;" id="prevNip">{{ $pengaturan['nip_kepala_sekolah'] ? 'NIP. ' . $pengaturan['nip_kepala_sekolah'] : '' }}</div>
+                            <div class="ec-sign-line" id="prevNamaPanitia">{{ $pengaturan['nama_panitia'] }}</div>
+                            <div style="font-size:.58rem;" id="prevNip">{{ $pengaturan['nip_panitia'] ? 'NIP. ' . $pengaturan['nip_panitia'] : '' }}</div>
                         </div>
                     </div>
                 </div>
@@ -116,18 +117,19 @@
 <script>
     /**
      * Nama Fungsi: perbaruiPratinjauPengaturan
-     * Algoritma: Membaca nilai Tahun Ajaran, Semester, Nama Kepala Sekolah, NIP, dan Kota dari input form lalu memperbarui pratinjau kartu ujian secara langsung.
+     * Algoritma: Membaca nilai Tahun Ajaran, Semester, Nama Penandatangan Panitia, NIP, dan Kota dari input form lalu memperbarui pratinjau kartu ujian secara langsung.
      */
     function perbaruiPratinjauPengaturan() {
         const ta = document.getElementById('tahun_ajaran')?.value.trim() || '2026/2027';
         const sem = document.querySelector('input[name="semester"]:checked')?.value || 'Ganjil';
-        const kepsek = document.getElementById('kepala_sekolah')?.value.trim() || 'Kepala SMK Plus Al Hilal';
-        const nip = document.getElementById('nip_kepala_sekolah')?.value.trim() || '';
+        const panitia = document.getElementById('nama_panitia')?.value.trim() || 'Ketua Panitia Ujian';
+        const nip = document.getElementById('nip_panitia')?.value.trim() || '';
         const kota = document.getElementById('kota_surat')?.value.trim() || 'Arjawinangun';
 
         document.getElementById('prevJudul').textContent = `KARTU PESERTA PTS ${sem.toUpperCase()}`;
         document.getElementById('prevSub').textContent = `PENILAIAN TENGAH SEMESTER ${sem.toUpperCase()} · TP ${ta}`;
-        document.getElementById('prevKepsek').textContent = kepsek;
+        document.getElementById('prevPanitiaJabatan').textContent = `Panitia PTS ${sem} ${ta}`;
+        document.getElementById('prevNamaPanitia').textContent = panitia;
         document.getElementById('prevNip').textContent = nip ? `NIP. ${nip}` : '';
         document.getElementById('prevKota').textContent = `${kota}, {{ now()->locale('id')->translatedFormat('d M Y') }}`;
     }

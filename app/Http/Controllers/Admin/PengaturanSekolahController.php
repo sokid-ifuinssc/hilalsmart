@@ -32,7 +32,7 @@ class PengaturanSekolahController extends Controller
     /**
      * Nama Fungsi: update
      * Algoritma:
-     * 1. Validasi Tahun Ajaran (`tahun_ajaran`), Semester (`Ganjil` / `Genap`), Nama Kepala Sekolah, NIP opsional, dan Kota Surat.
+     * 1. Validasi Tahun Ajaran (`tahun_ajaran`), Semester (`Ganjil` / `Genap`), Nama Penandatangan Panitia, NIP opsional, dan Kota Surat.
      * 2. Simpan seluruh nilai ke tabel `pengaturan_sekolah` via `PengaturanSekolah::simpanBanyak()`.
      * 3. Kembalikan pesan sukses agar Admin dapat langsung melihat perubahan pada Kartu Ujian & Jadwal.
      */
@@ -41,25 +41,25 @@ class PengaturanSekolahController extends Controller
         $data = $request->validate([
             'tahun_ajaran' => ['required', 'string', 'max:20'],
             'semester' => ['required', 'in:Ganjil,Genap'],
-            'kepala_sekolah' => ['required', 'string', 'max:150'],
-            'nip_kepala_sekolah' => ['nullable', 'string', 'max:60'],
+            'nama_panitia' => ['required', 'string', 'max:150'],
+            'nip_panitia' => ['nullable', 'string', 'max:60'],
             'kota_surat' => ['required', 'string', 'max:80'],
         ], [], [
             'tahun_ajaran' => 'Tahun Ajaran',
             'semester' => 'Semester',
-            'kepala_sekolah' => 'Nama Kepala Sekolah',
-            'nip_kepala_sekolah' => 'NIP Kepala Sekolah',
+            'nama_panitia' => 'Nama Penandatangan Panitia',
+            'nip_panitia' => 'NIP Panitia',
             'kota_surat' => 'Kota / Tempat TTD',
         ]);
 
         PengaturanSekolah::simpanBanyak([
             'tahun_ajaran' => trim($data['tahun_ajaran']),
             'semester' => $data['semester'],
-            'kepala_sekolah' => trim($data['kepala_sekolah']),
-            'nip_kepala_sekolah' => trim((string) ($data['nip_kepala_sekolah'] ?? '')),
+            'nama_panitia' => trim($data['nama_panitia']),
+            'nip_panitia' => trim((string) ($data['nip_panitia'] ?? '')),
             'kota_surat' => trim($data['kota_surat']),
         ]);
 
-        return back()->with('success', "Pengaturan disimpan: TP {$data['tahun_ajaran']} · Semester {$data['semester']} · Kepala Sekolah: {$data['kepala_sekolah']}.");
+        return back()->with('success', "Pengaturan disimpan: TP {$data['tahun_ajaran']} · Semester {$data['semester']} · Panitia: {$data['nama_panitia']}.");
     }
 }

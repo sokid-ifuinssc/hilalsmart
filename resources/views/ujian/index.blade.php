@@ -2,7 +2,7 @@
 
 @section('title', 'Kelola Ujian')
 @section('page-title', 'Kelola Ujian')
-@section('page-subtitle', $mode === 'jadwal' ? 'Atur Jadwal Serempak & Aktivasi Ujian' : 'Daftar Ujian, Soal, Jadwal & Hasil')
+@section('page-subtitle', $mode === 'jadwal' ? 'Pengaturan Jadwal & Aktivasi Ujian' : 'Daftar Ujian, Soal, Jadwal & Hasil')
 
 @php
     $currentUser = auth()->user();
@@ -82,8 +82,8 @@
                     <a href="{{ $linkMode('daftar') }}" class="btn btn-sm {{ $mode === 'daftar' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
                         <i class="ri-list-check"></i> Daftar Lengkap
                     </a>
-                    <a href="{{ $linkMode('jadwal') }}" class="btn btn-sm {{ $mode === 'jadwal' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
-                        <i class="ri-calendar-event-line"></i> Atur Jadwal Serempak
+                    <a href="{{ route('ujian.index', array_filter(array_merge($qBase, ['mode' => 'jadwal']))) }}" class="btn btn-sm {{ $mode === 'jadwal' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
+                        <i class="ri-calendar-event-line"></i> Pengaturan Jadwal
                     </a>
                 </div>
 
@@ -114,7 +114,7 @@
         @endunless
 
         @if($mode === 'jadwal')
-            {{-- MODE ATUR JADWAL SEREMPAK --}}
+            {{-- MODE PENGATURAN JADWAL --}}
             <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: var(--gray-50); border-bottom: 1px solid var(--gray-200);">
                 <div class="text-xs text-muted">
                     <i class="ri-information-line text-blue"></i>

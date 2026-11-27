@@ -5,6 +5,7 @@
     $semester = $cfg['semester'];
     $tahunAjaran = $cfg['tahun_ajaran'];
     $judulKartu = \App\Models\PengaturanSekolah::labelDenganSemester($paket->nama, $semester);
+    $labelPanitia = \App\Models\PengaturanSekolah::labelPanitiaUjian($paket->jenis, $semester, $tahunAjaran, $paket->nama);
     $infoRuang = ($ruangSiswa ?? [])[$siswa->id] ?? null;
 @endphp
 
@@ -61,11 +62,11 @@
         </div>
         <div class="ec-sign">
             <div>{{ $cfg['kota_surat'] }}, {{ now()->locale('id')->translatedFormat('d M Y') }}</div>
-            <div class="fw-600">Kepala Sekolah</div>
+            <div class="fw-600">{{ $labelPanitia }}</div>
             <div class="ec-sign-space"></div>
-            <div class="ec-sign-line">{{ $cfg['kepala_sekolah'] }}</div>
-            @if(! empty($cfg['nip_kepala_sekolah']))
-                <div style="font-size: .58rem;">NIP. {{ $cfg['nip_kepala_sekolah'] }}</div>
+            <div class="ec-sign-line">{{ $cfg['nama_panitia'] }}</div>
+            @if(! empty($cfg['nip_panitia']))
+                <div style="font-size: .58rem;">NIP. {{ $cfg['nip_panitia'] }}</div>
             @endif
         </div>
     </div>

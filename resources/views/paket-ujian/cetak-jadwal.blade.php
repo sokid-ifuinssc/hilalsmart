@@ -24,9 +24,17 @@
         }
 
         $judulDokumen = 'JADWAL ' . mb_strtoupper($judulInti);
-        $labelPanitia = $jenisAktif
-            ? (in_array($jenisAktif, ['PTS', 'PAS'], true) ? $jenisAktif . ' ' . $semester : $jenisAktif)
-            : ($paket ? $paket->nama : 'Ujian');
+
+        $labelPanitiaDefault = \App\Models\PengaturanSekolah::labelPanitiaUjian(
+            $jenisAktif,
+            $semester,
+            $tahunAjaran,
+            $paket?->nama
+        );
+        $teksPanitia = filled($jabatanPanitia ?? null) ? $jabatanPanitia : $labelPanitiaDefault;
+        $namaPenandatangan = isset($namaPanitia)
+            ? trim((string) $namaPanitia)
+            : trim((string) ($cfg['nama_panitia'] ?? ''));
 
         $jurusanArr = $matriks['daftar_jurusan'] ?? [];
         if (count($jurusanArr) > 1) {
@@ -122,8 +130,10 @@
         }
 
         /* Tanda Tangan Panitia */
-        .sign-wrap { display: flex; justify-content: flex-end; margin-top: 10px; page-break-inside: avoid; }
-        .sign-box { min-width: 225px; font-size: 11.5px; line-height: 1.35; text-align: left; }
+        .sign-wrap { display: flex; justify-content: flex-end; margin-top: 12px; page-break-inside: avoid; }
+        .sign-box { min-width: 235px; font-size: 11.5px; line-height: 1.35; text-align: left; }
+        .sign-space { height: 42px; }
+        .sign-name { font-weight: 700; text-decoration: underline; }
         .sign-ttd { margin-top: 4px; }
 
         @media print {
@@ -155,7 +165,7 @@
             <form method="GET" action="{{ route('admin.cetak-jadwal.index') }}" class="toolbar-filters">
                 <label class="tb-field">
                     <span>Sumber Jadwal (Paket / Jenis)</span>
-                    <select name="sumber" class="tb-select" onchange="this.form.submit()">
+                    <select name="sumber" class="tb-select" onchange="const j=this.form.querySelector('[name=jabatan_panitia]');if(j)j.value='';this.form.submit()">
                         @if(isset($paketList) && $paketList->isNotEmpty())
                             <optgroup label="Paket Ujian">
                                 @foreach($paketList as $p)
@@ -206,11 +216,21 @@
                     <input type="time" name="istirahat_selesai" class="tb-input" value="{{ $istirahatSelesai ?? '' }}">
                 </label>
 
+                <label class="tb-field">
+                    <span>Label Panitia</span>
+                    <input type="text" name="jabatan_panitia" class="tb-input" value="{{ $teksPanitia }}" placeholder="{{ $labelPanitiaDefault }}" style="min-width:210px;">
+                </label>
+
+                <label class="tb-field">
+                    <span>Nama Penandatangan (TTD)</span>
+                    <input type="text" name="nama_panitia" class="tb-input" value="{{ $namaPenandatangan }}" placeholder="Kosongkan jika Ttd saja" style="min-width:190px;">
+                </label>
+
                 <button type="submit" class="btn btn-soft"><i class="ri-check-line"></i> Terapkan</button>
             </form>
             <div class="tb-tip">
                 <i class="ri-information-line"></i>
-                Tips Print: Saat jendela Print terbuka, centang <strong>Background graphics / Grafis latar belakang</strong> agar warna kuning pada baris <strong>Istirahat</strong> ikut tercetak. Jam istirahat permanen dapat diatur di menu <em>Paket Ujian &rarr; Mapel &amp; Jadwal</em>.
+                Tips Print: Saat jendela Print terbuka, centang <strong>Background graphics / Grafis latar belakang</strong> agar warna kuning pada baris <strong>Istirahat</strong> ikut tercetak. Nama panitia bawaan diatur di menu <em>Pengaturan Sekolah</em>.
             </div>
         @endif
     </div>
@@ -285,8 +305,16 @@
     <div class="sign-wrap">
         <div class="sign-box">
             <div>{{ $cfg['kota_surat'] }}, {{ $tglSuratObj->translatedFormat('j F Y') }}</div>
-            <div>Panitia {{ $labelPanitia }} {{ $tglSuratObj->format('Y') }}</div>
-            <div class="sign-ttd">Ttd</div>
+            <div>{{ $teksPanitia }}</div>
+            @if($namaPenandatangan !== '')
+                <div class="sign-space"></div>
+                <div class="sign-name">{{ $namaPenandatangan }}</div>
+                @if(! empty($cfg['nip_panitia']))
+                    <div style="font-size: 10.5px;">NIP. {{ $cfg['nip_panitia'] }}</div>
+                @endif
+            @else
+                <div class="sign-ttd">Ttd</div>
+            @endif
         </div>
     </div>
 </div>

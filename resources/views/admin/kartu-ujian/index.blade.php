@@ -87,11 +87,11 @@
                         <i class="ri-information-line text-blue"></i>
                         <strong>{{ $siswaList->count() }}</strong> kartu —
                         <span class="badge badge-blue">TP {{ $cfgKartu['tahun_ajaran'] }} &middot; Semester {{ $cfgKartu['semester'] }}</span>
-                        TTD: <strong>{{ $cfgKartu['kepala_sekolah'] }}</strong>.
+                        TTD: <strong>{{ \App\Models\PengaturanSekolah::labelPanitiaUjian($paket->jenis, $cfgKartu['semester'], $cfgKartu['tahun_ajaran'], $paket->nama) }}</strong> &mdash; {{ $cfgKartu['nama_panitia'] }}.
                         Username &amp; password dibuat Admin/Superadmin dan tidak dapat diubah siswa.
                     </div>
                     <div>
-                        <a href="{{ route('admin.pengaturan.index') }}" class="text-blue fw-600"><i class="ri-settings-3-line"></i> Atur Tahun / Semester / Kepsek</a> ·
+                        <a href="{{ route('admin.pengaturan.index') }}" class="text-blue fw-600"><i class="ri-settings-3-line"></i> Atur Tahun / Semester / Panitia</a> ·
                         <a href="{{ route('admin.ruang-ujian.index', ['paket_id' => $paket->id]) }}" class="text-blue fw-600"><i class="ri-building-line"></i> Ruang</a> ·
                         <a href="{{ route('admin.pengguna.index', ['role' => 'siswa']) }}" class="text-blue fw-600"><i class="ri-user-settings-line"></i> Akun Siswa</a>
                     </div>
