@@ -48,6 +48,7 @@
 @foreach($menu as $group)
     <div class="nav-label">{{ $group['label'] }}</div>
     @foreach($group['items'] as [$label, $icon, $route, $pattern])
+        @continue(! \Illuminate\Support\Facades\Route::has($route))
         <a href="{{ route($route) }}" class="{{ request()->routeIs($pattern) ? 'active' : '' }}">
             <i class="{{ $icon }}"></i>
             <span>{{ $label }}</span>

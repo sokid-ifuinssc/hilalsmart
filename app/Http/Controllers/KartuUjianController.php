@@ -16,6 +16,9 @@ class KartuUjianController extends Controller
      */
     public function index(Request $request)
     {
+        if ($belumMigrasi = $this->belumMigrasi()) {
+            return $belumMigrasi;
+        }
         $paketList = PaketUjian::withCount('ujian')->having('ujian_count', '>', 0)->orderByDesc('id')->get();
 
         $paket = $paketList->firstWhere('id', (int) $request->input('paket_id')) ?? $paketList->first();
@@ -60,6 +63,9 @@ class KartuUjianController extends Controller
     /** Kartu & jadwal cadangan milik siswa sendiri. */
     public function siswa(Request $request)
     {
+        if ($belumMigrasi = $this->belumMigrasi()) {
+            return $belumMigrasi;
+        }
         $user = $request->user()->load('kelas.jurusan');
 
         $paketList = PaketUjian::whereHas('ujian.kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id))
@@ -90,6 +96,17 @@ class KartuUjianController extends Controller
             'jadwal' => $paket->jadwalPerHari($user->kelas_id),
             'kelas' => $user->kelas,
         ]);
+    }
+
+    /** Pesan jelas bila migrasi paket ujian belum dijalankan di server. */
+    private function belumMigrasi()
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('paket_ujian') && \Illuminate\Support\Facades\Schema::hasColumn('ujian', 'paket_ujian_id')) {
+            return null;
+        }
+
+        return redirect()->route('dashboard')
+            ->with('error', 'Fitur Paket Ujian belum aktif: jalankan "php artisan migrate --force" di server.');
     }
 
     /** user_id => ['ruang' => nama, 'kursi' => no] untuk paket. */
