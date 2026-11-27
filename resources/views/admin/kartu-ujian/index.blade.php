@@ -81,14 +81,18 @@
             </div>
 
             <div class="card-body" style="padding-top: .75rem; padding-bottom: .75rem; background: var(--gray-50); border-top: 1px solid var(--gray-100);">
+                @php $cfgKartu = \App\Models\PengaturanSekolah::semua(); @endphp
                 <div class="flex items-center justify-between wrap gap-2 text-xs text-muted">
                     <div>
                         <i class="ri-information-line text-blue"></i>
-                        <strong>{{ $siswaList->count() }}</strong> kartu — <strong>satu kartu per siswa</strong> berlaku untuk seluruh <strong>{{ $ujianAktif->count() }} mapel</strong> {{ $paket->nama }} (jadwal dicetak terpisah lewat tombol Cetak Jadwal).
-                        Username &amp; password dibuat oleh Admin/Superadmin dan tidak dapat diubah siswa.
+                        <strong>{{ $siswaList->count() }}</strong> kartu —
+                        <span class="badge badge-blue">TP {{ $cfgKartu['tahun_ajaran'] }} &middot; Semester {{ $cfgKartu['semester'] }}</span>
+                        TTD: <strong>{{ $cfgKartu['kepala_sekolah'] }}</strong>.
+                        Username &amp; password dibuat Admin/Superadmin dan tidak dapat diubah siswa.
                     </div>
                     <div>
-                        <a href="{{ route('admin.paket-ujian.ruang.index', $paket) }}" class="text-blue fw-600"><i class="ri-building-line"></i> Ruang</a> ·
+                        <a href="{{ route('admin.pengaturan.index') }}" class="text-blue fw-600"><i class="ri-settings-3-line"></i> Atur Tahun / Semester / Kepsek</a> ·
+                        <a href="{{ route('admin.ruang-ujian.index', ['paket_id' => $paket->id]) }}" class="text-blue fw-600"><i class="ri-building-line"></i> Ruang</a> ·
                         <a href="{{ route('admin.pengguna.index', ['role' => 'siswa']) }}" class="text-blue fw-600"><i class="ri-user-settings-line"></i> Akun Siswa</a>
                     </div>
                 </div>

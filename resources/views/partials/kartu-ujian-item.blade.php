@@ -1,7 +1,10 @@
 @php
     /** @var \App\Models\User $siswa */
     /** @var \App\Models\PaketUjian $paket */
-    $tahunAjaran = $paket->tahun_ajaran ?: ($siswa->kelas?->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1)));
+    $cfg = \App\Models\PengaturanSekolah::semua();
+    $semester = $cfg['semester'];
+    $tahunAjaran = $cfg['tahun_ajaran'];
+    $judulKartu = \App\Models\PengaturanSekolah::labelDenganSemester($paket->nama, $semester);
     $infoRuang = ($ruangSiswa ?? [])[$siswa->id] ?? null;
 @endphp
 
@@ -10,8 +13,8 @@
         <img src="{{ asset('images/logo-smk.png') }}" alt="Logo SMK" class="ec-logo">
         <div class="ec-head-text">
             <div class="ec-school">SMK PLUS AL HILAL ARJAWINANGUN</div>
-            <div class="ec-title">KARTU PESERTA {{ strtoupper($paket->nama) }}</div>
-            <div class="ec-sub">{{ strtoupper($paket->jenis_label) }} &middot; TP {{ $tahunAjaran }}</div>
+            <div class="ec-title">KARTU PESERTA {{ strtoupper($judulKartu) }}</div>
+            <div class="ec-sub">{{ strtoupper($paket->jenis_label . ' ' . $semester) }} &middot; TP {{ $tahunAjaran }}</div>
         </div>
         <div style="width: 40px; flex-shrink: 0;" aria-hidden="true"></div>
     </div>
@@ -57,10 +60,13 @@
             * Kerahasiaan akun menjadi tanggung jawab peserta.
         </div>
         <div class="ec-sign">
-            <div>Arjawinangun, {{ now()->translatedFormat('d M Y') }}</div>
-            <div class="fw-600">Panitia Ujian</div>
+            <div>{{ $cfg['kota_surat'] }}, {{ now()->locale('id')->translatedFormat('d M Y') }}</div>
+            <div class="fw-600">Kepala Sekolah</div>
             <div class="ec-sign-space"></div>
-            <div class="ec-sign-line">SMK Plus Al Hilal</div>
+            <div class="ec-sign-line">{{ $cfg['kepala_sekolah'] }}</div>
+            @if(! empty($cfg['nip_kepala_sekolah']))
+                <div style="font-size: .58rem;">NIP. {{ $cfg['nip_kepala_sekolah'] }}</div>
+            @endif
         </div>
     </div>
 </div>

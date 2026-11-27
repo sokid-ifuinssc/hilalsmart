@@ -188,6 +188,7 @@ class CatatLogKeamanan
             'admin.paket-ujian.ruang.siswa.attach' => ['isi_ruang_siswa', 'perubahan_data', 'perubahan', 'Peserta Ruang Diperbarui', 'Memasukkan siswa ke ruang ujian'],
             'admin.paket-ujian.ruang.siswa.detach' => ['keluarkan_ruang_siswa', 'perubahan_data', 'perubahan', 'Peserta Ruang Dikeluarkan', 'Mengeluarkan siswa dari ruang ujian'],
             'admin.paket-ujian.pengawas.store' => ['ubah_pengawas', 'pengawasan', 'pengawasan', 'Jadwal Pengawas Diperbarui', 'Menetapkan atau mengganti pengawas ruang ujian'],
+            'admin.pengaturan.update' => ['ubah_pengaturan', 'perubahan_data', 'perubahan', 'Pengaturan Sekolah Diubah', 'Memperbarui tahun ajaran, semester, atau data kepala sekolah'],
             'ujian.store' => ['buat_ujian', 'ujian', 'ujian', 'Ujian Baru Dibuat', 'Membuat jadwal ujian baru'],
             'ujian.update' => ['ubah_ujian', 'ujian', 'ujian', 'Ujian Diperbarui', 'Mengubah pengaturan ujian'],
             'ujian.destroy' => ['hapus_ujian', 'ujian', 'ujian', 'Ujian Dihapus', 'Menghapus ujian'],

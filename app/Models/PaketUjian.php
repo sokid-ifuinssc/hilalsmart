@@ -10,7 +10,7 @@ class PaketUjian extends Model
 {
     protected $table = 'paket_ujian';
 
-    protected $fillable = ['nama', 'jenis', 'tahun_ajaran', 'istirahat', 'is_active', 'created_by'];
+    protected $fillable = ['nama', 'jenis', 'tahun_ajaran', 'semester', 'istirahat', 'is_active', 'created_by'];
 
     protected function casts(): array
     {

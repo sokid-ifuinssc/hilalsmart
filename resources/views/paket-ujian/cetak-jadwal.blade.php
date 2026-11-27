@@ -7,7 +7,10 @@
     <link rel="icon" type="image/png" href="{{ asset('images/icon-hilalsmart.png') }}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css">
     @php
-        $tahunAjaran = $paket->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1));
+        $cfg = \App\Models\PengaturanSekolah::semua();
+        $tahunAjaran = $cfg['tahun_ajaran'];
+        $semester = $cfg['semester'];
+        $judulJadwal = \App\Models\PengaturanSekolah::labelDenganSemester($paket->nama, $semester);
         $kompetensi = ! empty($matriks['daftar_jurusan'])
             ? implode(', ', $matriks['daftar_jurusan'])
             : 'TEKNIK KOMPUTER DAN JARINGAN, TEKNIK KENDARAAN RINGAN DAN PERBANKAN';
@@ -107,7 +110,7 @@
     <div class="kop-rule"></div>
 
     <div class="doc-title">
-        <div class="main">JADWAL {{ strtoupper($paket->nama) }}</div>
+        <div class="main">JADWAL {{ strtoupper($judulJadwal) }}</div>
         <div class="main">SMK PLUS AL HILAL ARJAWINANGUN</div>
         <div class="main">TAHUN AJARAN {{ $tahunAjaran }}</div>
         @if($kelas)
@@ -163,8 +166,8 @@
 
     <div class="sign-wrap">
         <div class="sign-box">
-            <div>Arjawinangun, {{ now()->locale('id')->translatedFormat('j F Y') }}</div>
-            <div>Panitia {{ $paket->nama }}</div>
+            <div>{{ $cfg['kota_surat'] }}, {{ now()->locale('id')->translatedFormat('j F Y') }}</div>
+            <div>Panitia {{ $judulJadwal }}</div>
             <div class="sign-ttd">Ttd</div>
         </div>
     </div>

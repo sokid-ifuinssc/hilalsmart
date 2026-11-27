@@ -5,19 +5,23 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Models\PaketUjian;
+use App\Models\PengaturanSekolah;
 use App\Models\Ujian;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class PaketUjianController extends Controller
 {
     public function index()
     {
         $paketList = PaketUjian::withCount(['ujian', 'ruang'])->orderByDesc('id')->get();
+        $pengaturan = PengaturanSekolah::semua();
 
         return view('admin.paket-ujian.index', [
             'paketList' => $paketList,
             'jenisList' => Ujian::JENIS,
+            'pengaturan' => $pengaturan,
         ]);
     }
 
@@ -27,7 +31,15 @@ class PaketUjianController extends Controller
             'nama' => ['required', 'string', 'max:150'],
             'jenis' => ['required', 'in:' . implode(',', array_keys(Ujian::JENIS))],
             'tahun_ajaran' => ['nullable', 'string', 'max:20'],
+            'semester' => ['nullable', 'in:Ganjil,Genap'],
         ]);
+        $cfg = PengaturanSekolah::semua();
+        $data['tahun_ajaran'] = filled($data['tahun_ajaran'] ?? null) ? $data['tahun_ajaran'] : $cfg['tahun_ajaran'];
+        if (Schema::hasColumn('paket_ujian', 'semester')) {
+            $data['semester'] = filled($data['semester'] ?? null) ? $data['semester'] : $cfg['semester'];
+        } else {
+            unset($data['semester']);
+        }
         $data['created_by'] = $request->user()->id;
         $paket = PaketUjian::create($data);
 

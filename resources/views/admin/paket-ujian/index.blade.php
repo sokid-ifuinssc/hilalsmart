@@ -16,7 +16,12 @@
                         <option value="{{ $kode }}" @selected($kode === 'PTS')>{{ $kode }} — {{ $label }}</option>
                     @endforeach
                 </select>
-                <input type="text" name="tahun_ajaran" class="form-control" placeholder="Tahun ajaran 2026/2027" style="max-width:190px;">
+                <input type="text" name="tahun_ajaran" class="form-control" value="{{ $pengaturan['tahun_ajaran'] ?? '' }}" placeholder="Tahun ajaran 2026/2027" style="max-width:170px;">
+                <select name="semester" class="form-select" style="max-width:150px;">
+                    @foreach(\App\Models\PengaturanSekolah::SEMESTER as $sk => $sl)
+                        <option value="{{ $sk }}" @selected(($pengaturan['semester'] ?? 'Ganjil') === $sk)>Semester {{ $sl }}</option>
+                    @endforeach
+                </select>
                 <button class="btn btn-primary"><i class="ri-add-line"></i> Buat Paket</button>
             </form>
         </div>

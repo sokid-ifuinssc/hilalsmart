@@ -91,6 +91,10 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('log-keamanan/export', [Admin\LogKeamananController::class, 'export'])->name('log-keamanan.export');
         Route::delete('log-keamanan/bersihkan', [Admin\LogKeamananController::class, 'bersihkan'])->name('log-keamanan.bersihkan');
 
+        // Pengaturan Tahun Ajaran, Semester & Kepala Sekolah
+        Route::get('pengaturan', [Admin\PengaturanSekolahController::class, 'index'])->name('pengaturan.index');
+        Route::put('pengaturan', [Admin\PengaturanSekolahController::class, 'update'])->name('pengaturan.update');
+
         // Jurusan
         Route::get('jurusan/template', [Admin\JurusanController::class, 'template'])->name('jurusan.template');
         Route::get('jurusan/export', [Admin\JurusanController::class, 'export'])->name('jurusan.export');
