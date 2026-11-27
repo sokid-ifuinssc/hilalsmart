@@ -129,9 +129,10 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::delete('soal/bulk', [SoalController::class, 'bulkDestroy'])->name('soal.bulk-destroy');
         Route::resource('soal', SoalController::class)->except(['show']);
 
-        // Ujian (daftar lengkap + atur jadwal serempak terpadu)
+        // Ujian (daftar lengkap + pengaturan jadwal terpadu)
         Route::get('ujian/jadwal-serempak', fn (\Illuminate\Http\Request $r) => redirect()->route('ujian.index', array_merge($r->query(), ['mode' => 'jadwal'])))->name('ujian.jadwal-serempak');
         Route::put('ujian/jadwal-serempak', [UjianController::class, 'updateJadwalSerempak'])->name('ujian.jadwal-serempak.update');
+        Route::delete('ujian/bulk', [UjianController::class, 'bulkDestroy'])->name('ujian.bulk-destroy');
         Route::patch('ujian/{ujian}/toggle', [UjianController::class, 'toggle'])->name('ujian.toggle');
         Route::get('ujian/{ujian}/preview', [UjianController::class, 'preview'])->name('ujian.preview');
         Route::get('ujian/{ujian}/soal', [UjianController::class, 'soal'])->name('ujian.soal');

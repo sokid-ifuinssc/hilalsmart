@@ -266,10 +266,20 @@
             @endif
         @else
             {{-- MODE DAFTAR LENGKAP --}}
+            <form id="bulkForm" action="{{ route('ujian.bulk-destroy') }}" method="POST" onsubmit="return confirm('Hapus ujian yang dipilih beserta seluruh hasilnya? (Soal di Bank Soal tetap aman)')">
+                @csrf @method('DELETE')
+                <div id="bulkBar" class="alert alert-info hidden" style="margin: 1rem 1.25rem 0;">
+                    <i class="ri-checkbox-multiple-line"></i>
+                    <div><strong data-count>0</strong> ujian dipilih.</div>
+                    <button type="submit" class="btn btn-danger btn-sm ml-auto"><i class="ri-delete-bin-line"></i> Hapus Terpilih</button>
+                </div>
+            </form>
+
             <div class="table-wrap">
                 <table class="table">
                     <thead>
                         <tr>
+                            <th class="sel"><input type="checkbox" data-check-all=".row-check" aria-label="Pilih semua ujian"></th>
                             <th>Ujian</th>
                             <th>Kelas Tujuan</th>
                             <th>Jadwal &amp; Durasi</th>
@@ -283,6 +293,11 @@
                     @forelse($ujian as $u)
                         @php $bisaAtur = $u->bolehDiaturOleh($currentUser); @endphp
                         <tr>
+                            <td class="sel">
+                                @if($bisaAtur)
+                                    <input type="checkbox" class="row-check" name="ids[]" value="{{ $u->id }}" form="bulkForm" aria-label="Pilih {{ $u->judul }}">
+                                @endif
+                            </td>
                             <td>
                                 <div class="flex items-center gap-1 wrap">
                                     <span class="badge badge-blue mono">{{ $u->kode }}</span>
@@ -354,7 +369,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="empty">Belum ada ujian yang dibuat.</td></tr>
+                        <tr><td colspan="8" class="empty">Belum ada ujian yang dibuat.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

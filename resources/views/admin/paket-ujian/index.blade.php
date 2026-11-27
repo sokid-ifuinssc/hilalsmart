@@ -62,7 +62,7 @@
                                 <button type="button" class="btn-icon" title="Edit Paket Ujian" onclick='bukaModalEditPaket(@json($editPaket))'>
                                     <i class="ri-edit-line"></i>
                                 </button>
-                                <form method="POST" action="{{ route('admin.paket-ujian.destroy', $p) }}" onsubmit="return confirm('Hapus paket {{ e($p->nama) }}? Ujian di dalamnya tidak ikut terhapus.')">
+                                <form method="POST" action="{{ route('admin.paket-ujian.destroy', $p) }}" onsubmit="return confirm('Hapus paket {{ e($p->nama) }} beserta seluruh jadwal ujian di dalamnya? (Soal di Bank Soal tetap aman)')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn-icon danger" title="Hapus Paket Ujian">
                                         <i class="ri-delete-bin-line"></i>

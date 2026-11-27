@@ -191,13 +191,17 @@ class PaketUjianController extends Controller
         return back()->with('success', "$n mapel ditambahkan ke paket {$paket->nama}.");
     }
 
+    /**
+     * Nama Fungsi: detach
+     * Algoritma: Memastikan ujian yang dipilih benar milik paket ini lalu menghapusnya dari daftar ujian (soal di Bank Soal tetap aman).
+     */
     public function detach(PaketUjian $paket, Ujian $ujian)
     {
-        if ($ujian->paket_ujian_id === $paket->id) {
-            $ujian->update(['paket_ujian_id' => null]);
+        if ((int) $ujian->paket_ujian_id === (int) $paket->id) {
+            $ujian->delete();
         }
 
-        return back()->with('success', 'Mapel dikeluarkan dari paket.');
+        return back()->with('success', 'Mapel dihapus dari paket dan daftar ujian (soal di Bank Soal tetap aman).');
     }
 
     /** Atur tanggal & jam tiap mapel sekaligus. */
@@ -226,11 +230,23 @@ class PaketUjianController extends Controller
         return back()->with('success', 'Jadwal ujian disimpan.');
     }
 
+    /**
+     * Nama Fungsi: destroy
+     * Algoritma:
+     * 1. Hitung jumlah ujian yang tergabung di dalam paket.
+     * 2. Dalam transaksi database, hapus seluruh ujian isi paket agar bersih dari Kelola Ujian (soal di Bank Soal tetap aman), lalu hapus paket itu sendiri.
+     */
     public function destroy(PaketUjian $paket)
     {
-        $paket->delete(); // ujian tetap ada (paket_ujian_id di-set null)
+        $jumlahUjian = $paket->ujian()->count();
 
-        return redirect()->route('admin.paket-ujian.index')->with('success', 'Paket ujian dihapus.');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($paket) {
+            $paket->ujian()->delete();
+            $paket->delete();
+        });
+
+        return redirect()->route('admin.paket-ujian.index')
+            ->with('success', "Paket ujian dihapus beserta {$jumlahUjian} jadwal ujian di dalamnya (soal di Bank Soal tetap aman).");
     }
 
     /**

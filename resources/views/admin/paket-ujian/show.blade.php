@@ -64,7 +64,7 @@
                             <td><input type="date" class="form-control" name="jadwal[{{ $u->id }}][tanggal]" value="{{ $u->waktu_mulai->toDateString() }}" required></td>
                             <td><input type="time" class="form-control" name="jadwal[{{ $u->id }}][mulai]" value="{{ $u->waktu_mulai->format('H:i') }}" required></td>
                             <td><input type="time" class="form-control" name="jadwal[{{ $u->id }}][selesai]" value="{{ $u->waktu_selesai->format('H:i') }}" required></td>
-                            <td><button type="submit" form="detach{{ $u->id }}" class="btn btn-ghost btn-sm" onclick="return confirm('Keluarkan mapel dari paket?')">Keluarkan</button></td>
+                            <td><button type="submit" form="detach{{ $u->id }}" class="btn btn-ghost btn-sm text-red" onclick="return confirm('Hapus ujian mapel {{ e($u->mapel?->nama ?? $u->judul) }} dari paket dan daftar ujian? (Soal di Bank Soal tetap aman)')">Hapus</button></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="text-center text-muted">Belum ada mapel. Tambahkan dari daftar di bawah.</td></tr>
@@ -137,7 +137,7 @@
         </form>
     </div>
 
-    <form method="POST" action="{{ route('admin.paket-ujian.destroy', $paket) }}" class="mt-3" onsubmit="return confirm('Hapus paket? Ujian tidak ikut terhapus.')">
+    <form method="POST" action="{{ route('admin.paket-ujian.destroy', $paket) }}" class="mt-3" onsubmit="return confirm('Hapus paket ini beserta seluruh jadwal ujian di dalamnya? (Soal di Bank Soal tetap aman)')">
         @csrf @method('DELETE')
         <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i> Hapus Paket</button>
     </form>

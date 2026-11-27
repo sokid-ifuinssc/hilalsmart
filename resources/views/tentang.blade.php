@@ -170,6 +170,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>28 Nov 2026</strong> &mdash; Menghapus <strong>Paket Ujian</strong> atau mapel di dalam paket kini otomatis menghapus jadwal ujian terkait di <em>Kelola Ujian</em> (soal di Bank Soal tetap aman), serta penambahan fitur centang &amp; <strong>Hapus Terpilih</strong> massal pada halaman <em>Kelola Ujian</em>.</li>
             <li><strong>28 Nov 2026</strong> &mdash; Menambahkan tombol <strong>Edit</strong> (ubah nama, jenis, tahun ajaran, semester) dan tombol <strong>Hapus</strong> langsung di halaman daftar <em>Paket Ujian</em>.</li>
             <li><strong>27 Nov 2026</strong> &mdash; Penyempurnaan bahasa agar lebih mudah dipahami di seluruh peran (Admin, Superadmin, Guru, Tendik, Siswa), perbaikan alur tombol cepat di dashboard, penambahan pengecekan data kosong agar tidak memicu error, perbaikan filter cetak kartu per 1 siswa, tahun ajaran kelas otomatis mengikuti Pengaturan Sekolah, serta penghapusan file tes bawaan tidak terpakai.</li>
             <li><strong>27 Nov 2026</strong> &mdash; Perubahan label <strong>Pengaturan Jadwal</strong> (menggantikan istilah "Atur Jadwal Serempak") serta pembaruan tanda tangan Kartu Ujian &amp; Cetak Jadwal menjadi <strong>Panitia &lt;Jenis Ujian&gt; &lt;Semester&gt; &lt;Tahun Ajaran&gt;</strong> dengan input <strong>Nama Penandatangan Panitia</strong> di Pengaturan Sekolah maupun toolbar Cetak Jadwal.</li>

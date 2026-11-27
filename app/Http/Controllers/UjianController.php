@@ -302,6 +302,42 @@ class UjianController extends Controller
         return back()->with('success', 'Ujian dihapus beserta hasilnya.');
     }
 
+    /**
+     * Nama Fungsi: bulkDestroy
+     * Algoritma:
+     * 1. Validasi daftar ID ujian yang dicentang pada halaman Kelola Ujian.
+     * 2. Muat ujian dalam cakupan kelola pengguna beserta relasi `pembuat`, lalu saring hanya ujian yang memenuhi `bolehDiaturOleh()`.
+     * 3. Hapus seluruh ujian yang valid dalam transaksi database (soal di Bank Soal tetap aman) dan kembalikan pesan hasil.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $user = auth()->user();
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $targets = Ujian::with('pembuat')
+            ->dapatDikelola($user)
+            ->whereIn('id', $data['ids'])
+            ->get()
+            ->filter(fn (Ujian $u) => $u->bolehDiaturOleh($user));
+
+        if ($targets->isEmpty()) {
+            return back()->with('error', 'Tidak ada ujian yang dapat dihapus (ujian panitia/Admin hanya dapat dihapus oleh Admin).');
+        }
+
+        $deleted = 0;
+        DB::transaction(function () use ($targets, &$deleted) {
+            foreach ($targets as $u) {
+                $u->delete();
+                $deleted++;
+            }
+        });
+
+        return back()->with('success', "{$deleted} ujian berhasil dihapus beserta hasilnya (soal di Bank Soal tetap aman).");
+    }
+
     public function toggle(Ujian $ujian)
     {
         $this->authorizeKelolaJadwal($ujian);
