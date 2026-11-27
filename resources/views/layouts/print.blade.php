@@ -25,8 +25,6 @@
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
         th, td { border: 1px solid #374151; padding: 7px 10px; vertical-align: middle; }
         th { background: #f3f4f6; font-weight: 700; text-align: center; }
-        tr.istirahat td { background: #fef3c7; text-align: center; font-style: italic; font-weight: 600; }
-        .tgl { margin: 18px 0 6px; font-weight: 800; font-size: 14px; color: #1e3a8a; }
         .page { page-break-after: always; }
         .page:last-child { page-break-after: auto; }
         .sign-row { display: flex; justify-content: space-between; margin-top: 28px; page-break-inside: avoid; font-size: 13px; }

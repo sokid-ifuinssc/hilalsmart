@@ -73,11 +73,12 @@
                     </div>
 
                     <div class="flex gap-1 wrap" style="margin-top: auto; padding-top: .5rem; border-top: 1px solid var(--gray-100);">
+                        @php $deskPayload = ['id' => $m->id, 'nama' => $m->nama, 'deskripsi' => $m->deskripsi]; @endphp
                         <a href="{{ route('soal.index', ['mapel' => $m->id]) }}" class="btn btn-soft btn-sm"><i class="ri-questionnaire-line"></i> Bank Soal</a>
                         <a href="{{ route('ujian.index', ['mapel' => $m->id]) }}" class="btn btn-outline btn-sm"><i class="ri-file-list-3-line"></i> Ujian</a>
                         <a href="{{ route('ujian.create', ['mapel' => $m->id]) }}" class="btn btn-primary btn-sm"><i class="ri-add-line"></i> Buat Ujian</a>
                         <button type="button" class="btn btn-ghost btn-sm ml-auto" title="Edit deskripsi"
-                                onclick='openDeskMapel(@json(["id" => $m->id, "nama" => $m->nama, "deskripsi" => $m->deskripsi]))'>
+                                onclick='openDeskMapel(@json($deskPayload))'>
                             <i class="ri-edit-line"></i>
                         </button>
                     </div>

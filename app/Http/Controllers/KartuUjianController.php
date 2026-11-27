@@ -25,13 +25,11 @@ class KartuUjianController extends Controller
         $paket = $paketList->firstWhere('id', (int) $request->input('paket_id')) ?? $paketList->first();
 
         $siswaList = collect();
-        $ujianAktif = collect();
         $ruangSiswa = [];
         $kelasIdsUjian = [];
 
         if ($paket) {
-            $ujianAktif = $paket->ujian()->with(['mapel', 'kelas'])->get();
-            $kelasIdsUjian = $ujianAktif->flatMap(fn ($u) => $u->kelas->pluck('id'))->unique()->values()->all();
+            $kelasIdsUjian = $paket->ujian()->with('kelas')->get()->flatMap(fn ($u) => $u->kelas->pluck('id'))->unique()->values()->all();
 
             $siswaList = User::siswa()
                 ->with(['kelas.jurusan'])
@@ -58,7 +56,6 @@ class KartuUjianController extends Controller
         return view('admin.kartu-ujian.index', [
             'paketList' => $paketList,
             'paket' => $paket,
-            'ujianAktif' => $ujianAktif,
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
             'ruangList' => $paket ? $paket->ruang()->get() : collect(),
             'siswaList' => $siswaList,
@@ -78,15 +75,10 @@ class KartuUjianController extends Controller
             ->orderByDesc('id')->get();
         $paket = $paketList->firstWhere('id', (int) $request->input('paket_id')) ?? $paketList->first();
 
-        $ujianAktif = $paket
-            ? $paket->ujian()->with(['mapel', 'kelas'])->get()
-            : collect();
-
         return view('siswa.kartu-ujian', [
             'user' => $user,
             'paketList' => $paketList,
             'paket' => $paket,
-            'ujianAktif' => $ujianAktif,
             'ruangSiswa' => $paket ? $this->petaRuang($paket) : [],
         ]);
     }

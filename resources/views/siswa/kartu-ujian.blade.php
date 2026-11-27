@@ -49,7 +49,6 @@
         <div style="max-width: 480px;">
             @include('partials.kartu-ujian-item', [
                 'siswa' => $user,
-                'daftarUjian' => $ujianAktif,
                 'paket' => $paket,
                 'ruangSiswa' => $ruangSiswa,
             ])

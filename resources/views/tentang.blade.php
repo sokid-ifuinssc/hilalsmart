@@ -169,6 +169,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Audit &amp; pembersihan kode tidak terpakai (<code>jadwalPerHari()</code>, CSS cetak lama, variabel kartu yang tak terpakai) serta perbaikan seluruh sisa bug kompilasi Blade <code>@json</code> pada halaman Mapel Guru &amp; Pengerjaan Ujian Siswa.</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan menu <strong>Pengaturan Sekolah</strong> (Tahun Ajaran, Semester Ganjil/Genap, Nama &amp; NIP Kepala Sekolah, Kota Surat). Kartu Ujian &amp; Cetak Jadwal otomatis menyesuaikan label semester (mis. <em>PTS Ganjil / Genap</em>), tahun ajaran, dan tanda tangan <strong>Kepala Sekolah</strong> di kartu.</li>
             <li><strong>27 Nov 2026</strong> — Penggabungan menu <strong>Kelola Ujian</strong> dan <strong>Jadwal Serempak</strong> menjadi satu halaman terpadu (dilengkapi tab jenis, filter kelas/mapel/paket/status, serta switch mode Daftar Lengkap &amp; Atur Jadwal Serempak).</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan tombol &amp; modal <strong>Edit Ruang</strong> (ubah nama &amp; kapasitas ruang yang sudah dibuat) beserta validasi kapasitas peserta.</li>

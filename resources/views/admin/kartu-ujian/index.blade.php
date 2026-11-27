@@ -114,7 +114,6 @@
                 @foreach($siswaList as $siswa)
                     @include('partials.kartu-ujian-item', [
                         'siswa' => $siswa,
-                        'daftarUjian' => $ujianAktif,
                         'paket' => $paket,
                         'ruangSiswa' => $ruangSiswa,
                     ])

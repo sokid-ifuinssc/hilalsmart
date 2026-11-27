@@ -175,6 +175,10 @@
     </div>
 @endsection
 
+@php
+    $jawabUrl = route('siswa.ujian.jawab', $ujian);
+    $pelanggaranUrl = route('siswa.ujian.pelanggaran', $ujian);
+@endphp
 @push('scripts')
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
@@ -185,6 +189,8 @@
     let isSubmitting = false;
     let debounceTimer = null;
     const currentAnswers = @json($jawaban);
+    const JAWAB_URL = @json($jawabUrl);
+    const PELANGGARAN_URL = @json($pelanggaranUrl);
 
     function closeDrawer() { document.getElementById('sidePanel').classList.remove('open'); }
 
@@ -225,7 +231,7 @@
         st.className = 'save-state saving';
         st.innerHTML = '<i class="ri-loader-4-line"></i> <span class="hide-sm">Menyimpan…</span>';
 
-        fetch(@json(route('siswa.ujian.jawab', $ujian)), {
+        fetch(JAWAB_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
             body: JSON.stringify({ soal_id: soalId, jawaban: val })
@@ -304,7 +310,7 @@
         if (isSubmitting || now - lastViolationAt < 1500) return;
         lastViolationAt = now;
 
-        fetch(@json(route('siswa.ujian.pelanggaran', $ujian)), {
+        fetch(PELANGGARAN_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
         })

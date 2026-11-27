@@ -52,58 +52,6 @@ class PaketUjian extends Model
     }
 
     /**
-     * Susun jadwal per tanggal: mapel terurut jam, dengan baris istirahat disisipkan
-     * ketika jam istirahat jatuh di antara dua mapel.
-     *
-     * @return array<string, array<int, array>>  tanggal => baris [type, mulai, selesai, label, ujian?]
-     */
-    public function jadwalPerHari(?int $kelasId = null): array
-    {
-        $ujian = $this->ujian()->with(['mapel', 'kelas'])->get();
-        if ($kelasId) {
-            $ujian = $ujian->filter(fn ($u) => $u->kelas->contains('id', $kelasId))->values();
-        }
-
-        $hasil = [];
-        foreach ($ujian->groupBy(fn ($u) => $u->waktu_mulai->toDateString())->sortKeys() as $tgl => $items) {
-            $baris = [];
-            foreach ($items as $u) {
-                $baris[] = [
-                    'type' => 'ujian',
-                    'mulai' => $u->waktu_mulai->format('H:i'),
-                    'selesai' => $u->waktu_selesai->format('H:i'),
-                    'label' => $u->mapel?->nama ?? $u->judul,
-                    'ujian' => $u,
-                ];
-            }
-            foreach ((array) $this->istirahat as $ist) {
-                if (empty($ist['mulai']) || empty($ist['selesai'])) {
-                    continue;
-                }
-                $baris[] = [
-                    'type' => 'istirahat',
-                    'mulai' => $ist['mulai'],
-                    'selesai' => $ist['selesai'],
-                    'label' => $ist['label'] ?: 'Istirahat',
-                    'ujian' => null,
-                ];
-            }
-            usort($baris, fn ($a, $b) => strcmp($a['mulai'], $b['mulai']));
-            // Istirahat hanya relevan bila ada mapel sebelum & sesudahnya.
-            $adaUjian = fn ($arr) => collect($arr)->contains('type', 'ujian');
-            while ($baris && $baris[0]['type'] === 'istirahat') {
-                array_shift($baris);
-            }
-            while ($baris && end($baris)['type'] === 'istirahat') {
-                array_pop($baris);
-            }
-            $hasil[$tgl] = $adaUjian($baris) ? $baris : [];
-        }
-
-        return $hasil;
-    }
-
-    /**
      * Nama Fungsi: jadwalMatriksPerHari
      * Algoritma:
      * 1. Muat seluruh ujian dalam paket beserta mapel & kelas+jurusan; jika `$kelasId` diisi, saring ujian yang diikuti kelas tersebut.
