@@ -84,7 +84,7 @@
                 <div class="flex items-center justify-between wrap gap-2 text-xs text-muted">
                     <div>
                         <i class="ri-information-line text-blue"></i>
-                        <strong>{{ $siswaList->count() }}</strong> kartu — <strong>satu kartu per siswa</strong> memuat seluruh <strong>{{ $ujianAktif->count() }} mapel</strong> {{ $paket->nama }}.
+                        <strong>{{ $siswaList->count() }}</strong> kartu — <strong>satu kartu per siswa</strong> berlaku untuk seluruh <strong>{{ $ujianAktif->count() }} mapel</strong> {{ $paket->nama }} (jadwal dicetak terpisah lewat tombol Cetak Jadwal).
                         Username &amp; password dibuat oleh Admin/Superadmin dan tidak dapat diubah siswa.
                     </div>
                     <div>

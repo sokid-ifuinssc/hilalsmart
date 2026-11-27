@@ -117,7 +117,8 @@
                 <li><strong>Pembatasan Ujian</strong>: seluruh daftar siswa tampil langsung. Filter kelas atau cari nama/NIS lalu klik tombol <strong>Batasi</strong> / <strong>Izinkan</strong> langsung di kolom aksi (atau centang banyak siswa untuk batasi/izinkan massal). Tombol ikon pengaturan di baris siswa dapat dipakai untuk pembatasan khusus per jenis/mapel/tanggal.</li>
                 <li><strong>Paket Ujian → Ruang / Pengawas</strong>: lihat alur di atas.</li>
                 <li><strong>Jadwal Serempak</strong> (menu Ujian &amp; Penilaian): mengubah tanggal/jam banyak ujian satu jenis sekaligus. Untuk PTS/PAS, cukup atur jadwal langsung di halaman Paket Ujian.</li>
-                <li><strong>Cetak Jadwal</strong>: tombol <em>Cetak Jadwal</em> di halaman Paket Ujian atau Cetak Kartu Ujian; istirahat tampil otomatis sesuai pengaturan paket.</li>
+                <li><strong>Cetak Jadwal</strong>: tombol <em>Cetak Jadwal</em> di halaman Paket Ujian atau Cetak Kartu Ujian. Output mengikuti format resmi sekolah (kop surat, tabel matriks per tingkat &amp; jurusan dengan baris istirahat kuning).</li>
+                <li><strong>Cetak Kartu Ujian</strong>: satu kartu ringkas per siswa (identitas, ruang/kursi, username &amp; password) tanpa daftar jadwal agar hemat tempat; jadwal dicetak terpisah.</li>
                 <li><strong>Berita Acara</strong>: halaman <em>Pengawas</em> → tombol <em>Cetak Berita Acara</em> pada tanggal terpilih (semua ruang dalam satu hari).</li>
                 <li><strong>Monitoring Ruangan</strong> (menu Monitoring &amp; Keamanan): pantau ruangan kosong atau terisi, status pengawas (<span class="text-green fw-600">kotak hijau</span> = ada pengawas, <span class="text-red fw-600">kotak merah</span> = belum ada pengawas / berhalangan), diagram persentase kehadiran &amp; progres, serta daftar nama peserta yang sedang mengerjakan, sudah selesai, dan belum mulai.</li>
                 <li><strong>Notifikasi Perubahan &amp; Lonceng Topbar</strong>: setiap perubahan data, penugasan/berhalangan pengawas, atau pelanggaran ujian memunculkan notifikasi di lonceng kanan atas dan halaman <em>Notifikasi Sistem</em>.</li>
@@ -167,6 +168,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Kartu ujian dibuat ringkas (tanpa tabel jadwal di kartu); format <strong>Cetak Jadwal</strong> diperbarui mengikuti format resmi kop surat &amp; matriks tingkat/jurusan sekolah dengan baris istirahat kuning.</li>
             <li><strong>27 Nov 2026</strong> — Penyederhanaan menu <strong>Pembatasan Ujian</strong>: langsung menampilkan daftar seluruh siswa (filter kelas &amp; pencarian nama/NIS) dengan tombol 1-klik <em>Batasi / Izinkan</em> serta aksi massal.</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan <strong>Monitoring Ruangan</strong> (diagram persentase, kotak hijau/merah pengawas, detail peserta), <strong>Notifikasi Perubahan</strong> otomatis di topbar &amp; halaman notifikasi, serta <strong>Log Keamanan Lengkap</strong> (IP, ISP, lokasi, perangkat, OS, browser, ekspor CSV).</li>
             <li><strong>27 Nov 2026</strong> — Halaman Tentang Aplikasi; tambah mapel langsung di Paket Ujian (banyak mapel sekaligus); pembersihan fitur lama (cetak jadwal per jenis dipindah ke Paket Ujian).</li>

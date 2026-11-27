@@ -1,54 +1,173 @@
-@extends('layouts.print')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal {{ $paket->nama }} — SMK Plus Al Hilal</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/icon-hilalsmart.png') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css">
+    @php
+        $tahunAjaran = $paket->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1));
+        $kompetensi = ! empty($matriks['daftar_jurusan'])
+            ? implode(', ', $matriks['daftar_jurusan'])
+            : 'TEKNIK KOMPUTER DAN JARINGAN, TEKNIK KENDARAAN RINGAN DAN PERBANKAN';
+        $grupTingkat = $matriks['grup_tingkat'] ?? [];
+        $daftarHari = $matriks['hari'] ?? [];
+    @endphp
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0; padding: 18px; background: #f1f5f9; color: #000;
+        }
+        .sheet {
+            max-width: 960px; margin: 0 auto; background: #fff;
+            padding: 20px 26px; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.08);
+        }
+        .toolbar {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #cbd5e1;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+            border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;
+            background: #fff; color: #1e293b;
+        }
+        .btn-primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 
-@section('title', 'Jadwal ' . $paket->nama)
-@section('toolbar-title', 'Jadwal ' . $paket->nama)
+        /* Kop Surat Resmi */
+        .kop { display: flex; align-items: center; gap: 14px; padding-bottom: 6px; }
+        .kop img { width: 82px; height: 82px; object-fit: contain; flex-shrink: 0; }
+        .kop-text { flex: 1; text-align: center; line-height: 1.2; }
+        .kop-text .yayasan { font-size: 13.5px; font-weight: 600; letter-spacing: .02em; }
+        .kop-text .sekolah { font-size: 20px; font-weight: 700; letter-spacing: .02em; margin-top: 2px; }
+        .kop-text .akreditasi { font-size: 15px; font-weight: 700; margin-top: 1px; }
+        .kop-text .keahlian { font-size: 10.5px; font-weight: 700; margin-top: 3px; }
+        .kop-text .alamat { font-size: 9.5px; margin-top: 2px; }
+        .kop-rule { border-top: 3px solid #000; border-bottom: 1px solid #000; height: 5px; margin-bottom: 12px; }
 
-@section('body')
-    <div class="doc-title">
-        <h2>JADWAL {{ strtoupper($paket->nama) }}</h2>
-        <div class="meta">
-            {{ $paket->jenis_label }} · TP {{ $paket->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1)) }}
-            @if($kelas) · Kelas {{ $kelas->nama }}{{ $kelas->jurusan ? ' (' . $kelas->jurusan->kode . ')' : '' }} @endif
+        /* Judul Dokumen */
+        .doc-title { text-align: center; margin-bottom: 14px; line-height: 1.28; }
+        .doc-title .main { font-size: 13.5px; font-weight: 700; text-transform: uppercase; }
+
+        /* Tabel Matriks Jadwal */
+        .sched-table {
+            width: 100%; border-collapse: collapse; margin-bottom: 14px;
+            font-size: 11px; table-layout: fixed; page-break-inside: avoid;
+        }
+        .sched-table th, .sched-table td {
+            border: 1px solid #000; padding: 3px 4px; text-align: center; vertical-align: middle;
+            word-wrap: break-word; line-height: 1.25;
+        }
+        .sched-table th { font-weight: 700; background: #fff; }
+        .sched-table .day-cell { font-size: 11.5px; font-weight: 700; }
+        .sched-table .col-jam { width: 32px; }
+        .sched-table .col-waktu { width: 82px; white-space: nowrap; }
+        .sched-table td.istirahat-cell {
+            background: #ffff00; font-weight: 400;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+
+        /* Tanda Tangan Panitia */
+        .sign-wrap { display: flex; justify-content: flex-end; margin-top: 12px; page-break-inside: avoid; }
+        .sign-box { min-width: 215px; font-size: 12px; line-height: 1.35; text-align: left; }
+        .sign-ttd { margin-top: 28px; }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .sheet { box-shadow: none; padding: 0; max-width: 100%; border-radius: 0; }
+            .toolbar { display: none !important; }
+            @page { size: A4 portrait; margin: 10mm 12mm; }
+        }
+    </style>
+</head>
+<body>
+<div class="sheet">
+    <div class="toolbar">
+        <div style="font-weight:700;font-size:14px;color:#1e3a8a;">
+            <i class="ri-calendar-event-line"></i> Jadwal {{ $paket->nama }}
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Cetak / Simpan PDF</button>
+            <button type="button" class="btn" onclick="window.close()">Tutup</button>
         </div>
     </div>
 
-    @forelse($jadwal as $tgl => $baris)
-        @continue(empty($baris))
-        @php $hari = \Carbon\Carbon::parse($tgl); $no = 0; @endphp
-        <div class="tgl">{{ $hari->translatedFormat('l, d F Y') }}</div>
-        <table>
+    <div class="kop">
+        <img src="{{ asset('images/logo-smk.png') }}" alt="Logo SMK Plus Al Hilal">
+        <div class="kop-text">
+            <div class="yayasan">YAYASAN AL HILAL CIREBON (YAC)</div>
+            <div class="sekolah">SMK PLUS AL – HILAL ARJAWINANGUN</div>
+            <div class="akreditasi">Terakreditasi : &ldquo;B&rdquo;</div>
+            <div class="keahlian">KOMPETENSI KEAHLIAN : {{ $kompetensi }}</div>
+            <div class="alamat">Jl. H. Manshur No.07 Lap Bima Rembes Tegalgubug Arjawinangun Cirebon 45162 HP 083807788828</div>
+        </div>
+    </div>
+    <div class="kop-rule"></div>
+
+    <div class="doc-title">
+        <div class="main">JADWAL {{ strtoupper($paket->nama) }}</div>
+        <div class="main">SMK PLUS AL HILAL ARJAWINANGUN</div>
+        <div class="main">TAHUN AJARAN {{ $tahunAjaran }}</div>
+        @if($kelas)
+            <div class="main">KELAS {{ strtoupper($kelas->nama) }}</div>
+        @endif
+    </div>
+
+    @forelse($daftarHari as $h)
+        @php $tglObj = \Carbon\Carbon::parse($h['tanggal'])->locale('id'); @endphp
+        <table class="sched-table">
             <thead>
-                <tr><th style="width: 40px;">Sesi</th><th style="width: 130px;">Waktu</th><th>Mata Pelajaran</th>@unless($kelas)<th style="width: 200px;">Kelas</th>@endunless</tr>
+                <tr>
+                    <th colspan="2" class="day-cell">{{ $tglObj->translatedFormat('l, j F Y') }}</th>
+                    @foreach($grupTingkat as $g)
+                        <th colspan="{{ count($g['kolom']) }}" class="day-cell">{{ $g['label'] }}</th>
+                    @endforeach
+                </tr>
+                <tr>
+                    <th class="col-jam">JAM</th>
+                    <th class="col-waktu">WAKTU</th>
+                    @foreach($grupTingkat as $g)
+                        @foreach($g['kolom'] as $kol)
+                            <th>{{ $kol['kode'] }}</th>
+                        @endforeach
+                    @endforeach
+                </tr>
             </thead>
             <tbody>
-            @foreach($baris as $b)
-                @if($b['type'] === 'istirahat')
-                    <tr class="istirahat"><td colspan="{{ $kelas ? 3 : 4 }}">{{ $b['label'] }} ({{ $b['mulai'] }} – {{ $b['selesai'] }})</td></tr>
-                @else
-                    @php $no++; @endphp
+                @foreach($h['baris'] as $slot)
                     <tr>
-                        <td style="text-align: center;">{{ $no }}</td>
-                        <td style="text-align: center;">{{ $b['mulai'] }} – {{ $b['selesai'] }}</td>
-                        <td>{{ $b['label'] }}</td>
-                        @unless($kelas)
-                            <td>{{ $b['ujian']->kelas->pluck('nama')->implode(', ') ?: '-' }}</td>
-                        @endunless
+                        <td>{{ $slot['jam'] }}</td>
+                        <td class="col-waktu">{{ $slot['waktu_label'] }}</td>
+                        @if($slot['is_istirahat'])
+                            @foreach($grupTingkat as $g)
+                                <td colspan="{{ count($g['kolom']) }}" class="istirahat-cell">{{ $slot['label'] }}</td>
+                            @endforeach
+                        @else
+                            @foreach($grupTingkat as $g)
+                                @foreach(($slot['sel_per_tingkat'][$g['tingkat']] ?? []) as $sel)
+                                    <td colspan="{{ $sel['colspan'] }}">{!! nl2br(e($sel['teks'])) !!}</td>
+                                @endforeach
+                            @endforeach
+                        @endif
                     </tr>
-                @endif
-            @endforeach
+                @endforeach
             </tbody>
         </table>
     @empty
-        <p style="text-align: center; color: #6b7280;">Belum ada jadwal.</p>
+        <p style="text-align:center;font-family:'Segoe UI',sans-serif;font-size:13px;color:#64748b;padding:24px 0;">
+            Belum ada jadwal mata pelajaran yang diatur pada paket ini.
+        </p>
     @endforelse
 
-    <div class="sign-row">
-        <div></div>
+    <div class="sign-wrap">
         <div class="sign-box">
-            <div>Arjawinangun, {{ now()->translatedFormat('d F Y') }}</div>
-            <div>Panitia Ujian</div>
-            <div class="sign-space"></div>
-            <div class="sign-line">SMK Plus Al Hilal</div>
+            <div>Arjawinangun, {{ now()->locale('id')->translatedFormat('j F Y') }}</div>
+            <div>Panitia {{ $paket->nama }}</div>
+            <div class="sign-ttd">Ttd</div>
         </div>
     </div>
-@endsection
+</div>
+</body>
+</html>

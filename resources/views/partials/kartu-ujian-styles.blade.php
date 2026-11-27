@@ -133,37 +133,6 @@
         letter-spacing: .03em;
     }
 
-    .ec-schedule {
-        margin-bottom: .5rem;
-    }
-
-    .ec-sched-title {
-        font-size: .68rem;
-        font-weight: 700;
-        color: #374151;
-        margin-bottom: .2rem;
-    }
-
-    .ec-sched-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-    }
-
-    .ec-tag {
-        font-size: .65rem;
-        background: #f3f4f6;
-        border: 1px solid #d1d5db;
-        border-radius: 4px;
-        padding: 1px 6px;
-        color: #1f2937;
-        font-weight: 500;
-    }
-
-    .ec-mapel-table { width: 100%; border-collapse: collapse; font-size: .66rem; }
-    .ec-mapel-table th, .ec-mapel-table td { border: 1px solid #d1d5db; padding: 1px 5px; text-align: left; }
-    .ec-mapel-table th { background: #f3f4f6; font-weight: 700; }
-
     .ec-footer {
         display: flex;
         align-items: flex-end;

@@ -1,8 +1,6 @@
 @php
     /** @var \App\Models\User $siswa */
     /** @var \App\Models\PaketUjian $paket */
-    $ujianKelasIni = $daftarUjian->filter(fn ($u) => $u->kelas->contains('id', $siswa->kelas_id))
-        ->sortBy('waktu_mulai')->values();
     $tahunAjaran = $paket->tahun_ajaran ?: ($siswa->kelas?->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1)));
     $infoRuang = ($ruangSiswa ?? [])[$siswa->id] ?? null;
 @endphp
@@ -51,24 +49,6 @@
                 </div>
             </div>
         </div>
-
-        @if($ujianKelasIni->isNotEmpty())
-            <div class="ec-schedule">
-                <div class="ec-sched-title">Jadwal Mata Pelajaran ({{ $ujianKelasIni->count() }} mapel):</div>
-                <table class="ec-mapel-table">
-                    <thead><tr><th>Hari / Tanggal</th><th>Jam</th><th>Mata Pelajaran</th></tr></thead>
-                    <tbody>
-                    @foreach($ujianKelasIni as $u)
-                        <tr>
-                            <td>{{ $u->waktu_mulai->translatedFormat('D, d/m/Y') }}</td>
-                            <td>{{ $u->waktu_mulai->format('H:i') }}–{{ $u->waktu_selesai->format('H:i') }}</td>
-                            <td>{{ $u->mapel?->nama ?? $u->judul }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
     </div>
 
     <div class="ec-footer">

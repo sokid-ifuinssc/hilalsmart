@@ -92,7 +92,7 @@ class KartuUjianController extends Controller
 
         return view('paket-ujian.cetak-jadwal', [
             'paket' => $paket,
-            'jadwal' => $paket->jadwalPerHari($user->kelas_id),
+            'matriks' => $paket->jadwalMatriksPerHari($user->kelas_id),
             'kelas' => $user->kelas,
         ]);
     }

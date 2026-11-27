@@ -211,7 +211,7 @@ class PaketUjianController extends Controller
 
         return view('paket-ujian.cetak-jadwal', [
             'paket' => $paket,
-            'jadwal' => $paket->jadwalPerHari($kelasId),
+            'matriks' => $paket->jadwalMatriksPerHari($kelasId),
             'kelas' => $kelasId ? Kelas::with('jurusan')->find($kelasId) : null,
         ]);
     }
