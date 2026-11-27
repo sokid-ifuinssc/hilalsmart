@@ -9,14 +9,14 @@
 @endpush
 
 @section('content')
-    @if(empty($jenisTersedia))
+    @if($paketList->isEmpty())
         <div class="card card-accent no-print">
             <div class="card-body">
                 <div class="empty-state" style="padding: 2rem 1rem;">
                     <i class="ri-id-card-line" style="font-size: 2.75rem; color: var(--blue-600);"></i>
                     <div class="fw-700 mt-2 mb-1">Belum Ada Jadwal Ujian untuk Kelas Anda</div>
                     <p class="text-sm text-muted" style="max-width: 460px; margin: 0 auto;">
-                        Kartu peserta ujian akan otomatis tersedia untuk dilihat dan dicetak begitu jadwal ujian (seperti PTS, PAS, PAT, atau Ulangan Harian) dibuat oleh Guru/Panitia untuk kelas <strong>{{ $user->kelas?->nama ?? '-' }}</strong>.
+                        Kartu peserta akan tersedia setelah panitia membuat paket ujian untuk kelas <strong>{{ $user->kelas?->nama ?? '-' }}</strong>.
                     </p>
                 </div>
             </div>
@@ -24,23 +24,23 @@
     @else
         <div class="card card-accent mb-3 no-print">
             <div class="tabs" role="tablist">
-                @foreach($jenisTersedia as $kode => $info)
-                    <a href="{{ route('siswa.kartu-ujian', ['jenis' => $kode]) }}"
-                       class="{{ $jenisTerpilih === $kode ? 'active' : '' }}">
-                        <i class="ri-id-card-line"></i>
-                        Kartu {{ $kode }} — {{ $info['label'] }}
-                        <span class="cnt">{{ $info['jumlah_ujian'] }} mapel</span>
+                @foreach($paketList as $p)
+                    <a href="{{ route('siswa.kartu-ujian', ['paket_id' => $p->id]) }}" class="{{ $paket->id === $p->id ? 'active' : '' }}">
+                        <i class="ri-id-card-line"></i> {{ $p->nama }}
                     </a>
                 @endforeach
             </div>
             <div class="card-header">
                 <div class="text-sm text-muted">
                     <i class="ri-information-line text-blue"></i>
-                    Kartu ujian cadangan ini dapat Anda cetak apabila kartu fisik Anda tertinggal atau hilang. Username &amp; password dikelola oleh Admin.
+                    Satu kartu untuk seluruh mapel {{ $paket->nama }}. Username &amp; password dikelola Admin dan tidak dapat diubah.
                 </div>
                 <div class="actions">
+                    <a href="{{ route('siswa.paket-ujian.jadwal', $paket) }}" target="_blank" class="btn btn-outline btn-sm">
+                        <i class="ri-calendar-event-line"></i> Cetak Jadwal
+                    </a>
                     <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
-                        <i class="ri-printer-line"></i> Cetak Kartu Ujian {{ $jenisTerpilih }}
+                        <i class="ri-printer-line"></i> Cetak Kartu
                     </button>
                 </div>
             </div>
@@ -50,9 +50,9 @@
             @include('partials.kartu-ujian-item', [
                 'siswa' => $user,
                 'daftarUjian' => $ujianAktif,
-                'jenisTerpilih' => $jenisTerpilih,
+                'paket' => $paket,
+                'ruangSiswa' => $ruangSiswa,
             ])
         </div>
     @endif
 @endsection
-

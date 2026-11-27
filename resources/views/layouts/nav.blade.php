@@ -9,6 +9,7 @@
     if ($u->isAdmin()) {
         $menu[] = ['label' => 'Master Data', 'items' => [
             ['Data Pengguna', 'ri-group-line', 'admin.pengguna.index', 'admin.pengguna.*'],
+            ['Paket Ujian', 'ri-stack-line', 'admin.paket-ujian.index', 'admin.paket-ujian.*'],
             ['Cetak Kartu Ujian', 'ri-id-card-line', 'admin.kartu-ujian.index', 'admin.kartu-ujian.*'],
             ['Pembatasan Ujian', 'ri-forbid-line', 'admin.pembatasan-ujian.index', 'admin.pembatasan-ujian.*'],
             ['Data Jurusan', 'ri-git-branch-line', 'admin.jurusan.index', 'admin.jurusan.*'],
@@ -21,6 +22,7 @@
         $mengajar = [];
         if ($u->isGuru()) {
             $mengajar[] = ['Mapel Saya', 'ri-book-open-line', 'guru.mapel.index', 'guru.mapel.*'];
+            $mengajar[] = ['Tugas Pengawasan', 'ri-user-star-line', 'guru.pengawasan.index', 'guru.pengawasan.*'];
         }
         $mengajar[] = ['Kelola Ujian', 'ri-file-list-3-line', 'ujian.index', 'ujian.*'];
         $mengajar[] = ['Jadwal Serempak', 'ri-calendar-event-line', 'ujian.jadwal-serempak', 'ujian.jadwal-serempak*'];

@@ -160,6 +160,10 @@
         font-weight: 500;
     }
 
+    .ec-mapel-table { width: 100%; border-collapse: collapse; font-size: .66rem; }
+    .ec-mapel-table th, .ec-mapel-table td { border: 1px solid #d1d5db; padding: 1px 5px; text-align: left; }
+    .ec-mapel-table th { background: #f3f4f6; font-weight: 700; }
+
     .ec-footer {
         display: flex;
         align-items: flex-end;

@@ -50,6 +50,28 @@ Route::middleware(['auth', 'account'])->group(function () {
         // Cetak Kartu Peserta Ujian
         Route::get('kartu-ujian', [KartuUjianController::class, 'index'])->name('kartu-ujian.index');
 
+        // Paket Ujian (PTS/PAS/dst): banyak mapel, jadwal, ruang, pengawas
+        Route::get('paket-ujian', [Admin\PaketUjianController::class, 'index'])->name('paket-ujian.index');
+        Route::post('paket-ujian', [Admin\PaketUjianController::class, 'store'])->name('paket-ujian.store');
+        Route::get('paket-ujian/{paket}', [Admin\PaketUjianController::class, 'show'])->name('paket-ujian.show');
+        Route::put('paket-ujian/{paket}', [Admin\PaketUjianController::class, 'update'])->name('paket-ujian.update');
+        Route::delete('paket-ujian/{paket}', [Admin\PaketUjianController::class, 'destroy'])->name('paket-ujian.destroy');
+        Route::post('paket-ujian/{paket}/ujian', [Admin\PaketUjianController::class, 'attach'])->name('paket-ujian.attach');
+        Route::delete('paket-ujian/{paket}/ujian/{ujian}', [Admin\PaketUjianController::class, 'detach'])->name('paket-ujian.detach');
+        Route::put('paket-ujian/{paket}/jadwal', [Admin\PaketUjianController::class, 'updateJadwal'])->name('paket-ujian.jadwal');
+        Route::get('paket-ujian/{paket}/cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwal'])->name('paket-ujian.cetak-jadwal');
+
+        Route::get('paket-ujian/{paket}/ruang', [Admin\RuangUjianController::class, 'index'])->name('paket-ujian.ruang.index');
+        Route::post('paket-ujian/{paket}/ruang', [Admin\RuangUjianController::class, 'store'])->name('paket-ujian.ruang.store');
+        Route::get('paket-ujian/{paket}/ruang/{ruang}', [Admin\RuangUjianController::class, 'show'])->name('paket-ujian.ruang.show');
+        Route::put('paket-ujian/{paket}/ruang/{ruang}', [Admin\RuangUjianController::class, 'update'])->name('paket-ujian.ruang.update');
+        Route::delete('paket-ujian/{paket}/ruang/{ruang}', [Admin\RuangUjianController::class, 'destroy'])->name('paket-ujian.ruang.destroy');
+        Route::post('paket-ujian/{paket}/ruang/{ruang}/siswa', [Admin\RuangUjianController::class, 'attachSiswa'])->name('paket-ujian.ruang.siswa.attach');
+        Route::delete('paket-ujian/{paket}/ruang/{ruang}/siswa', [Admin\RuangUjianController::class, 'detachSiswa'])->name('paket-ujian.ruang.siswa.detach');
+
+        Route::get('paket-ujian/{paket}/pengawas', [Admin\PengawasController::class, 'index'])->name('paket-ujian.pengawas.index');
+        Route::post('paket-ujian/{paket}/pengawas', [Admin\PengawasController::class, 'store'])->name('paket-ujian.pengawas.store');
+
         // Jurusan
         Route::get('jurusan/template', [Admin\JurusanController::class, 'template'])->name('jurusan.template');
         Route::get('jurusan/export', [Admin\JurusanController::class, 'export'])->name('jurusan.export');
@@ -107,8 +129,16 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('nilai/export', [NilaiController::class, 'export'])->name('nilai.export');
     });
 
+    // Berita acara harian (admin: semua ruang; guru: ruang yang diawasi) - otorisasi di controller
+    Route::get('paket-ujian/{paket}/berita-acara/{tanggal}', [\App\Http\Controllers\BeritaAcaraController::class, 'cetak'])
+        ->name('berita-acara.cetak');
+
     // ======================= GURU =======================
     Route::prefix('guru')->name('guru.')->middleware('role:guru')->group(function () {
+        Route::get('pengawasan', [Guru\PengawasanController::class, 'index'])->name('pengawasan.index');
+        Route::post('pengawasan/{jadwal}/absen', [Guru\PengawasanController::class, 'absen'])->name('pengawasan.absen');
+        Route::post('pengawasan/{jadwal}/berhalangan', [Guru\PengawasanController::class, 'berhalangan'])->name('pengawasan.berhalangan');
+        Route::post('pengawasan/{jadwal}/berita-acara', [Guru\PengawasanController::class, 'beritaAcara'])->name('pengawasan.berita-acara');
         Route::get('mapel', [Guru\MapelSayaController::class, 'index'])->name('mapel.index');
         Route::put('mapel/{mapel}', [Guru\MapelSayaController::class, 'update'])->name('mapel.update');
     });
@@ -120,6 +150,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('jadwal', [Siswa\UjianController::class, 'jadwal'])->name('ujian.jadwal');
         Route::get('nilai', [Siswa\NilaiController::class, 'index'])->name('nilai');
         Route::get('kartu-ujian', [KartuUjianController::class, 'siswa'])->name('kartu-ujian');
+        Route::get('paket-ujian/{paket}/jadwal', [KartuUjianController::class, 'jadwalSiswa'])->name('paket-ujian.jadwal');
 
         Route::get('ujian/{ujian}', [Siswa\UjianController::class, 'konfirmasi'])->name('ujian.konfirmasi');
         Route::post('ujian/{ujian}/mulai', [Siswa\UjianController::class, 'mulai'])->name('ujian.mulai');

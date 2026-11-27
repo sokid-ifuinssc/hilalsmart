@@ -3,140 +3,103 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kelas;
-use App\Models\Ujian;
+use App\Models\PaketUjian;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KartuUjianController extends Controller
 {
     /**
-     * Halaman Cetak Kartu Ujian untuk Admin & Superadmin.
-     * Kartu ujian dapat dicetak ketika sudah ada Ujian yang dibuat (misal PTS, PAS, PAT, UH, Tryout).
+     * Cetak Kartu Peserta Ujian (Admin & Superadmin).
+     * SATU kartu per siswa per PAKET ujian (mis. PTS) yang memuat seluruh mapel & jadwalnya.
      */
     public function index(Request $request)
     {
-        // Ambil seluruh ujian yang sudah dibuat beserta mapel & kelas tujuannya
-        $semuaUjian = Ujian::with(['mapel', 'kelas'])
-            ->orderByDesc('waktu_mulai')
-            ->get();
+        $paketList = PaketUjian::withCount('ujian')->having('ujian_count', '>', 0)->orderByDesc('id')->get();
 
-        // Kelompokkan ujian berdasarkan jenis (PTS, PAS, PAT, UH, Tryout, dll.) yang sudah memiliki ujian
-        $jenisTersedia = [];
-        foreach (Ujian::JENIS as $kode => $label) {
-            $count = $semuaUjian->where('jenis', $kode)->count();
-            if ($count > 0) {
-                $jenisTersedia[$kode] = [
-                    'kode' => $kode,
-                    'label' => $label,
-                    'jumlah_ujian' => $count,
-                ];
-            }
-        }
-
-        // Pilih jenis ujian aktif (default ke jenis dari ujian terbaru yang dibuat)
-        $jenisTerpilih = $request->get('jenis');
-        if (! $jenisTerpilih || ! isset($jenisTersedia[$jenisTerpilih])) {
-            $jenisTerpilih = array_key_first($jenisTersedia);
-        }
-
-        $ujianIdTerpilih = $request->filled('ujian_id') ? (int) $request->input('ujian_id') : null;
-        $ujianPadaJenis = $jenisTerpilih
-            ? $semuaUjian->where('jenis', $jenisTerpilih)->values()
-            : collect();
-
-        if ($ujianIdTerpilih && ! $ujianPadaJenis->contains('id', $ujianIdTerpilih)) {
-            $ujianIdTerpilih = null;
-        }
-
-        $ujianAktif = $ujianIdTerpilih
-            ? $ujianPadaJenis->where('id', $ujianIdTerpilih)->values()
-            : $ujianPadaJenis;
-
-        // Kelas yang terlibat dalam ujian jenis ini
-        $kelasIdsUjian = $ujianAktif->flatMap(fn ($u) => $u->kelas->pluck('id'))->unique()->values()->all();
-
-        $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
+        $paket = $paketList->firstWhere('id', (int) $request->input('paket_id')) ?? $paketList->first();
 
         $siswaList = collect();
-        if ($jenisTerpilih && $ujianAktif->isNotEmpty()) {
-            $siswaQuery = User::siswa()
+        $ujianAktif = collect();
+        $ruangSiswa = [];
+        $kelasIdsUjian = [];
+
+        if ($paket) {
+            $ujianAktif = $paket->ujian()->with(['mapel', 'kelas'])->get();
+            $kelasIdsUjian = $ujianAktif->flatMap(fn ($u) => $u->kelas->pluck('id'))->unique()->values()->all();
+
+            $siswaList = User::siswa()
                 ->with(['kelas.jurusan'])
                 ->where('is_active', true)
-                ->when(! empty($kelasIdsUjian) && ! $request->boolean('semua_kelas'), fn ($q) => $q->whereIn('kelas_id', $kelasIdsUjian))
+                ->when(! $request->boolean('semua_kelas'), fn ($q) => $q->whereIn('kelas_id', $kelasIdsUjian))
                 ->when($request->filled('kelas_id'), fn ($q) => $q->where('kelas_id', (int) $request->input('kelas_id')))
-                ->when($request->filled('user_id'), fn ($q) => $q->where('id', (int) $request->input('user_id')))
+                ->when($request->filled('ruang_id'), fn ($q) => $q->whereIn('id', DB::table('ruang_ujian_siswa')
+                    ->where('ruang_ujian_id', (int) $request->input('ruang_id'))->pluck('user_id')))
                 ->when($request->filled('q'), function ($q) use ($request) {
                     $v = trim((string) $request->input('q'));
                     $q->where(fn ($w) => $w->where('name', 'like', "%$v%")->orWhere('username', 'like', "%$v%"));
                 })
-                ->orderBy('kelas_id')
-                ->orderBy('name');
+                ->orderBy('kelas_id')->orderBy('name')->get();
 
-            $siswaList = $siswaQuery->get();
+            $ruangSiswa = $this->petaRuang($paket);
         }
 
-        $judulKartu = $jenisTerpilih
-            ? 'KARTU PESERTA UJIAN ' . strtoupper(Ujian::JENIS[$jenisTerpilih] ?? $jenisTerpilih) . " ({$jenisTerpilih})"
-            : 'KARTU PESERTA UJIAN';
-
-        return view('admin.kartu-ujian.index', compact(
-            'semuaUjian',
-            'jenisTersedia',
-            'jenisTerpilih',
-            'ujianPadaJenis',
-            'ujianIdTerpilih',
-            'ujianAktif',
-            'kelasList',
-            'kelasIdsUjian',
-            'siswaList',
-            'judulKartu'
-        ));
+        return view('admin.kartu-ujian.index', [
+            'paketList' => $paketList,
+            'paket' => $paket,
+            'ujianAktif' => $ujianAktif,
+            'kelasIdsUjian' => $kelasIdsUjian,
+            'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'ruangList' => $paket ? $paket->ruang()->get() : collect(),
+            'siswaList' => $siswaList,
+            'ruangSiswa' => $ruangSiswa,
+        ]);
     }
 
-    /**
-     * Halaman Kartu Ujian Cadangan milik Siswa sendiri (jika lupa bawa / hilang).
-     */
+    /** Kartu & jadwal cadangan milik siswa sendiri. */
     public function siswa(Request $request)
     {
-        $user = auth()->user()->load('kelas.jurusan');
+        $user = $request->user()->load('kelas.jurusan');
 
-        $ujianSiswa = Ujian::with(['mapel', 'kelas'])
-            ->whereHas('kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id))
-            ->orderByDesc('waktu_mulai')
-            ->get();
+        $paketList = PaketUjian::whereHas('ujian.kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id))
+            ->orderByDesc('id')->get();
+        $paket = $paketList->firstWhere('id', (int) $request->input('paket_id')) ?? $paketList->first();
 
-        $jenisTersedia = [];
-        foreach (Ujian::JENIS as $kode => $label) {
-            $count = $ujianSiswa->where('jenis', $kode)->count();
-            if ($count > 0) {
-                $jenisTersedia[$kode] = [
-                    'kode' => $kode,
-                    'label' => $label,
-                    'jumlah_ujian' => $count,
-                ];
-            }
-        }
-
-        $jenisTerpilih = $request->get('jenis');
-        if (! $jenisTerpilih || ! isset($jenisTersedia[$jenisTerpilih])) {
-            $jenisTerpilih = array_key_first($jenisTersedia);
-        }
-
-        $ujianAktif = $jenisTerpilih
-            ? $ujianSiswa->where('jenis', $jenisTerpilih)->values()
+        $ujianAktif = $paket
+            ? $paket->ujian()->with(['mapel', 'kelas'])->get()
             : collect();
 
-        $judulKartu = $jenisTerpilih
-            ? 'KARTU PESERTA UJIAN ' . strtoupper(Ujian::JENIS[$jenisTerpilih] ?? $jenisTerpilih) . " ({$jenisTerpilih})"
-            : 'KARTU PESERTA UJIAN';
+        return view('siswa.kartu-ujian', [
+            'user' => $user,
+            'paketList' => $paketList,
+            'paket' => $paket,
+            'ujianAktif' => $ujianAktif,
+            'ruangSiswa' => $paket ? $this->petaRuang($paket) : [],
+        ]);
+    }
 
-        return view('siswa.kartu-ujian', compact(
-            'user',
-            'jenisTersedia',
-            'jenisTerpilih',
-            'ujianAktif',
-            'judulKartu'
-        ));
+    /** Cetak jadwal paket ujian untuk kelas siswa sendiri. */
+    public function jadwalSiswa(Request $request, PaketUjian $paket)
+    {
+        $user = $request->user()->load('kelas.jurusan');
+        abort_unless($paket->ujian()->whereHas('kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id))->exists(), 404);
+
+        return view('paket-ujian.cetak-jadwal', [
+            'paket' => $paket,
+            'jadwal' => $paket->jadwalPerHari($user->kelas_id),
+            'kelas' => $user->kelas,
+        ]);
+    }
+
+    /** user_id => ['ruang' => nama, 'kursi' => no] untuk paket. */
+    private function petaRuang(PaketUjian $paket): array
+    {
+        return DB::table('ruang_ujian_siswa')
+            ->join('ruang_ujian', 'ruang_ujian.id', '=', 'ruang_ujian_siswa.ruang_ujian_id')
+            ->where('ruang_ujian_siswa.paket_ujian_id', $paket->id)
+            ->get(['ruang_ujian_siswa.user_id', 'ruang_ujian.nama', 'ruang_ujian_siswa.no_kursi'])
+            ->mapWithKeys(fn ($r) => [$r->user_id => ['ruang' => $r->nama, 'kursi' => $r->no_kursi]])
+            ->all();
     }
 }
-

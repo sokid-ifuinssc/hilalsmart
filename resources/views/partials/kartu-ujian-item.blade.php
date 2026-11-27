@@ -1,12 +1,10 @@
 @php
     /** @var \App\Models\User $siswa */
-    /** @var \Illuminate\Support\Collection $daftarUjian */
-    $ujianKelasIni = $daftarUjian->filter(fn ($u) => $u->kelas->contains('id', $siswa->kelas_id))->values();
-    if ($ujianKelasIni->isEmpty()) {
-        $ujianKelasIni = $daftarUjian;
-    }
-    $tahunAjaran = $siswa->kelas?->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1));
-    $jenisLabelLengkap = $jenisTerpilih ? (\App\Models\Ujian::JENIS[$jenisTerpilih] ?? $jenisTerpilih) : 'Ujian Berbasis Komputer';
+    /** @var \App\Models\PaketUjian $paket */
+    $ujianKelasIni = $daftarUjian->filter(fn ($u) => $u->kelas->contains('id', $siswa->kelas_id))
+        ->sortBy('waktu_mulai')->values();
+    $tahunAjaran = $paket->tahun_ajaran ?: ($siswa->kelas?->tahun_ajaran ?: (date('Y') . '/' . (date('Y') + 1)));
+    $infoRuang = ($ruangSiswa ?? [])[$siswa->id] ?? null;
 @endphp
 
 <div class="exam-card-print">
@@ -14,8 +12,8 @@
         <img src="{{ asset('images/logo-smk.png') }}" alt="Logo SMK" class="ec-logo">
         <div class="ec-head-text">
             <div class="ec-school">SMK PLUS AL HILAL ARJAWINANGUN</div>
-            <div class="ec-title">KARTU PESERTA UJIAN {{ strtoupper($jenisTerpilih ?: 'CBT') }}</div>
-            <div class="ec-sub">{{ strtoupper($jenisLabelLengkap) }} &middot; TP {{ $tahunAjaran }}</div>
+            <div class="ec-title">KARTU PESERTA {{ strtoupper($paket->nama) }}</div>
+            <div class="ec-sub">{{ strtoupper($paket->jenis_label) }} &middot; TP {{ $tahunAjaran }}</div>
         </div>
         <img src="{{ asset('images/icon-hilalsmart.png') }}" alt="HilalSmart" class="ec-logo">
     </div>
@@ -23,19 +21,20 @@
     <div class="ec-body">
         <table class="ec-info-table">
             <tr>
-                <td class="lbl">Nama Peserta</td>
-                <td class="sep">:</td>
+                <td class="lbl">Nama Peserta</td><td class="sep">:</td>
                 <td class="val fw-700">{{ $siswa->name }}</td>
             </tr>
             <tr>
-                <td class="lbl">NIS / No. Induk</td>
-                <td class="sep">:</td>
+                <td class="lbl">NIS / No. Induk</td><td class="sep">:</td>
                 <td class="val mono">{{ $siswa->username }}</td>
             </tr>
             <tr>
-                <td class="lbl">Kelas / Jurusan</td>
-                <td class="sep">:</td>
+                <td class="lbl">Kelas / Jurusan</td><td class="sep">:</td>
                 <td class="val">{{ $siswa->kelas?->nama ?? '-' }}{{ $siswa->kelas?->jurusan ? ' (' . $siswa->kelas->jurusan->kode . ')' : '' }}</td>
+            </tr>
+            <tr>
+                <td class="lbl">Ruang / Kursi</td><td class="sep">:</td>
+                <td class="val fw-700">{{ $infoRuang ? $infoRuang['ruang'] . ($infoRuang['kursi'] ? ' / No. ' . $infoRuang['kursi'] : '') : 'Belum ditentukan' }}</td>
             </tr>
         </table>
 
@@ -55,15 +54,19 @@
 
         @if($ujianKelasIni->isNotEmpty())
             <div class="ec-schedule">
-                <div class="ec-sched-title">Mata Pelajaran Ujian ({{ $jenisTerpilih }}):</div>
-                <div class="ec-sched-tags">
-                    @foreach($ujianKelasIni->take(8) as $u)
-                        <span class="ec-tag">{{ $u->mapel?->nama ?? $u->judul }} ({{ $u->waktu_mulai->format('d/m') }})</span>
+                <div class="ec-sched-title">Jadwal Mata Pelajaran ({{ $ujianKelasIni->count() }} mapel):</div>
+                <table class="ec-mapel-table">
+                    <thead><tr><th>Hari / Tanggal</th><th>Jam</th><th>Mata Pelajaran</th></tr></thead>
+                    <tbody>
+                    @foreach($ujianKelasIni as $u)
+                        <tr>
+                            <td>{{ $u->waktu_mulai->translatedFormat('D, d/m/Y') }}</td>
+                            <td>{{ $u->waktu_mulai->format('H:i') }}–{{ $u->waktu_selesai->format('H:i') }}</td>
+                            <td>{{ $u->mapel?->nama ?? $u->judul }}</td>
+                        </tr>
                     @endforeach
-                    @if($ujianKelasIni->count() > 8)
-                        <span class="ec-tag">+{{ $ujianKelasIni->count() - 8 }} mapel lainnya</span>
-                    @endif
-                </div>
+                    </tbody>
+                </table>
             </div>
         @endif
     </div>
@@ -81,4 +84,3 @@
         </div>
     </div>
 </div>
-

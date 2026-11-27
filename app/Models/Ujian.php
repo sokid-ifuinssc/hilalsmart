@@ -23,7 +23,7 @@ class Ujian extends Model
     ];
 
     protected $fillable = [
-        'kode', 'judul', 'mapel_id', 'created_by', 'jenis', 'durasi',
+        'kode', 'judul', 'mapel_id', 'paket_ujian_id', 'created_by', 'jenis', 'durasi',
         'waktu_mulai', 'waktu_selesai', 'kkm', 'is_active', 'acak_soal', 'acak_opsi',
         'tampilkan_nilai', 'max_pelanggaran', 'keterangan',
     ];
@@ -43,6 +43,11 @@ class Ujian extends Model
     public function mapel(): BelongsTo
     {
         return $this->belongsTo(Mapel::class);
+    }
+
+    public function paket(): BelongsTo
+    {
+        return $this->belongsTo(PaketUjian::class, 'paket_ujian_id');
     }
 
     public function pembuat(): BelongsTo
