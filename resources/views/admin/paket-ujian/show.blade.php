@@ -50,30 +50,46 @@
     </div>
 
     <div class="card card-accent mb-3">
-        <div class="card-header"><strong>Langkah 2: Atur Tanggal &amp; Jam Tiap Mapel ({{ $paket->ujian->count() }})</strong></div>
+        <div class="card-header">
+            <div>
+                <strong>Langkah 2: Atur Tanggal &amp; Jam Tiap Mapel ({{ $paket->ujian->count() }})</strong>
+                <div class="text-xs text-muted">Klik <strong>Simpan</strong> di tiap baris untuk menyimpan mapel tertentu saja tanpa kehilangan posisi layar, atau klik <strong>Simpan Semua Jadwal</strong> di bawah.</div>
+            </div>
+        </div>
         <form method="POST" action="{{ route('admin.paket-ujian.jadwal', $paket) }}">
             @csrf @method('PUT')
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Mapel</th><th>Kelas</th><th>Tanggal</th><th>Mulai</th><th>Selesai</th><th></th></tr></thead>
+                    <thead><tr><th>Mapel</th><th>Kelas</th><th>Tanggal</th><th>Mulai</th><th>Selesai</th><th class="text-right">Aksi</th></tr></thead>
                     <tbody>
                     @forelse($paket->ujian as $u)
-                        <tr>
-                            <td><strong>{{ $u->mapel?->nama ?? $u->judul }}</strong><div class="text-xs text-muted">{{ $u->judul }}</div></td>
+                        <tr data-ujian-row="{{ $u->id }}" data-save-url="{{ route('admin.paket-ujian.jadwal.satu', [$paket, $u]) }}">
+                            <td>
+                                <strong>{{ $u->mapel?->nama ?? $u->judul }}</strong>
+                                <div class="text-xs text-muted">{{ $u->judul }}</div>
+                                <div class="text-xs row-save-status mt-1"></div>
+                            </td>
                             <td class="text-xs">{{ $u->kelas->pluck('nama')->implode(', ') ?: '-' }}</td>
-                            <td><input type="date" class="form-control" name="jadwal[{{ $u->id }}][tanggal]" value="{{ $u->waktu_mulai->toDateString() }}" required></td>
-                            <td><input type="time" class="form-control" name="jadwal[{{ $u->id }}][mulai]" value="{{ $u->waktu_mulai->format('H:i') }}" required></td>
-                            <td><input type="time" class="form-control" name="jadwal[{{ $u->id }}][selesai]" value="{{ $u->waktu_selesai->format('H:i') }}" required></td>
-                            <td><button type="submit" form="detach{{ $u->id }}" class="btn btn-ghost btn-sm text-red" onclick="return confirm('Hapus ujian mapel {{ e($u->mapel?->nama ?? $u->judul) }} dari paket dan daftar ujian? (Soal di Bank Soal tetap aman)')">Hapus</button></td>
+                            <td><input type="date" class="form-control jadwal-input" name="jadwal[{{ $u->id }}][tanggal]" value="{{ $u->waktu_mulai->toDateString() }}" onchange="tandaiBarisDiubah(this)" required></td>
+                            <td><input type="time" class="form-control jadwal-input" name="jadwal[{{ $u->id }}][mulai]" value="{{ $u->waktu_mulai->format('H:i') }}" onchange="tandaiBarisDiubah(this)" required></td>
+                            <td><input type="time" class="form-control jadwal-input" name="jadwal[{{ $u->id }}][selesai]" value="{{ $u->waktu_selesai->format('H:i') }}" onchange="tandaiBarisDiubah(this)" required></td>
+                            <td class="text-right" style="white-space:nowrap;">
+                                <div class="actions">
+                                    <button type="button" class="btn btn-soft btn-sm btn-simpan-baris" onclick="simpanJadwalSatuBaris(this)" title="Simpan jadwal mapel ini saja">
+                                        <i class="ri-save-line"></i> Simpan
+                                    </button>
+                                    <button type="submit" form="detach{{ $u->id }}" class="btn btn-ghost btn-sm text-red" onclick="return confirm('Hapus ujian mapel {{ e($u->mapel?->nama ?? $u->judul) }} dari paket dan daftar ujian? (Soal di Bank Soal tetap aman)')">Hapus</button>
+                                </div>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted">Belum ada mapel. Tambahkan dari daftar di bawah.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted">Belum ada mapel. Tambahkan dari daftar di atas atau di bawah.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
             </div>
             @if($paket->ujian->isNotEmpty())
-                <div class="card-body"><button class="btn btn-primary"><i class="ri-save-line"></i> Simpan Jadwal</button></div>
+                <div class="card-body"><button class="btn btn-primary"><i class="ri-save-line"></i> Simpan Semua Jadwal</button></div>
             @endif
         </form>
         @foreach($paket->ujian as $u)
@@ -142,3 +158,85 @@
         <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i> Hapus Paket</button>
     </form>
 @endsection
+
+@push('scripts')
+<script>
+    /**
+     * Nama Fungsi: tandaiBarisDiubah
+     * Algoritma: Memberi penanda visual "Belum disimpan" dan menyalakan tombol Simpan biru pada baris mapel ketika tanggal atau jamnya diubah.
+     */
+    function tandaiBarisDiubah(el) {
+        const tr = el.closest('tr[data-ujian-row]');
+        if (!tr) return;
+        tr.style.background = '#fefce8';
+        const status = tr.querySelector('.row-save-status');
+        if (status) {
+            status.innerHTML = '<span class="text-yellow fw-600"><i class="ri-edit-circle-line"></i> Belum disimpan</span>';
+        }
+        const btn = tr.querySelector('.btn-simpan-baris');
+        if (btn) {
+            btn.classList.remove('btn-soft');
+            btn.classList.add('btn-primary');
+        }
+    }
+
+    /**
+     * Nama Fungsi: simpanJadwalSatuBaris
+     * Algoritma:
+     * 1. Ambil tanggal, jam mulai, dan jam selesai dari input di dalam baris tabel yang dipilih.
+     * 2. Kirim permintaan PUT JSON ke endpoint simpan 1 mapel beserta token CSRF.
+     * 3. Tampilkan status "Tersimpan" jika sukses atau pesan error di baris tersebut jika gagal tanpa reload halaman.
+     */
+    async function simpanJadwalSatuBaris(btn) {
+        const tr = btn.closest('tr[data-ujian-row]');
+        if (!tr) return;
+
+        const url = tr.dataset.saveUrl;
+        const tanggal = tr.querySelector('input[type="date"]')?.value || '';
+        const jamInputs = tr.querySelectorAll('input[type="time"]');
+        const mulai = jamInputs[0]?.value || '';
+        const selesai = jamInputs[1]?.value || '';
+        const status = tr.querySelector('.row-save-status');
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        btn.disabled = true;
+        const labelAsli = btn.innerHTML;
+        btn.innerHTML = '<i class="ri-loader-4-line"></i> Menyimpan…';
+
+        try {
+            const res = await fetch(url, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({ tanggal, mulai, selesai })
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || !data.ok) {
+                const msg = data.message || 'Gagal menyimpan jadwal. Periksa tanggal & jam.';
+                if (status) {
+                    status.innerHTML = `<span class="text-red fw-600"><i class="ri-error-warning-line"></i> ${msg}</span>`;
+                }
+                return;
+            }
+
+            tr.style.background = '';
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-soft');
+            if (status) {
+                status.innerHTML = `<span class="text-green fw-600"><i class="ri-checkbox-circle-line"></i> Tersimpan (${data.waktu || ''})</span>`;
+            }
+        } catch (e) {
+            if (status) {
+                status.innerHTML = '<span class="text-red fw-600"><i class="ri-wifi-off-line"></i> Gagal terhubung ke server.</span>';
+            }
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = labelAsli;
+        }
+    }
+</script>
+@endpush

@@ -71,6 +71,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::post('paket-ujian/{paket}/mapel', [Admin\PaketUjianController::class, 'tambahMapel'])->name('paket-ujian.mapel.tambah');
         Route::delete('paket-ujian/{paket}/ujian/{ujian}', [Admin\PaketUjianController::class, 'detach'])->name('paket-ujian.detach');
         Route::put('paket-ujian/{paket}/jadwal', [Admin\PaketUjianController::class, 'updateJadwal'])->name('paket-ujian.jadwal');
+        Route::put('paket-ujian/{paket}/ujian/{ujian}/jadwal', [Admin\PaketUjianController::class, 'updateJadwalSatu'])->name('paket-ujian.jadwal.satu');
         Route::get('paket-ujian/{paket}/cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwal'])->name('paket-ujian.cetak-jadwal');
 
         Route::get('ruang-ujian', [Admin\RuangUjianController::class, 'masuk'])->name('ruang-ujian.index');

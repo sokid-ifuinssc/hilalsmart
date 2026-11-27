@@ -231,6 +231,48 @@ class PaketUjianController extends Controller
     }
 
     /**
+     * Nama Fungsi: updateJadwalSatu
+     * Algoritma:
+     * 1. Pastikan ujian yang diubah benar milik paket terkait.
+     * 2. Validasi tanggal, jam mulai, dan jam selesai, serta tolak bila jam selesai <= jam mulai.
+     * 3. Simpan perubahan `waktu_mulai` & `waktu_selesai` pada ujian tersebut saja dan kembalikan respons JSON (untuk simpan cepat per baris) atau redirect.
+     */
+    public function updateJadwalSatu(Request $request, PaketUjian $paket, Ujian $ujian)
+    {
+        abort_unless((int) $ujian->paket_ujian_id === (int) $paket->id, 404);
+
+        $data = $request->validate([
+            'tanggal' => ['required', 'date'],
+            'mulai' => ['required', 'date_format:H:i'],
+            'selesai' => ['required', 'date_format:H:i'],
+        ]);
+
+        $mulai = Carbon::parse($data['tanggal'] . ' ' . $data['mulai']);
+        $selesai = Carbon::parse($data['tanggal'] . ' ' . $data['selesai']);
+
+        if ($selesai->lte($mulai)) {
+            $pesan = 'Jam selesai harus setelah jam mulai.';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $pesan], 422);
+            }
+
+            return back()->with('error', $pesan)->withInput();
+        }
+
+        $ujian->update(['waktu_mulai' => $mulai, 'waktu_selesai' => $selesai]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Jadwal tersimpan.',
+                'waktu' => $mulai->format('H:i') . '–' . $selesai->format('H:i'),
+            ]);
+        }
+
+        return back()->with('success', "Jadwal {$ujian->judul} berhasil disimpan.");
+    }
+
+    /**
      * Nama Fungsi: destroy
      * Algoritma:
      * 1. Hitung jumlah ujian yang tergabung di dalam paket.
