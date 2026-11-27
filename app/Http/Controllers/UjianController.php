@@ -25,6 +25,22 @@ class UjianController extends Controller
         $this->authorizeMapel($ujian->mapel_id);
     }
 
+    /**
+     * Nama Fungsi: authorizeKelolaJadwal
+     * Algoritma:
+     * 1. Pastikan pengguna berhak mengakses mapel ujian via `authorizeUjian()`.
+     * 2. Periksa `bolehDiaturOleh()`: tolak dengan HTTP 403 apabila Guru non-admin mencoba mengubah/menghapus/mengatur ujian panitia atau buatan Admin.
+     */
+    private function authorizeKelolaJadwal(Ujian $ujian): void
+    {
+        $this->authorizeUjian($ujian);
+        abort_unless(
+            $ujian->bolehDiaturOleh(auth()->user()),
+            403,
+            'Ujian ' . $ujian->jenis . ' diatur oleh Admin/Panitia. Guru hanya dapat mengelola soal, melihat preview, dan menilai hasil.'
+        );
+    }
+
     private function mapelList()
     {
         return Mapel::dapatDikelola(auth()->user())->with(['jurusan', 'jurusanList'])->orderBy('nama')->get();
@@ -90,14 +106,17 @@ class UjianController extends Controller
 
     public function create(Request $request)
     {
+        $user = auth()->user();
         $mapelList = $this->mapelList();
         $defaultMapelId = $request->mapel && $mapelList->contains('id', (int) $request->mapel)
             ? (int) $request->mapel
             : ($mapelList->count() === 1 ? $mapelList->first()->id : null);
 
-        $defaultJenis = in_array($request->get('jenis'), array_keys(Ujian::JENIS), true)
+        $jenisOptions = Ujian::jenisTersediaUntuk($user);
+        $allowedJenis = array_keys($jenisOptions);
+        $defaultJenis = in_array($request->get('jenis'), $allowedJenis, true)
             ? $request->get('jenis')
-            : 'PTS';
+            : ($user->isAdmin() ? 'PTS' : ($allowedJenis[0] ?? 'UH'));
 
         $ujian = new Ujian([
             'mapel_id' => $defaultMapelId, 'jenis' => $defaultJenis, 'durasi' => 60, 'kkm' => 75,
@@ -107,6 +126,7 @@ class UjianController extends Controller
 
         return view('ujian.form', [
             'ujian' => $ujian, 'mapelList' => $mapelList,
+            'jenisOptions' => $jenisOptions,
             'jurusanList' => \App\Models\Jurusan::orderBy('kode')->get(),
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
             'kelasTerpilih' => [],
@@ -124,12 +144,14 @@ class UjianController extends Controller
         $mapelIds = array_values(array_unique(array_filter(array_map('intval', (array) $rawMapelIds))));
         $request->merge(['mapel_ids' => $mapelIds]);
 
+        $allowedJenis = array_keys(Ujian::jenisTersediaUntuk(auth()->user()));
+
         $baseRules = [
             'kode' => ['nullable', 'string', 'max:30', Rule::unique('ujian', 'kode')],
             'judul' => 'required|string|max:255',
             'mapel_ids' => 'required|array|min:1',
             'mapel_ids.*' => 'exists:mapel,id',
-            'jenis' => ['required', Rule::in(array_keys(Ujian::JENIS))],
+            'jenis' => ['required', Rule::in($allowedJenis)],
             'durasi' => 'required|integer|min:1|max:600',
             'waktu_mulai' => 'required|date',
             'waktu_selesai' => 'required|date|after:waktu_mulai',
@@ -246,10 +268,11 @@ class UjianController extends Controller
 
     public function edit(Ujian $ujian)
     {
-        $this->authorizeUjian($ujian);
+        $this->authorizeKelolaJadwal($ujian);
 
         return view('ujian.form', [
             'ujian' => $ujian, 'mapelList' => $this->mapelList(),
+            'jenisOptions' => Ujian::jenisTersediaUntuk(auth()->user()),
             'jurusanList' => \App\Models\Jurusan::orderBy('kode')->get(),
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
             'kelasTerpilih' => $ujian->kelas()->pluck('kelas.id')->all(),
@@ -259,7 +282,7 @@ class UjianController extends Controller
 
     public function update(Request $request, Ujian $ujian)
     {
-        $this->authorizeUjian($ujian);
+        $this->authorizeKelolaJadwal($ujian);
         $data = $this->validated($request, $ujian->id);
         $this->authorizeMapel((int) $data['mapel_id']);
         $kelasIds = $data['kelas_ids'];
@@ -273,7 +296,7 @@ class UjianController extends Controller
 
     public function destroy(Ujian $ujian)
     {
-        $this->authorizeUjian($ujian);
+        $this->authorizeKelolaJadwal($ujian);
         $ujian->delete();
 
         return back()->with('success', 'Ujian dihapus beserta hasilnya.');
@@ -281,7 +304,7 @@ class UjianController extends Controller
 
     public function toggle(Ujian $ujian)
     {
-        $this->authorizeUjian($ujian);
+        $this->authorizeKelolaJadwal($ujian);
         if (! $ujian->is_active) {
             if ($ujian->soal()->count() === 0) {
                 return back()->with('error', 'Ujian belum memiliki soal. Tambahkan soal sebelum mengaktifkan.');
@@ -297,11 +320,13 @@ class UjianController extends Controller
 
     private function validated(Request $request, ?int $ignoreId = null): array
     {
+        $allowedJenis = array_keys(Ujian::jenisTersediaUntuk(auth()->user()));
+
         $data = $request->validate([
             'kode' => ['nullable', 'string', 'max:30', Rule::unique('ujian', 'kode')->ignore($ignoreId)],
             'judul' => 'required|string|max:255',
             'mapel_id' => 'required|exists:mapel,id',
-            'jenis' => ['required', Rule::in(array_keys(Ujian::JENIS))],
+            'jenis' => ['required', Rule::in($allowedJenis)],
             'durasi' => 'required|integer|min:1|max:600',
             'waktu_mulai' => 'required|date',
             'waktu_selesai' => 'required|date|after:waktu_mulai',
@@ -351,7 +376,7 @@ class UjianController extends Controller
     public function soal(Request $request, Ujian $ujian)
     {
         $this->authorizeUjian($ujian);
-        $ujian->load(['mapel', 'kelas', 'soal.mapel', 'soal.passage']);
+        $ujian->load(['mapel', 'kelas', 'soal.mapel', 'soal.passage', 'pembuat']);
         $terpasang = $ujian->soal->pluck('id');
 
         $mapelList = Mapel::dapatDikelola(auth()->user())->withCount('soal')->orderBy('nama')->get();
@@ -471,7 +496,7 @@ class UjianController extends Controller
     public function hasil(Request $request, Ujian $ujian)
     {
         $this->authorizeUjian($ujian);
-        $ujian->load(['mapel', 'kelas'])->loadCount('soal');
+        $ujian->load(['mapel', 'kelas', 'pembuat'])->loadCount('soal');
 
         $siswa = $this->daftarSiswa($ujian, $request->kelas ? (int) $request->kelas : null);
         $peserta = UjianPeserta::where('ujian_id', $ujian->id)->get()->keyBy('user_id');
@@ -555,7 +580,7 @@ class UjianController extends Controller
 
     public function resetPeserta(Ujian $ujian, UjianPeserta $peserta)
     {
-        $this->authorizeUjian($ujian);
+        $this->authorizeKelolaJadwal($ujian);
         abort_unless($peserta->ujian_id === $ujian->id, 404);
         $peserta->delete();
 
@@ -568,8 +593,8 @@ class UjianController extends Controller
      * Nama Fungsi: updateJadwalSerempak
      * Algoritma:
      * 1. Validasi daftar jadwal tiap ujian (`waktu_mulai`, `waktu_selesai` > mulai, `durasi`, `is_active`).
-     * 2. Dalam transaksi database, perbarui hanya ujian yang berada dalam hak kelola pengguna.
-     * 3. Kembalikan pesan sukses dengan jumlah ujian yang berhasil diperbarui.
+     * 2. Dalam transaksi database, periksa hak kelola mapel dan `bolehDiaturOleh()`: lewati ujian resmi panitia/Admin bila dijalankan oleh Guru non-admin.
+     * 3. Kembalikan pesan sukses dengan jumlah ujian yang berhasil diperbarui, atau pesan peringatan jika tidak ada yang boleh diubah.
      */
     public function updateJadwalSerempak(Request $request)
     {
@@ -589,8 +614,8 @@ class UjianController extends Controller
         $count = 0;
         DB::transaction(function () use ($data, $user, &$count) {
             foreach ($data['jadwal'] as $ujianId => $row) {
-                $ujian = Ujian::dapatDikelola($user)->find((int) $ujianId);
-                if (! $ujian) {
+                $ujian = Ujian::with('pembuat')->dapatDikelola($user)->find((int) $ujianId);
+                if (! $ujian || ! $ujian->bolehDiaturOleh($user)) {
                     continue;
                 }
                 $ujian->update([
@@ -602,6 +627,10 @@ class UjianController extends Controller
                 $count++;
             }
         });
+
+        if ($count === 0) {
+            return back()->with('error', 'Tidak ada jadwal yang diperbarui karena ujian tersebut diatur oleh Admin/Panitia.');
+        }
 
         return back()->with('success', "Jadwal untuk {$count} mata pelajaran berhasil diperbarui.");
     }

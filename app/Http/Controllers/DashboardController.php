@@ -63,7 +63,7 @@ class DashboardController extends Controller
 
         $mapel = $user->mapelDiampu()->withCount(['soal', 'ujian'])->get();
 
-        $ujianTerbaru = Ujian::with('mapel', 'kelas')->withCount(['soal', 'peserta'])
+        $ujianTerbaru = Ujian::with('mapel', 'kelas', 'pembuat')->withCount(['soal', 'peserta'])
             ->whereIn('mapel_id', $mapelIds)->latest('waktu_mulai')->limit(6)->get();
 
         $hasilTerbaru = UjianPeserta::with('ujian.mapel', 'user.kelas')

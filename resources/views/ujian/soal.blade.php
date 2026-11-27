@@ -4,6 +4,8 @@
 @section('page-title', 'Kelola Soal Ujian')
 @section('page-subtitle', $ujian->judul)
 
+@php $bisaAtur = $ujian->bolehDiaturOleh(auth()->user()); @endphp
+
 @section('content')
     <div class="card card-accent">
         <div class="card-body flex items-center justify-between gap-2 wrap">
@@ -11,6 +13,9 @@
                 <div class="flex items-center gap-1 wrap">
                     <span class="badge badge-blue mono">{{ $ujian->kode }}</span>
                     <span class="badge badge-yellow">{{ $ujian->jenis_label }}</span>
+                    @unless($bisaAtur)
+                        <span class="badge badge-blue"><i class="ri-shield-user-line"></i> Diatur Admin/Panitia</span>
+                    @endunless
                     @include('partials.status-ujian', ['ujian' => $ujian])
                 </div>
                 <h2 class="mt-1 mb-0">{{ $ujian->judul }} — {{ $ujian->mapel->nama }}</h2>
@@ -20,13 +25,15 @@
                 <a href="{{ route('ujian.preview', $ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Preview Ujian</a>
                 <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenerate')"><i class="ri-shuffle-line"></i> Ambil Soal Acak</button>
                 <button type="button" class="btn btn-green btn-sm" onclick="openModal('modalSoalBaru')"><i class="ri-add-line"></i> Buat Soal Baru</button>
-                <form action="{{ route('ujian.toggle', $ujian) }}" method="POST">
-                    @csrf @method('PATCH')
-                    <button class="btn btn-sm {{ $ujian->is_active ? 'btn-outline' : 'btn-primary' }}">
-                        <i class="{{ $ujian->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
-                        {{ $ujian->is_active ? 'Nonaktifkan' : 'Aktifkan Ujian' }}
-                    </button>
-                </form>
+                @if($bisaAtur)
+                    <form action="{{ route('ujian.toggle', $ujian) }}" method="POST">
+                        @csrf @method('PATCH')
+                        <button class="btn btn-sm {{ $ujian->is_active ? 'btn-outline' : 'btn-primary' }}">
+                            <i class="{{ $ujian->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
+                            {{ $ujian->is_active ? 'Nonaktifkan' : 'Aktifkan Ujian' }}
+                        </button>
+                    </form>
+                @endif
                 <a href="{{ route('ujian.index') }}" class="btn btn-outline btn-sm"><i class="ri-arrow-left-line"></i> Kembali</a>
             </div>
         </div>

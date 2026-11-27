@@ -4,6 +4,8 @@
 @section('page-title', 'Hasil & Monitoring Peserta')
 @section('page-subtitle', $ujian->judul)
 
+@php $bisaAtur = $ujian->bolehDiaturOleh(auth()->user()); @endphp
+
 @section('content')
     <div class="grid grid-4 mb-3">
         <div class="stat"><div class="stat-icon"><i class="ri-group-line"></i></div><div><div class="stat-value">{{ $ringkas['total'] }}</div><div class="stat-label">Total Siswa Sasaran</div></div></div>
@@ -79,10 +81,12 @@
                             @if($p)
                                 <div class="actions">
                                     <a href="{{ route('ujian.peserta', [$ujian, $p]) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Jawaban</a>
-                                    <form action="{{ route('ujian.peserta.reset', [$ujian, $p]) }}" method="POST" onsubmit="return confirm('Reset ujian {{ e($m->name) }} agar dapat mengulang?')">
-                                        @csrf @method('DELETE')
-                                        <button class="btn-icon danger" title="Reset peserta"><i class="ri-refresh-line"></i></button>
-                                    </form>
+                                    @if($bisaAtur)
+                                        <form action="{{ route('ujian.peserta.reset', [$ujian, $p]) }}" method="POST" onsubmit="return confirm('Reset ujian {{ e($m->name) }} agar dapat mengulang?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn-icon danger" title="Reset peserta"><i class="ri-refresh-line"></i></button>
+                                        </form>
+                                    @endif
                                 </div>
                             @endif
                         </td>

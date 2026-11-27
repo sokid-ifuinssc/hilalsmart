@@ -5,6 +5,7 @@
 @section('page-subtitle', $mode === 'jadwal' ? 'Atur Jadwal Serempak & Aktivasi Ujian' : 'Daftar Ujian, Soal, Jadwal & Hasil')
 
 @php
+    $currentUser = auth()->user();
     $qBase = request()->except(['page']);
     $linkTabJenis = fn (?string $j) => route('ujian.index', array_filter(array_merge($qBase, ['jenis' => $j])));
     $linkMode = fn (string $m) => route('ujian.index', array_filter(array_merge($qBase, ['mode' => $m === 'daftar' ? null : $m])));
@@ -100,6 +101,15 @@
             </div>
         </div>
 
+        @unless($currentUser->isAdmin())
+            <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: #eff6ff; border-bottom: 1px solid var(--gray-200);">
+                <div class="text-xs" style="color: #1e3a8a;">
+                    <i class="ri-shield-user-line"></i>
+                    Ujian resmi yang diatur oleh Admin/Panitia (seperti <strong>PTS, PAS, PAT, dan Paket Ujian</strong>) langsung muncul sesuai mapel Anda. Pada ujian tersebut Anda tinggal klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, atau <strong>Hasil</strong> (jadwal &amp; pengaturannya dikelola Panitia).
+                </div>
+            </div>
+        @endunless
+
         @if($mode === 'jadwal')
             {{-- MODE ATUR JADWAL SEREMPAK --}}
             <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: var(--gray-50); border-bottom: 1px solid var(--gray-200);">
@@ -121,6 +131,7 @@
                     </div>
                 </div>
             @else
+                @php $jumlahBisaDiatur = $ujian->filter(fn ($item) => $item->bolehDiaturOleh($currentUser))->count(); @endphp
                 <form action="{{ route('ujian.jadwal-serempak.update') }}" method="POST">
                     @csrf
                     @method('PUT')
@@ -135,11 +146,12 @@
                                     <th style="min-width: 190px;">Waktu Selesai <span class="req">*</span></th>
                                     <th style="width: 95px;">Durasi (Mnt)</th>
                                     <th style="width: 75px; text-align: center;">Aktif</th>
-                                    <th class="text-right" style="width: 110px;">Aksi</th>
+                                    <th class="text-right" style="min-width: 150px;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                             @foreach($ujian as $idx => $u)
+                                @php $bisaAtur = $u->bolehDiaturOleh($currentUser); @endphp
                                 <tr>
                                     <td class="text-muted">{{ $idx + 1 }}</td>
                                     <td>
@@ -149,6 +161,9 @@
                                             @if($u->paket)
                                                 <span class="badge">{{ $u->paket->nama }}</span>
                                             @endif
+                                            @unless($bisaAtur)
+                                                <span class="badge badge-blue"><i class="ri-shield-user-line"></i> Diatur Admin/Panitia</span>
+                                            @endunless
                                         </div>
                                         <div class="fw-700 mt-1" style="color: var(--blue-700);">{{ $u->mapel?->nama ?? '-' }}</div>
                                         <div class="text-xs text-muted">{{ $u->judul }} &middot; {{ $u->soal_count }} soal</div>
@@ -162,45 +177,65 @@
                                             @endforelse
                                         </div>
                                     </td>
-                                    <td>
-                                        <input type="datetime-local"
-                                               name="jadwal[{{ $u->id }}][waktu_mulai]"
-                                               class="form-control"
-                                               style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
-                                               value="{{ old('jadwal.' . $u->id . '.waktu_mulai', $u->waktu_mulai->format('Y-m-d\TH:i')) }}"
-                                               required>
-                                    </td>
-                                    <td>
-                                        <input type="datetime-local"
-                                               name="jadwal[{{ $u->id }}][waktu_selesai]"
-                                               class="form-control"
-                                               style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
-                                               value="{{ old('jadwal.' . $u->id . '.waktu_selesai', $u->waktu_selesai->format('Y-m-d\TH:i')) }}"
-                                               required>
-                                    </td>
-                                    <td>
-                                        <input type="number"
-                                               name="jadwal[{{ $u->id }}][durasi]"
-                                               class="form-control"
-                                               style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
-                                               value="{{ old('jadwal.' . $u->id . '.durasi', $u->durasi) }}"
-                                               min="1" max="600" required>
-                                    </td>
-                                    <td class="text-center">
-                                        <label class="check" style="justify-content: center;">
-                                            <input type="checkbox"
-                                                   name="jadwal[{{ $u->id }}][is_active]"
-                                                   value="1"
-                                                   @checked(old('jadwal.' . $u->id . '.is_active', $u->is_active))>
-                                        </label>
-                                    </td>
-                                    <td class="text-right">
-                                        <div class="actions">
-                                            <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview"><i class="ri-eye-line"></i></a>
-                                            <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal"><i class="ri-list-check-2"></i></a>
-                                            <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Lengkap"><i class="ri-edit-line"></i></a>
-                                        </div>
-                                    </td>
+                                    @if($bisaAtur)
+                                        <td>
+                                            <input type="datetime-local"
+                                                   name="jadwal[{{ $u->id }}][waktu_mulai]"
+                                                   class="form-control"
+                                                   style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                                   value="{{ old('jadwal.' . $u->id . '.waktu_mulai', $u->waktu_mulai->format('Y-m-d\TH:i')) }}"
+                                                   required>
+                                        </td>
+                                        <td>
+                                            <input type="datetime-local"
+                                                   name="jadwal[{{ $u->id }}][waktu_selesai]"
+                                                   class="form-control"
+                                                   style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                                   value="{{ old('jadwal.' . $u->id . '.waktu_selesai', $u->waktu_selesai->format('Y-m-d\TH:i')) }}"
+                                                   required>
+                                        </td>
+                                        <td>
+                                            <input type="number"
+                                                   name="jadwal[{{ $u->id }}][durasi]"
+                                                   class="form-control"
+                                                   style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                                   value="{{ old('jadwal.' . $u->id . '.durasi', $u->durasi) }}"
+                                                   min="1" max="600" required>
+                                        </td>
+                                        <td class="text-center">
+                                            <label class="check" style="justify-content: center;">
+                                                <input type="checkbox"
+                                                       name="jadwal[{{ $u->id }}][is_active]"
+                                                       value="1"
+                                                       @checked(old('jadwal.' . $u->id . '.is_active', $u->is_active))>
+                                            </label>
+                                        </td>
+                                        <td class="text-right">
+                                            <div class="actions">
+                                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview"><i class="ri-eye-line"></i></a>
+                                                <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal"><i class="ri-list-check-2"></i></a>
+                                                <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Lengkap"><i class="ri-edit-line"></i></a>
+                                            </div>
+                                        </td>
+                                    @else
+                                        <td>
+                                            <div class="text-sm fw-600">{{ $u->waktu_mulai->translatedFormat('d M Y, H:i') }}</div>
+                                            <div class="text-xs text-muted">Diatur Panitia</div>
+                                        </td>
+                                        <td>
+                                            <div class="text-sm fw-600">{{ $u->waktu_selesai->translatedFormat('d M Y, H:i') }}</div>
+                                        </td>
+                                        <td><span class="text-sm fw-600">{{ $u->durasi }} mnt</span></td>
+                                        <td class="text-center">
+                                            <span class="badge {{ $u->is_active ? 'badge-green' : '' }}">{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                                        </td>
+                                        <td class="text-right">
+                                            <div class="actions">
+                                                <a href="{{ route('ujian.soal', $u) }}" class="btn btn-primary btn-sm" title="Kelola Soal"><i class="ri-list-check-2"></i> Soal</a>
+                                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview"><i class="ri-eye-line"></i></a>
+                                            </div>
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                             </tbody>
@@ -209,13 +244,19 @@
 
                     <div class="card-footer flex items-center justify-between wrap gap-2" style="padding: 1rem 1.25rem; background: var(--gray-50); border-top: 1px solid var(--gray-200);">
                         <div class="text-sm text-muted">
-                            Menampilkan <strong>{{ $ujian->count() }}</strong> ujian untuk diatur jadwal &amp; aktivasinya sekaligus.
+                            @if($jumlahBisaDiatur > 0)
+                                Menampilkan <strong>{{ $ujian->count() }}</strong> ujian (<strong>{{ $jumlahBisaDiatur }}</strong> dapat diatur jadwal &amp; aktivasinya).
+                            @else
+                                Jadwal seluruh ujian yang tampil diatur oleh Admin/Panitia.
+                            @endif
                         </div>
                         <div class="flex gap-2">
                             <a href="{{ $linkMode('daftar') }}" class="btn btn-outline">Kembali ke Daftar</a>
-                            <button type="submit" class="btn btn-primary btn-lg">
-                                <i class="ri-save-line"></i> Simpan Semua Jadwal
-                            </button>
+                            @if($jumlahBisaDiatur > 0)
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="ri-save-line"></i> Simpan Semua Jadwal
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </form>
@@ -237,6 +278,7 @@
                     </thead>
                     <tbody>
                     @forelse($ujian as $u)
+                        @php $bisaAtur = $u->bolehDiaturOleh($currentUser); @endphp
                         <tr>
                             <td>
                                 <div class="flex items-center gap-1 wrap">
@@ -245,6 +287,9 @@
                                     @if($u->paket)
                                         <span class="badge">{{ $u->paket->nama }}</span>
                                     @endif
+                                    @unless($bisaAtur)
+                                        <span class="badge badge-blue"><i class="ri-shield-user-line"></i> Diatur Admin/Panitia</span>
+                                    @endunless
                                 </div>
                                 <div class="fw-700 mt-1">{{ $u->judul }}</div>
                                 <div class="text-xs text-muted">{{ $u->mapel?->nama ?? '-' }} &middot; KKM {{ $u->kkm }}</div>
@@ -273,23 +318,35 @@
                             <td>@include('partials.status-ujian', ['ujian' => $u])</td>
                             <td class="text-right">
                                 <div class="actions">
-                                    <form action="{{ route('ujian.toggle', $u) }}" method="POST">
-                                        @csrf @method('PATCH')
-                                        <button class="btn-icon {{ $u->is_active ? '' : 'ok' }}" title="{{ $u->is_active ? 'Nonaktifkan ujian' : 'Aktifkan ujian' }}">
-                                            <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
-                                        </button>
-                                    </form>
-                                    <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview Ujian (Tampilan Siswa)"><i class="ri-eye-line"></i></a>
-                                    @if(auth()->user()->isAdmin() && $u->paket_ujian_id)
-                                        <a href="{{ route('admin.kartu-ujian.index', ['paket_id' => $u->paket_ujian_id]) }}" class="btn-icon" title="Cetak Kartu Ujian Paket"><i class="ri-id-card-line"></i></a>
+                                    @if($bisaAtur)
+                                        <form action="{{ route('ujian.toggle', $u) }}" method="POST">
+                                            @csrf @method('PATCH')
+                                            <button class="btn-icon {{ $u->is_active ? '' : 'ok' }}" title="{{ $u->is_active ? 'Nonaktifkan ujian' : 'Aktifkan ujian' }}">
+                                                <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
+                                            </button>
+                                        </form>
+                                        <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview Ujian (Tampilan Siswa)"><i class="ri-eye-line"></i></a>
+                                        @if($currentUser->isAdmin() && $u->paket_ujian_id)
+                                            <a href="{{ route('admin.kartu-ujian.index', ['paket_id' => $u->paket_ujian_id]) }}" class="btn-icon" title="Cetak Kartu Ujian Paket"><i class="ri-id-card-line"></i></a>
+                                        @endif
+                                        <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal Ujian"><i class="ri-list-check-2"></i></a>
+                                        <a href="{{ route('ujian.hasil', $u) }}" class="btn-icon" title="Hasil & Koreksi"><i class="ri-bar-chart-box-line"></i></a>
+                                        <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Ujian"><i class="ri-edit-line"></i></a>
+                                        <form action="{{ route('ujian.destroy', $u) }}" method="POST" onsubmit="return confirm('Hapus ujian {{ e($u->judul) }} beserta seluruh hasilnya?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn-icon danger" title="Hapus"><i class="ri-delete-bin-line"></i></button>
+                                        </form>
+                                    @else
+                                        <a href="{{ route('ujian.soal', $u) }}" class="btn btn-primary btn-sm" title="Kelola Soal Ujian">
+                                            <i class="ri-list-check-2"></i> Kelola Soal
+                                        </a>
+                                        <a href="{{ route('ujian.preview', $u) }}" class="btn btn-soft btn-sm" title="Preview Ujian (Tampilan Siswa)">
+                                            <i class="ri-eye-line"></i> Preview
+                                        </a>
+                                        <a href="{{ route('ujian.hasil', $u) }}" class="btn btn-outline btn-sm" title="Hasil & Koreksi">
+                                            <i class="ri-bar-chart-box-line"></i> Hasil
+                                        </a>
                                     @endif
-                                    <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal Ujian"><i class="ri-list-check-2"></i></a>
-                                    <a href="{{ route('ujian.hasil', $u) }}" class="btn-icon" title="Hasil & Koreksi"><i class="ri-bar-chart-box-line"></i></a>
-                                    <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Ujian"><i class="ri-edit-line"></i></a>
-                                    <form action="{{ route('ujian.destroy', $u) }}" method="POST" onsubmit="return confirm('Hapus ujian {{ e($u->judul) }} beserta seluruh hasilnya?')">
-                                        @csrf @method('DELETE')
-                                        <button class="btn-icon danger" title="Hapus"><i class="ri-delete-bin-line"></i></button>
-                                    </form>
                                 </div>
                             </td>
                         </tr>

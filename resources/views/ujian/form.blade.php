@@ -2,6 +2,8 @@
 
 @php
     $edit = $ujian->exists;
+    $isAdminUser = auth()->user()->isAdmin();
+    $daftarJenis = $jenisOptions ?? \App\Models\Ujian::jenisTersediaUntuk(auth()->user());
     $terpilih = collect(old('kelas_ids', $kelasTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
     $mapelTerpilihIds = collect(old('mapel_ids', $mapelTerpilih ?? ($ujian->mapel_id ? [$ujian->mapel_id] : [])))->map(fn ($v) => (int) $v)->all();
 @endphp
@@ -36,16 +38,19 @@
                         <div class="form-group">
                             <label class="form-label" for="jenis">Jenis Pelaksanaan Ujian <span class="req">*</span></label>
                             <select id="jenis" name="jenis" class="form-select" required onchange="onJenisChange(this.value)">
-                                @foreach(\App\Models\Ujian::JENIS as $k => $v)
+                                @foreach($daftarJenis as $k => $v)
                                     <option value="{{ $k }}" @selected(old('jenis', $ujian->jenis) === $k)>{{ $k }} — {{ $v }}</option>
                                 @endforeach
                             </select>
+                            @unless($isAdminUser)
+                                <div class="form-hint">PTS, PAS, PAT &amp; ujian paket diatur oleh Admin/Panitia dan tampil otomatis di Kelola Ujian.</div>
+                            @endunless
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label class="form-label" for="judul">Judul Ujian / Pelaksanaan <span class="req">*</span></label>
-                        <input type="text" id="judul" name="judul" class="form-control" value="{{ old('judul', $ujian->judul ?: 'Penilaian Tengah Semester (PTS) Ganjil') }}" placeholder="Contoh: Penilaian Tengah Semester (PTS) Ganjil 2026/2027" required maxlength="255">
+                        <input type="text" id="judul" name="judul" class="form-control" value="{{ old('judul', $ujian->judul ?: ($isAdminUser ? 'Penilaian Tengah Semester (PTS) Ganjil' : 'Ulangan Harian')) }}" placeholder="{{ $isAdminUser ? 'Contoh: Penilaian Tengah Semester (PTS) Ganjil 2026/2027' : 'Contoh: Ulangan Harian Bab 1' }}" required maxlength="255">
                         <div class="form-hint">Jika memilih banyak mata pelajaran di samping, nama mata pelajaran otomatis disematkan pada setiap ujian.</div>
                     </div>
 
@@ -215,15 +220,15 @@
         const judulEl = document.getElementById('judul');
         if (judulEl && !judulEl.value.includes('—')) {
             const labelMap = {
-                'PTS': 'Penilaian Tengah Semester (PTS)',
-                'PAS': 'Penilaian Akhir Semester (PAS)',
+                'PTS': 'Penilaian Tengah Semester (PTS) Ganjil',
+                'PAS': 'Penilaian Akhir Semester (PAS) Ganjil',
                 'PAT': 'Penilaian Akhir Tahun (PAT)',
                 'UH': 'Ulangan Harian',
                 'Tryout': 'Tryout CBT',
                 'Remedial': 'Remedial Ujian',
             };
             if (labelMap[val]) {
-                judulEl.value = `${labelMap[val]} Ganjil`;
+                judulEl.value = labelMap[val];
             }
         }
     }

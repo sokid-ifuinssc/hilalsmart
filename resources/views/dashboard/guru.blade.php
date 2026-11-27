@@ -34,7 +34,18 @@
                     <tbody>
                     @forelse($ujianTerbaru as $u)
                         <tr>
-                            <td><a href="{{ route('ujian.hasil', $u) }}" class="fw-600">{{ $u->judul }}</a><div class="text-xs text-muted">{{ $u->mapel->nama }} · {{ $u->soal_count }} soal · {{ $u->peserta_count }} peserta</div></td>
+                            <td>
+                                <a href="{{ route('ujian.hasil', $u) }}" class="fw-600">{{ $u->judul }}</a>
+                                @unless($u->bolehDiaturOleh($user))
+                                    <span class="badge badge-blue" style="margin-left: .25rem; font-size: .68rem;">Diatur Panitia</span>
+                                @endunless
+                                <div class="text-xs text-muted">{{ $u->mapel->nama }} · {{ $u->soal_count }} soal · {{ $u->peserta_count }} peserta</div>
+                                <div class="flex gap-1 wrap mt-1">
+                                    <a href="{{ route('ujian.soal', $u) }}" class="btn btn-soft btn-sm" style="padding: .15rem .45rem; font-size: .72rem;">Kelola Soal</a>
+                                    <a href="{{ route('ujian.preview', $u) }}" class="btn btn-ghost btn-sm" style="padding: .15rem .45rem; font-size: .72rem;">Preview</a>
+                                    <a href="{{ route('ujian.hasil', $u) }}" class="btn btn-ghost btn-sm" style="padding: .15rem .45rem; font-size: .72rem;">Hasil</a>
+                                </div>
+                            </td>
                             <td class="nowrap text-sm">{{ $u->waktu_mulai->translatedFormat('d M Y') }}<div class="text-xs text-muted">{{ $u->waktu_mulai->format('H:i') }}</div></td>
                             <td>@include('partials.status-ujian', ['ujian' => $u])</td>
                         </tr>

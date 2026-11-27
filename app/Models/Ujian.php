@@ -22,6 +22,9 @@ class Ujian extends Model
         'Lainnya' => 'Lainnya',
     ];
 
+    /** Jenis ujian resmi yang jadwal dan pengaturannya dikelola Admin/Panitia. */
+    public const JENIS_PANITIA = ['PTS', 'PAS', 'PAT'];
+
     protected $fillable = [
         'kode', 'judul', 'mapel_id', 'paket_ujian_id', 'created_by', 'jenis', 'durasi',
         'waktu_mulai', 'waktu_selesai', 'kkm', 'is_active', 'acak_soal', 'acak_opsi',
@@ -116,6 +119,71 @@ class Ujian extends Model
     public function bisaDikerjakan(): bool
     {
         return $this->status_jadwal === 'berlangsung';
+    }
+
+    /**
+     * Nama Fungsi: dikelolaPanitia
+     * Algoritma:
+     * 1. Cek apakah ujian terhubung ke paket ujian panitia (`paket_ujian_id !== null`).
+     * 2. Atau cek apakah jenis ujian termasuk kategori resmi panitia (`PTS`, `PAS`, `PAT`).
+     */
+    public function dikelolaPanitia(): bool
+    {
+        return $this->paket_ujian_id !== null
+            || in_array($this->jenis, self::JENIS_PANITIA, true);
+    }
+
+    /**
+     * Nama Fungsi: dibuatOlehAdmin
+     * Algoritma:
+     * 1. Ambil data pembuat ujian dari relasi `pembuat` yang sudah dimuat atau query langsung.
+     * 2. Jika pembuat tidak ada atau sama dengan `$kecualiUser`, kembalikan `false`.
+     * 3. Kembalikan `true` bila pembuat berstatus Superadmin atau memiliki hak Admin.
+     */
+    public function dibuatOlehAdmin(?User $kecualiUser = null): bool
+    {
+        $pembuat = $this->relationLoaded('pembuat') ? $this->pembuat : $this->pembuat()->first();
+
+        if (! $pembuat || ($kecualiUser !== null && (int) $pembuat->id === (int) $kecualiUser->id)) {
+            return false;
+        }
+
+        return $pembuat->role === User::ROLE_SUPERADMIN || (bool) $pembuat->is_admin;
+    }
+
+    /**
+     * Nama Fungsi: bolehDiaturOleh
+     * Algoritma:
+     * 1. Jika pengguna adalah Admin/Superadmin, selalu izinkan mengatur ujian.
+     * 2. Jika ujian termasuk ujian panitia atau dibuat oleh Admin/Superadmin, tolak pengaturan oleh Guru biasa.
+     * 3. Selain itu, izinkan Guru mengatur ujian mandiri miliknya.
+     */
+    public function bolehDiaturOleh(User $user): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($this->dikelolaPanitia() || $this->dibuatOlehAdmin($user)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Nama Fungsi: jenisTersediaUntuk
+     * Algoritma:
+     * 1. Untuk Admin/Superadmin, kembalikan seluruh pilihan `JENIS`.
+     * 2. Untuk Guru non-admin, saring keluar jenis ujian resmi panitia (`PTS`, `PAS`, `PAT`).
+     */
+    public static function jenisTersediaUntuk(User $user): array
+    {
+        if ($user->isAdmin()) {
+            return self::JENIS;
+        }
+
+        return array_diff_key(self::JENIS, array_flip(self::JENIS_PANITIA));
     }
 }
 

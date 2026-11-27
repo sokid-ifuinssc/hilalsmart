@@ -69,7 +69,8 @@
             <ul class="text-sm">
                 <li>Mengelola <strong>Mapel Saya</strong> (mapel yang ditugaskan kepadanya).</li>
                 <li>Membuat <strong>Bank Soal</strong> (pilihan ganda &amp; esai, dengan gambar/bacaan) dan memasangnya ke ujian.</li>
-                <li>Membuat &amp; mengaktifkan ujian hanya untuk mapel yang ditugaskan; memantau hasil, menilai esai, mengekspor nilai.</li>
+                <li>Untuk ujian resmi yang diatur Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), ujian langsung tampil sesuai mapel yang diampu &mdash; Guru tinggal klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, serta menilai esai / mengekspor <strong>Hasil</strong> tanpa mengubah jadwal atau pengaturannya.</li>
+                <li>Dapat membuat &amp; mengatur jadwal ujian mandiri (<strong>UH, Tryout, Remedial, Lainnya</strong>) khusus untuk mapel yang ditugaskan.</li>
                 <li>Bila ditunjuk sebagai pengawas: membuka <strong>Tugas Pengawasan</strong>, <strong>absen hadir</strong> pada hari-H, mengisi <strong>berita acara</strong>, atau menyatakan berhalangan.</li>
             </ul>
         </div>
@@ -131,8 +132,8 @@
             <summary>Guru</summary>
             <ul class="text-sm">
                 <li><strong>Bank Soal</strong>: tambah soal manual atau impor; unduh template pada menu Bank Soal.</li>
-                <li><strong>Kelola Ujian</strong>: ujian hanya untuk mapel yang ditugaskan kepada Anda. Pasang soal, atur durasi, KKM, acak soal/opsi, lalu aktifkan.</li>
-                <li><strong>Pratinjau</strong> ujian sebelum diaktifkan, dan lihat <strong>Hasil</strong> untuk menilai esai serta mereset peserta bila perlu.</li>
+                <li><strong>Kelola Ujian</strong>: menampilkan ujian untuk mapel yang ditugaskan kepada Anda. Untuk ujian resmi dari Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), jadwal &amp; pengaturannya dikunci panitia sehingga Anda langsung klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, atau <strong>Hasil</strong>. Untuk ujian mandiri (UH, Tryout, Remedial, Lainnya), Anda bisa membuat, mengatur jadwal/durasi/KKM, dan mengaktifkannya sendiri.</li>
+                <li><strong>Pratinjau &amp; Hasil</strong>: pratinjau tampilan soal ujian sebelum dimulai, serta lihat <strong>Hasil</strong> untuk menilai esai dan mengekspor nilai (reset peserta tersedia untuk ujian mandiri guru atau oleh Admin).</li>
                 <li><strong>Tugas Pengawasan</strong>: tombol <em>Absen Hadir</em> aktif hanya pada tanggal tugas. Jika tidak bisa hadir, isi alasan lewat <em>Saya Berhalangan</em> agar Admin menunjuk pengganti. Isi berita acara setelah ujian selesai.</li>
             </ul>
         </details>
@@ -169,6 +170,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> &mdash; Pembatasan halaman Guru pada ujian resmi (<strong>PTS, PAS, PAT, Paket Ujian</strong>, &amp; ujian buatan Admin/Superadmin): ujian otomatis tampil di daftar Guru sesuai mapel, jadwal &amp; pengaturannya dikunci oleh Panitia/Admin sehingga Guru langsung klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, dan <strong>Hasil</strong>. Guru tetap leluasa mengatur ujian mandiri (UH, Tryout, Remedial, Lainnya).</li>
             <li><strong>27 Nov 2026</strong> — Audit &amp; pembersihan kode tidak terpakai (fungsi jadwal lama, CSS cetak lama, variabel kartu yang tak terpakai) serta perbaikan kompilasi tampilan pada halaman Mapel Guru &amp; Pengerjaan Ujian Siswa.</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan menu <strong>Pengaturan Sekolah</strong> (Tahun Ajaran, Semester Ganjil/Genap, Nama &amp; NIP Kepala Sekolah, Kota Surat). Kartu Ujian &amp; Cetak Jadwal otomatis menyesuaikan label semester (mis. <em>PTS Ganjil / Genap</em>), tahun ajaran, dan tanda tangan <strong>Kepala Sekolah</strong> di kartu.</li>
             <li><strong>27 Nov 2026</strong> — Penggabungan menu <strong>Kelola Ujian</strong> dan <strong>Jadwal Serempak</strong> menjadi satu halaman terpadu (dilengkapi tab jenis, filter kelas/mapel/paket/status, serta switch mode Daftar Lengkap &amp; Atur Jadwal Serempak).</li>
