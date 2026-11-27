@@ -65,6 +65,13 @@ class RuangUjianController extends Controller
         return back()->with('success', 'Ruang ditambahkan.');
     }
 
+    /**
+     * Nama Fungsi: update
+     * Algoritma:
+     * 1. Pastikan ruang milik paket aktif & validasi nama serta kapasitas ruang.
+     * 2. Tolak bila nama ruang bentrok dengan ruang lain di paket yang sama atau kapasitas baru < jumlah peserta terpasang.
+     * 3. Simpan perubahan nama dan kapasitas ruang.
+     */
     public function update(Request $request, PaketUjian $paket, RuangUjian $ruang)
     {
         abort_unless($ruang->paket_ujian_id === $paket->id, 404);
@@ -75,7 +82,14 @@ class RuangUjianController extends Controller
         if ($paket->ruang()->where('nama', $data['nama'])->where('id', '!=', $ruang->id)->exists()) {
             return back()->with('error', 'Nama ruang sudah dipakai pada paket ini.');
         }
-        $ruang->update(['nama' => $data['nama'], 'kapasitas' => $data['kapasitas'] ?? 0]);
+
+        $kapasitas = (int) ($data['kapasitas'] ?? 0);
+        $terisi = $ruang->siswa()->count();
+        if ($kapasitas > 0 && $kapasitas < $terisi) {
+            return back()->with('error', "Kapasitas tidak boleh lebih kecil dari jumlah peserta saat ini ({$terisi} siswa).");
+        }
+
+        $ruang->update(['nama' => $data['nama'], 'kapasitas' => $kapasitas]);
 
         return back()->with('success', 'Ruang diperbarui.');
     }
