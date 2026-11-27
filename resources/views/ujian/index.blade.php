@@ -2,28 +2,67 @@
 
 @section('title', 'Kelola Ujian')
 @section('page-title', 'Kelola Ujian')
-@section('page-subtitle', 'Jadwal, Soal & Hasil Ujian')
+@section('page-subtitle', $mode === 'jadwal' ? 'Atur Jadwal Serempak & Aktivasi Ujian' : 'Daftar Ujian, Soal, Jadwal & Hasil')
+
+@php
+    $qBase = request()->except(['page']);
+    $linkTabJenis = fn (?string $j) => route('ujian.index', array_filter(array_merge($qBase, ['jenis' => $j])));
+    $linkMode = fn (string $m) => route('ujian.index', array_filter(array_merge($qBase, ['mode' => $m === 'daftar' ? null : $m])));
+@endphp
 
 @section('content')
     <div class="card card-accent">
+        {{-- Tab Jenis Ujian --}}
+        <div class="tabs" role="tablist">
+            <a href="{{ $linkTabJenis(null) }}" class="{{ ! request('jenis') ? 'active' : '' }}">
+                <i class="ri-file-list-3-line"></i> Semua
+                <span class="cnt">{{ $totalSemua }}</span>
+            </a>
+            @foreach(\App\Models\Ujian::JENIS as $k => $lbl)
+                @php $cnt = $jenisCounts[$k] ?? 0; @endphp
+                @if($cnt > 0 || request('jenis') === $k || in_array($k, ['UH', 'PTS', 'PAS', 'PAT'], true))
+                    <a href="{{ $linkTabJenis($k) }}" class="{{ request('jenis') === $k ? 'active' : '' }}">
+                        {{ $k }} <span class="cnt">{{ $cnt }}</span>
+                    </a>
+                @endif
+            @endforeach
+        </div>
+
         <div class="card-header">
-            <form method="GET" class="filters">
+            <form method="GET" action="{{ route('ujian.index') }}" class="filters">
+                @if($mode === 'jadwal')
+                    <input type="hidden" name="mode" value="jadwal">
+                @endif
+                @if(request('jenis'))
+                    <input type="hidden" name="jenis" value="{{ request('jenis') }}">
+                @endif
+
                 <div class="search">
                     <i class="ri-search-line"></i>
                     <input type="search" name="q" class="form-control" placeholder="Cari judul / kode ujian…" value="{{ request('q') }}">
                 </div>
+                <select name="kelas" class="form-select" onchange="this.form.submit()">
+                    <option value="">Semua kelas</option>
+                    @foreach($kelasList as $k)
+                        <option value="{{ $k->id }}" @selected((string) request('kelas') === (string) $k->id)>
+                            {{ $k->nama }}{{ $k->jurusan ? ' (' . $k->jurusan->kode . ')' : '' }}
+                        </option>
+                    @endforeach
+                </select>
                 <select name="mapel" class="form-select" onchange="this.form.submit()">
                     <option value="">Semua mapel</option>
                     @foreach($mapelList as $m)
-                        <option value="{{ $m->id }}" @selected(request('mapel') == $m->id)>{{ $m->nama }}</option>
+                        <option value="{{ $m->id }}" @selected((string) request('mapel') === (string) $m->id)>{{ $m->nama }}</option>
                     @endforeach
                 </select>
-                <select name="jenis" class="form-select" onchange="this.form.submit()">
-                    <option value="">Semua jenis</option>
-                    @foreach(\App\Models\Ujian::JENIS as $k => $v)
-                        <option value="{{ $k }}" @selected(request('jenis') === $k)>{{ $k }} — {{ $v }}</option>
-                    @endforeach
-                </select>
+                @if($paketList->isNotEmpty())
+                    <select name="paket" class="form-select" onchange="this.form.submit()">
+                        <option value="">Semua paket</option>
+                        @foreach($paketList as $p)
+                            <option value="{{ $p->id }}" @selected((string) request('paket') === (string) $p->id)>{{ $p->nama }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 <select name="status" class="form-select" onchange="this.form.submit()">
                     <option value="">Semua status</option>
                     <option value="berlangsung" @selected(request('status') === 'berlangsung')>Berlangsung</option>
@@ -32,105 +71,235 @@
                     <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
                 </select>
                 <button class="btn btn-soft btn-sm"><i class="ri-filter-3-line"></i> Filter</button>
-                @if(request()->hasAny(['q', 'mapel', 'jenis', 'status']))
-                    <a href="{{ route('ujian.index') }}" class="btn btn-ghost btn-sm">Reset</a>
+                @if(request()->hasAny(['q', 'kelas', 'mapel', 'jenis', 'status', 'paket']))
+                    <a href="{{ route('ujian.index', $mode === 'jadwal' ? ['mode' => 'jadwal'] : []) }}" class="btn btn-ghost btn-sm">Reset</a>
                 @endif
             </form>
+
             <div class="actions">
-                <a href="{{ route('ujian.jadwal-serempak', array_filter(['jenis' => request('jenis')])) }}" class="btn btn-outline btn-sm">
-                    <i class="ri-calendar-event-line"></i> Atur Jadwal Serempak
-                </a>
+                <div class="seg" role="group" aria-label="Mode tampilan">
+                    <a href="{{ $linkMode('daftar') }}" class="btn btn-sm {{ $mode === 'daftar' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
+                        <i class="ri-list-check"></i> Daftar Lengkap
+                    </a>
+                    <a href="{{ $linkMode('jadwal') }}" class="btn btn-sm {{ $mode === 'jadwal' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
+                        <i class="ri-calendar-event-line"></i> Atur Jadwal Serempak
+                    </a>
+                </div>
+
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-soft btn-sm">
-                        <i class="ri-stack-line"></i> Paket Ujian &amp; Cetak Jadwal
+                        <i class="ri-stack-line"></i> Paket Ujian
+                    </a>
+                    <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-yellow btn-sm">
+                        <i class="ri-id-card-line"></i> Kartu Ujian
                     </a>
                 @endif
-                @if(auth()->user()->isAdmin())
-                    <a href="{{ route('admin.kartu-ujian.index', array_filter(['jenis' => request('jenis')])) }}" class="btn btn-yellow btn-sm">
-                        <i class="ri-id-card-line"></i> Cetak Kartu Ujian
-                    </a>
-                @endif
-                <a href="{{ route('ujian.create', array_filter(['mapel' => request('mapel')])) }}" class="btn btn-primary btn-sm">
+                <a href="{{ route('ujian.create', array_filter(['mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
                     <i class="ri-add-line"></i> Buat Ujian
                 </a>
             </div>
         </div>
 
-        <div class="table-wrap">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Ujian</th>
-                        <th>Kelas Tujuan</th>
-                        <th>Jadwal & Durasi</th>
-                        <th class="num">Soal</th>
-                        <th class="num">Peserta</th>
-                        <th>Status</th>
-                        <th class="text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse($ujian as $u)
-                    <tr>
-                        <td>
-                            <div class="flex items-center gap-1 wrap">
-                                <span class="badge badge-blue mono">{{ $u->kode }}</span>
-                                <span class="badge badge-yellow">{{ $u->jenis }}</span>
-                            </div>
-                            <div class="fw-700 mt-1">{{ $u->judul }}</div>
-                            <div class="text-xs text-muted">{{ $u->mapel->nama }} &middot; KKM {{ $u->kkm }}</div>
-                        </td>
-                        <td>
-                            @forelse($u->kelas as $k)
-                                <span class="badge badge-green" style="margin: 1px;">{{ $k->nama }}</span>
-                            @empty
-                                <span class="text-xs text-red">Belum dipilih</span>
-                            @endforelse
-                        </td>
-                        <td class="nowrap text-sm">
-                            <div>{{ $u->waktu_mulai->translatedFormat('d M Y, H:i') }}</div>
-                            <div class="text-xs text-muted">s.d. {{ $u->waktu_selesai->translatedFormat('d M Y, H:i') }} ({{ $u->durasi }} mnt)</div>
-                        </td>
-                        <td class="num">
-                            <a href="{{ route('ujian.soal', $u) }}" class="badge {{ $u->soal_count > 0 ? 'badge-blue' : 'badge-red' }}">
-                                {{ $u->soal_count }} soal
-                            </a>
-                        </td>
-                        <td class="num">
-                            <a href="{{ route('ujian.hasil', $u) }}" class="badge badge-green">
-                                {{ $u->peserta_count }} ikut
-                            </a>
-                        </td>
-                        <td>@include('partials.status-ujian', ['ujian' => $u])</td>
-                        <td class="text-right">
-                            <div class="actions">
-                                <form action="{{ route('ujian.toggle', $u) }}" method="POST">
-                                    @csrf @method('PATCH')
-                                    <button class="btn-icon {{ $u->is_active ? '' : 'ok' }}" title="{{ $u->is_active ? 'Nonaktifkan ujian' : 'Aktifkan ujian' }}">
-                                        <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
-                                    </button>
-                                </form>
-                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview Ujian (Tampilan Siswa)"><i class="ri-eye-line"></i></a>
-                                @if(auth()->user()->isAdmin())
-                                    <a href="{{ route('admin.kartu-ujian.index', ['jenis' => $u->jenis, 'ujian_id' => $u->id]) }}" class="btn-icon" title="Cetak Kartu Ujian {{ $u->jenis }}"><i class="ri-id-card-line"></i></a>
-                                @endif
-                                <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal Ujian"><i class="ri-list-check-2"></i></a>
-                                <a href="{{ route('ujian.hasil', $u) }}" class="btn-icon" title="Hasil & Koreksi"><i class="ri-bar-chart-box-line"></i></a>
-                                <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Jadwal"><i class="ri-edit-line"></i></a>
-                                <form action="{{ route('ujian.destroy', $u) }}" method="POST" onsubmit="return confirm('Hapus ujian {{ e($u->judul) }} beserta seluruh hasilnya?')">
-                                    @csrf @method('DELETE')
-                                    <button class="btn-icon danger" title="Hapus"><i class="ri-delete-bin-line"></i></button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="empty">Belum ada ujian yang dibuat.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-        {{ $ujian->links() }}
+        @if($mode === 'jadwal')
+            {{-- MODE ATUR JADWAL SEREMPAK --}}
+            <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: var(--gray-50); border-bottom: 1px solid var(--gray-200);">
+                <div class="text-xs text-muted">
+                    <i class="ri-information-line text-blue"></i>
+                    Ubah waktu mulai, waktu selesai, durasi, atau status aktif untuk banyak ujian sekaligus di bawah ini, lalu klik <strong>Simpan Semua Jadwal</strong>.
+                </div>
+            </div>
+
+            @if($ujian->isEmpty())
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="ri-calendar-line"></i>
+                        <div class="fw-700">Belum ada ujian yang cocok dengan filter</div>
+                        <p class="text-sm text-muted">Buat ujian baru terlebih dahulu atau ubah filter di atas.</p>
+                        <a href="{{ route('ujian.create', array_filter(['jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm mt-2">
+                            <i class="ri-add-line"></i> Buat Ujian Baru
+                        </a>
+                    </div>
+                </div>
+            @else
+                <form action="{{ route('ujian.jadwal-serempak.update') }}" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 35px;">No</th>
+                                    <th>Mata Pelajaran &amp; Judul Ujian</th>
+                                    <th>Kelas Tujuan</th>
+                                    <th style="min-width: 190px;">Waktu Mulai <span class="req">*</span></th>
+                                    <th style="min-width: 190px;">Waktu Selesai <span class="req">*</span></th>
+                                    <th style="width: 95px;">Durasi (Mnt)</th>
+                                    <th style="width: 75px; text-align: center;">Aktif</th>
+                                    <th class="text-right" style="width: 110px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach($ujian as $idx => $u)
+                                <tr>
+                                    <td class="text-muted">{{ $idx + 1 }}</td>
+                                    <td>
+                                        <div class="flex items-center gap-1 wrap">
+                                            <span class="badge badge-yellow">{{ $u->jenis }}</span>
+                                            <span class="badge badge-blue mono">{{ $u->kode }}</span>
+                                            @if($u->paket)
+                                                <span class="badge">{{ $u->paket->nama }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="fw-700 mt-1" style="color: var(--blue-700);">{{ $u->mapel?->nama ?? '-' }}</div>
+                                        <div class="text-xs text-muted">{{ $u->judul }} &middot; {{ $u->soal_count }} soal</div>
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-1 wrap">
+                                            @forelse($u->kelas as $k)
+                                                <span class="badge badge-green" style="font-size: .7rem;">{{ $k->nama }}</span>
+                                            @empty
+                                                <span class="text-xs text-red">Belum ada kelas</span>
+                                            @endforelse
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="datetime-local"
+                                               name="jadwal[{{ $u->id }}][waktu_mulai]"
+                                               class="form-control"
+                                               style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                               value="{{ old('jadwal.' . $u->id . '.waktu_mulai', $u->waktu_mulai->format('Y-m-d\TH:i')) }}"
+                                               required>
+                                    </td>
+                                    <td>
+                                        <input type="datetime-local"
+                                               name="jadwal[{{ $u->id }}][waktu_selesai]"
+                                               class="form-control"
+                                               style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                               value="{{ old('jadwal.' . $u->id . '.waktu_selesai', $u->waktu_selesai->format('Y-m-d\TH:i')) }}"
+                                               required>
+                                    </td>
+                                    <td>
+                                        <input type="number"
+                                               name="jadwal[{{ $u->id }}][durasi]"
+                                               class="form-control"
+                                               style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                               value="{{ old('jadwal.' . $u->id . '.durasi', $u->durasi) }}"
+                                               min="1" max="600" required>
+                                    </td>
+                                    <td class="text-center">
+                                        <label class="check" style="justify-content: center;">
+                                            <input type="checkbox"
+                                                   name="jadwal[{{ $u->id }}][is_active]"
+                                                   value="1"
+                                                   @checked(old('jadwal.' . $u->id . '.is_active', $u->is_active))>
+                                        </label>
+                                    </td>
+                                    <td class="text-right">
+                                        <div class="actions">
+                                            <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview"><i class="ri-eye-line"></i></a>
+                                            <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal"><i class="ri-list-check-2"></i></a>
+                                            <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Lengkap"><i class="ri-edit-line"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer flex items-center justify-between wrap gap-2" style="padding: 1rem 1.25rem; background: var(--gray-50); border-top: 1px solid var(--gray-200);">
+                        <div class="text-sm text-muted">
+                            Menampilkan <strong>{{ $ujian->count() }}</strong> ujian untuk diatur jadwal &amp; aktivasinya sekaligus.
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="{{ $linkMode('daftar') }}" class="btn btn-outline">Kembali ke Daftar</a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="ri-save-line"></i> Simpan Semua Jadwal
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            @endif
+        @else
+            {{-- MODE DAFTAR LENGKAP --}}
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Ujian</th>
+                            <th>Kelas Tujuan</th>
+                            <th>Jadwal &amp; Durasi</th>
+                            <th class="num">Soal</th>
+                            <th class="num">Peserta</th>
+                            <th>Status</th>
+                            <th class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($ujian as $u)
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-1 wrap">
+                                    <span class="badge badge-blue mono">{{ $u->kode }}</span>
+                                    <span class="badge badge-yellow">{{ $u->jenis }}</span>
+                                    @if($u->paket)
+                                        <span class="badge">{{ $u->paket->nama }}</span>
+                                    @endif
+                                </div>
+                                <div class="fw-700 mt-1">{{ $u->judul }}</div>
+                                <div class="text-xs text-muted">{{ $u->mapel?->nama ?? '-' }} &middot; KKM {{ $u->kkm }}</div>
+                            </td>
+                            <td>
+                                @forelse($u->kelas as $k)
+                                    <span class="badge badge-green" style="margin: 1px;">{{ $k->nama }}</span>
+                                @empty
+                                    <span class="text-xs text-red">Belum dipilih</span>
+                                @endforelse
+                            </td>
+                            <td class="nowrap text-sm">
+                                <div>{{ $u->waktu_mulai->translatedFormat('d M Y, H:i') }}</div>
+                                <div class="text-xs text-muted">s.d. {{ $u->waktu_selesai->translatedFormat('d M Y, H:i') }} ({{ $u->durasi }} mnt)</div>
+                            </td>
+                            <td class="num">
+                                <a href="{{ route('ujian.soal', $u) }}" class="badge {{ $u->soal_count > 0 ? 'badge-blue' : 'badge-red' }}">
+                                    {{ $u->soal_count }} soal
+                                </a>
+                            </td>
+                            <td class="num">
+                                <a href="{{ route('ujian.hasil', $u) }}" class="badge badge-green">
+                                    {{ $u->peserta_count }} ikut
+                                </a>
+                            </td>
+                            <td>@include('partials.status-ujian', ['ujian' => $u])</td>
+                            <td class="text-right">
+                                <div class="actions">
+                                    <form action="{{ route('ujian.toggle', $u) }}" method="POST">
+                                        @csrf @method('PATCH')
+                                        <button class="btn-icon {{ $u->is_active ? '' : 'ok' }}" title="{{ $u->is_active ? 'Nonaktifkan ujian' : 'Aktifkan ujian' }}">
+                                            <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
+                                        </button>
+                                    </form>
+                                    <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview Ujian (Tampilan Siswa)"><i class="ri-eye-line"></i></a>
+                                    @if(auth()->user()->isAdmin() && $u->paket_ujian_id)
+                                        <a href="{{ route('admin.kartu-ujian.index', ['paket_id' => $u->paket_ujian_id]) }}" class="btn-icon" title="Cetak Kartu Ujian Paket"><i class="ri-id-card-line"></i></a>
+                                    @endif
+                                    <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal Ujian"><i class="ri-list-check-2"></i></a>
+                                    <a href="{{ route('ujian.hasil', $u) }}" class="btn-icon" title="Hasil & Koreksi"><i class="ri-bar-chart-box-line"></i></a>
+                                    <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Ujian"><i class="ri-edit-line"></i></a>
+                                    <form action="{{ route('ujian.destroy', $u) }}" method="POST" onsubmit="return confirm('Hapus ujian {{ e($u->judul) }} beserta seluruh hasilnya?')">
+                                        @csrf @method('DELETE')
+                                        <button class="btn-icon danger" title="Hapus"><i class="ri-delete-bin-line"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="empty">Belum ada ujian yang dibuat.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+            {{ $ujian->links() }}
+        @endif
     </div>
 @endsection
-

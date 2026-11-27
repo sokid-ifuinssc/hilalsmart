@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Jawaban;
 use App\Models\Kelas;
 use App\Models\Mapel;
+use App\Models\PaketUjian;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
@@ -13,6 +14,7 @@ use App\Services\ExcelService;
 use App\Services\PenilaianService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -28,13 +30,36 @@ class UjianController extends Controller
         return Mapel::dapatDikelola(auth()->user())->with(['jurusan', 'jurusanList'])->orderBy('nama')->get();
     }
 
+    /**
+     * Nama Fungsi: index (Kelola Ujian Terpadu: Daftar Lengkap & Atur Jadwal Serempak)
+     * Algoritma:
+     * 1. Tentukan mode tampilan (`daftar` atau `jadwal`) dan cek ketersediaan tabel `paket_ujian`.
+     * 2. Hitung jumlah ujian per jenis yang dapat dikelola pengguna untuk tab filter atas (`jenisCounts`).
+     * 3. Bangun query terfilter berdasarkan `q`, `mapel`, `kelas`, `jenis`, `paket`, dan `status`.
+     * 4. Pada mode `jadwal`, muat seluruh ujian terfilter berurut `waktu_mulai` agar dapat diedit serempak; pada mode `daftar`, gunakan paginasi 15 baris terbaru.
+     */
     public function index(Request $request)
     {
-        $ujian = Ujian::with(['mapel', 'kelas', 'pembuat'])
+        $user = auth()->user();
+        $mode = $request->input('mode') === 'jadwal' ? 'jadwal' : 'daftar';
+        $punyaPaket = Schema::hasTable('paket_ujian') && Schema::hasColumn('ujian', 'paket_ujian_id');
+
+        $jenisCounts = Ujian::dapatDikelola($user)
+            ->selectRaw('jenis, COUNT(*) as total')
+            ->groupBy('jenis')
+            ->pluck('total', 'jenis')
+            ->all();
+        $totalSemua = array_sum($jenisCounts);
+
+        $relasi = $punyaPaket ? ['mapel', 'kelas', 'pembuat', 'paket'] : ['mapel', 'kelas', 'pembuat'];
+
+        $query = Ujian::with($relasi)
             ->withCount(['soal', 'peserta'])
-            ->dapatDikelola(auth()->user())
-            ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', $v))
+            ->dapatDikelola($user)
+            ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', (int) $v))
+            ->when($request->kelas, fn ($q, $v) => $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', (int) $v)))
             ->when($request->jenis, fn ($q, $v) => $q->where('jenis', $v))
+            ->when($punyaPaket && $request->paket, fn ($q, $v) => $q->where('paket_ujian_id', (int) $v))
             ->when($request->q, fn ($q, $v) => $q->where(fn ($w) => $w->where('judul', 'like', "%$v%")->orWhere('kode', 'like', "%$v%")))
             ->when($request->status, function ($q, $v) {
                 $now = now();
@@ -46,11 +71,21 @@ class UjianController extends Controller
                     'selesai' => $q->where('is_active', true)->where('waktu_selesai', '<', $now),
                     default => $q,
                 };
-            })
-            ->latest('waktu_mulai')
-            ->paginate(10)->withQueryString();
+            });
 
-        return view('ujian.index', ['ujian' => $ujian, 'mapelList' => $this->mapelList()]);
+        $ujian = $mode === 'jadwal'
+            ? $query->orderBy('waktu_mulai')->orderBy('id')->get()
+            : $query->latest('waktu_mulai')->paginate(15)->withQueryString();
+
+        return view('ujian.index', [
+            'ujian' => $ujian,
+            'mode' => $mode,
+            'jenisCounts' => $jenisCounts,
+            'totalSemua' => $totalSemua,
+            'mapelList' => $this->mapelList(),
+            'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'paketList' => $punyaPaket ? PaketUjian::orderByDesc('id')->get(['id', 'nama']) : collect(),
+        ]);
     }
 
     public function create(Request $request)
@@ -205,8 +240,8 @@ class UjianController extends Controller
             }
         });
 
-        return redirect()->route('ujian.index', ['jenis' => $data['jenis']])
-            ->with('success', "Berhasil membuat {$createdCount} ujian {$data['jenis']} secara serempak. Silakan sesuaikan jadwal masing-masing mata pelajaran melalui tombol Atur Jadwal Serempak.");
+        return redirect()->route('ujian.index', ['jenis' => $data['jenis'], 'mode' => 'jadwal'])
+            ->with('success', "Berhasil membuat {$createdCount} ujian {$data['jenis']} secara serempak. Silakan sesuaikan jadwal masing-masing mata pelajaran di bawah lalu klik Simpan Semua Jadwal.");
     }
 
     public function edit(Ujian $ujian)
@@ -527,33 +562,15 @@ class UjianController extends Controller
         return back()->with('success', 'Data ujian peserta direset. Siswa dapat mengulang ujian.');
     }
 
-    // ================= Atur Jadwal Serempak & Cetak Jadwal =================
+    // ================= Update Jadwal & Aktivasi Serempak =================
 
-    public function jadwalSerempak(Request $request)
-    {
-        $user = auth()->user();
-        $jenisList = Ujian::JENIS;
-        $jenisTerpilih = $request->get('jenis');
-        if (! $jenisTerpilih || ! array_key_exists($jenisTerpilih, $jenisList)) {
-            $jenisTerpilih = Ujian::dapatDikelola($user)->latest('waktu_mulai')->value('jenis') ?: 'PTS';
-        }
-
-        $ujianList = Ujian::with(['mapel', 'kelas'])
-            ->withCount('soal')
-            ->dapatDikelola($user)
-            ->where('jenis', $jenisTerpilih)
-            ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', $v))
-            ->when($request->kelas, fn ($q, $v) => $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', $v)))
-            ->orderBy('waktu_mulai')
-            ->orderBy('id')
-            ->get();
-
-        $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
-        $mapelList = $this->mapelList();
-
-        return view('ujian.jadwal-serempak', compact('ujianList', 'jenisList', 'jenisTerpilih', 'kelasList', 'mapelList'));
-    }
-
+    /**
+     * Nama Fungsi: updateJadwalSerempak
+     * Algoritma:
+     * 1. Validasi daftar jadwal tiap ujian (`waktu_mulai`, `waktu_selesai` > mulai, `durasi`, `is_active`).
+     * 2. Dalam transaksi database, perbarui hanya ujian yang berada dalam hak kelola pengguna.
+     * 3. Kembalikan pesan sukses dengan jumlah ujian yang berhasil diperbarui.
+     */
     public function updateJadwalSerempak(Request $request)
     {
         $user = auth()->user();

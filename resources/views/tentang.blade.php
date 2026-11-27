@@ -116,7 +116,7 @@
                 <li><strong>Data Pengguna</strong>: tambah manual atau impor Excel; siswa memiliki isian <strong>NISN / NIS</strong> tersendiri (terpisah dari username login); reset password; nonaktifkan akun; atur izin ujian siswa.</li>
                 <li><strong>Pembatasan Ujian</strong>: seluruh daftar siswa tampil langsung. Filter kelas atau cari nama/NIS lalu klik tombol <strong>Batasi</strong> / <strong>Izinkan</strong> langsung di kolom aksi (atau centang banyak siswa untuk batasi/izinkan massal). Tombol ikon pengaturan di baris siswa dapat dipakai untuk pembatasan khusus per jenis/mapel/tanggal.</li>
                 <li><strong>Paket Ujian → Ruang / Pengawas</strong>: lihat alur di atas.</li>
-                <li><strong>Jadwal Serempak</strong> (menu Ujian &amp; Penilaian): mengubah tanggal/jam banyak ujian satu jenis sekaligus. Untuk PTS/PAS, cukup atur jadwal langsung di halaman Paket Ujian.</li>
+                <li><strong>Kelola Ujian</strong> (daftar lengkap + atur jadwal serempak dalam satu menu): filter per jenis (tab atas), kelas, mapel, paket, atau status. Gunakan tombol mode <strong>Daftar Lengkap</strong> untuk pasang soal, preview, aktifkan/nonaktifkan, atau koreksi hasil, serta mode <strong>Atur Jadwal Serempak</strong> untuk ubah waktu mulai, selesai, durasi, dan aktivasi banyak ujian sekaligus.</li>
                 <li><strong>Cetak Jadwal</strong>: tombol <em>Cetak Jadwal</em> di halaman Paket Ujian atau Cetak Kartu Ujian. Output mengikuti format resmi sekolah (kop surat, tabel matriks per tingkat &amp; jurusan dengan baris istirahat kuning).</li>
                 <li><strong>Cetak Kartu Ujian</strong>: satu kartu ringkas per siswa berlogo SMK (nama, isian <strong>NISN / NIS</strong>, kelas/jurusan, ruang/kursi, username &amp; password) tanpa daftar jadwal; jadwal dicetak terpisah.</li>
                 <li><strong>Berita Acara</strong>: halaman <em>Pengawas</em> → tombol <em>Cetak Berita Acara</em> pada tanggal terpilih (semua ruang dalam satu hari).</li>
@@ -168,6 +168,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Penggabungan menu <strong>Kelola Ujian</strong> dan <strong>Jadwal Serempak</strong> menjadi satu halaman terpadu (dilengkapi tab jenis, filter kelas/mapel/paket/status, serta switch mode Daftar Lengkap &amp; Atur Jadwal Serempak).</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan tombol &amp; modal <strong>Edit Ruang</strong> (ubah nama &amp; kapasitas ruang yang sudah dibuat) beserta validasi kapasitas peserta.</li>
             <li><strong>27 Nov 2026</strong> — Menambahkan menu langsung <strong>Kelola Ruangan</strong> di sidebar (Master Data) + perbaikan bug Blade 500 pada halaman <em>Log Keamanan</em> dan <em>Monitoring Ruangan</em>.</li>
             <li><strong>27 Nov 2026</strong> — Penambahan isian <strong>NISN / NIS</strong> siswa (form, pencarian, impor/ekspor Excel); Kartu Ujian menampilkan isian NISN/NIS tersebut dan hanya memakai logo SMK.</li>

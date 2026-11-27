@@ -31,7 +31,6 @@
             $mengajar[] = ['Tugas Pengawasan', 'ri-user-star-line', 'guru.pengawasan.index', 'guru.pengawasan.*'];
         }
         $mengajar[] = ['Kelola Ujian', 'ri-file-list-3-line', 'ujian.index', 'ujian.*'];
-        $mengajar[] = ['Jadwal Serempak', 'ri-calendar-event-line', 'ujian.jadwal-serempak', 'ujian.jadwal-serempak*'];
         $mengajar[] = ['Bank Soal', 'ri-questionnaire-line', 'soal.index', 'soal.*'];
         $mengajar[] = ['Histori Nilai', 'ri-bar-chart-box-line', 'nilai.index', 'nilai.*'];
         $menu[] = ['label' => $u->isAdmin() ? 'Ujian & Penilaian' : 'Mengajar', 'items' => $mengajar];
