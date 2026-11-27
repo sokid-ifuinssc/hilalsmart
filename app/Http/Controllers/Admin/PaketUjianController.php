@@ -138,31 +138,48 @@ class PaketUjianController extends Controller
         return back()->with('success', "$dibuat mapel ditambahkan ke paket. Atur tanggal/jam tiap mapel di tabel jadwal, lalu aktifkan ujian & pasang soal di menu Kelola Ujian.");
     }
 
+    /**
+     * Nama Fungsi: update
+     * Algoritma:
+     * 1. Validasi nama, jenis, tahun ajaran, semester opsional, serta daftar jam istirahat opsional.
+     * 2. Perbarui kolom `semester` bila kolomnya tersedia dan nilainya dikirim.
+     * 3. Hanya perbarui `istirahat` jika field `istirahat` ikut dikirim agar edit cepat dari daftar paket tidak menghapus jam istirahat yang sudah ada.
+     */
     public function update(Request $request, PaketUjian $paket)
     {
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:150'],
             'jenis' => ['required', 'in:' . implode(',', array_keys(Ujian::JENIS))],
             'tahun_ajaran' => ['nullable', 'string', 'max:20'],
+            'semester' => ['nullable', 'in:Ganjil,Genap'],
             'istirahat' => ['nullable', 'array'],
             'istirahat.*.label' => ['nullable', 'string', 'max:40'],
             'istirahat.*.mulai' => ['nullable', 'date_format:H:i'],
             'istirahat.*.selesai' => ['nullable', 'date_format:H:i'],
         ]);
 
-        $istirahat = collect($data['istirahat'] ?? [])
-            ->filter(fn ($r) => ! empty($r['mulai']) && ! empty($r['selesai']) && $r['selesai'] > $r['mulai'])
-            ->map(fn ($r) => ['label' => $r['label'] ?: 'Istirahat', 'mulai' => $r['mulai'], 'selesai' => $r['selesai']])
-            ->values()->all();
-
-        $paket->update([
+        $payload = [
             'nama' => $data['nama'],
             'jenis' => $data['jenis'],
             'tahun_ajaran' => $data['tahun_ajaran'] ?? null,
-            'istirahat' => $istirahat,
-        ]);
+        ];
 
-        return back()->with('success', 'Pengaturan paket & jam istirahat disimpan.');
+        if (Schema::hasColumn('paket_ujian', 'semester') && $request->filled('semester')) {
+            $payload['semester'] = $data['semester'];
+        }
+
+        if ($request->has('istirahat')) {
+            $payload['istirahat'] = collect($data['istirahat'] ?? [])
+                ->filter(fn ($r) => ! empty($r['mulai']) && ! empty($r['selesai']) && $r['selesai'] > $r['mulai'])
+                ->map(fn ($r) => ['label' => $r['label'] ?: 'Istirahat', 'mulai' => $r['mulai'], 'selesai' => $r['selesai']])
+                ->values()->all();
+        }
+
+        $paket->update($payload);
+
+        return back()->with('success', $request->has('istirahat')
+            ? 'Pengaturan paket & jam istirahat disimpan.'
+            : 'Paket ujian berhasil diperbarui.');
     }
 
     /** Tambahkan ujian (mapel) yang sudah dibuat ke paket ini. */
