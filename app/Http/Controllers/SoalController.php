@@ -209,9 +209,20 @@ class SoalController extends Controller
         return back()->with('success', 'Soal dihapus dari bank soal.');
     }
 
+    /**
+     * Nama Fungsi: bulkDestroy
+     * Algoritma:
+     * 1. Ambil daftar soal yang tercentang dan boleh dikelola pengguna.
+     * 2. Jika tidak ada yang dipilih, kembalikan pesan error agar pengguna memilih minimal 1 soal.
+     * 3. Hapus file gambar terkait di disk public (jika ada), lalu hapus soal dari database.
+     */
     public function bulkDestroy(Request $request)
     {
         $items = $this->filtered($request)->whereIn('soal.id', (array) $request->input('ids', []))->get();
+        if ($items->isEmpty()) {
+            return back()->with('error', 'Pilih minimal 1 soal yang ingin dihapus.');
+        }
+
         foreach ($items as $s) {
             if ($s->image_path) {
                 Storage::disk('public')->delete($s->image_path);
@@ -220,7 +231,7 @@ class SoalController extends Controller
         }
         $n = $items->count();
 
-        return back()->with('success', "$n soal dihapus.");
+        return back()->with('success', "$n soal dihapus dari bank soal.");
     }
 
     private function cekKunci(array $data): void

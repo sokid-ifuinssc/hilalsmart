@@ -205,25 +205,34 @@
                 @csrf
                 <div class="card-body" style="max-height: 560px; overflow-y: auto;">
                     @if($bank->isNotEmpty())
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center justify-between gap-1 wrap mb-2">
                             <label class="check text-sm"><input type="checkbox" onclick="document.querySelectorAll('.bank-check').forEach(c=>c.checked=this.checked)"> Pilih semua</label>
-                            <button class="btn btn-primary btn-sm"><i class="ri-add-line"></i> Pasang Soal Terpilih</button>
+                            <div class="flex items-center gap-1 wrap">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="hapusBankSoalTerpilih()"><i class="ri-delete-bin-line"></i> Hapus Terpilih</button>
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="ri-add-line"></i> Pasang Soal Terpilih</button>
+                            </div>
                         </div>
                     @endif
                     @forelse($bank as $s)
-                        <label class="q-item" style="display: block; cursor: pointer;">
+                        <div class="q-item">
                             <div class="q-head">
-                                <input type="checkbox" class="bank-check" name="ids[]" value="{{ $s->id }}" style="margin-top: 5px;">
-                                <div class="q-text">
-                                    <div class="flex items-center gap-1 wrap mb-1">
-                                        <span class="badge {{ $s->isPg() ? 'badge-green' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
-                                        <span class="badge">Bobot {{ $s->bobot }}</span>
-                                        <span class="badge badge-blue">{{ $s->mapel?->nama ?? '-' }}</span>
+                                <label style="display: flex; align-items: flex-start; gap: .6rem; flex: 1; min-width: 0; cursor: pointer;">
+                                    <input type="checkbox" class="bank-check" name="ids[]" value="{{ $s->id }}" style="margin-top: 5px;">
+                                    <div class="q-text">
+                                        <div class="flex items-center gap-1 wrap mb-1">
+                                            <span class="badge {{ $s->isPg() ? 'badge-green' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
+                                            <span class="badge">Bobot {{ $s->bobot }}</span>
+                                            <span class="badge badge-blue">{{ $s->mapel?->nama ?? '-' }}</span>
+                                        </div>
+                                        <div>{{ $s->pertanyaan }}</div>
                                     </div>
-                                    <div>{{ $s->pertanyaan }}</div>
+                                </label>
+                                <div class="actions" style="flex-shrink: 0;">
+                                    <a href="{{ route('soal.edit', $s) }}" class="btn-icon" title="Edit soal di Bank Soal"><i class="ri-edit-line"></i></a>
+                                    <button type="button" class="btn-icon danger" data-delete-url="{{ route('soal.destroy', $s) }}" onclick="hapusSatuBankSoal(this)" title="Hapus permanen dari Bank Soal"><i class="ri-delete-bin-line"></i></button>
                                 </div>
                             </div>
-                        </label>
+                        </div>
                     @empty
                         <div class="empty-state">
                             <i class="ri-inbox-line"></i>
@@ -231,6 +240,13 @@
                         </div>
                     @endforelse
                 </div>
+            </form>
+            <form id="formHapusBankTerpilih" action="{{ route('soal.bulk-destroy') }}" method="POST" class="hidden">
+                @csrf @method('DELETE')
+                <div id="hiddenHapusBankIds"></div>
+            </form>
+            <form id="formHapusBankSatu" method="POST" class="hidden">
+                @csrf @method('DELETE')
             </form>
         </div>
     </div>
@@ -552,6 +568,46 @@
         document.getElementById('hiddenGabungIds').innerHTML = '';
         document.getElementById('aksiGabungInput').value = 'pisah_semua';
         document.getElementById('formGabungTercentang').submit();
+    }
+
+    /**
+     * Nama Fungsi: hapusBankSoalTerpilih
+     * Algoritma:
+     * 1. Kumpulkan semua checkbox `.bank-check:checked`; jika kosong tampilkan peringatan.
+     * 2. Minta konfirmasi penghapusan permanen dari Bank Soal.
+     * 3. Isi `#hiddenHapusBankIds` dengan input `ids[]` lalu submit `#formHapusBankTerpilih`.
+     */
+    function hapusBankSoalTerpilih() {
+        const checked = Array.from(document.querySelectorAll('.bank-check:checked')).map(c => c.value);
+        if (!checked.length) {
+            alert('Centang minimal 1 soal dari Bank Soal yang ingin dihapus.');
+            return;
+        }
+        if (!confirm(`Hapus permanen ${checked.length} soal terpilih dari Bank Soal? Soal yang dihapus tidak dapat dikembalikan.`)) return;
+
+        const box = document.getElementById('hiddenHapusBankIds');
+        box.innerHTML = '';
+        checked.forEach(id => {
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'ids[]';
+            inp.value = id;
+            box.appendChild(inp);
+        });
+        document.getElementById('formHapusBankTerpilih').submit();
+    }
+
+    /**
+     * Nama Fungsi: hapusSatuBankSoal
+     * Algoritma: Meminta konfirmasi penghapusan permanen satu soal dari Bank Soal lalu mengirim form `#formHapusBankSatu` ke URL pada `data-delete-url`.
+     */
+    function hapusSatuBankSoal(btn) {
+        const url = btn?.dataset?.deleteUrl;
+        if (!url) return;
+        if (!confirm('Hapus permanen soal ini dari Bank Soal? Soal yang dihapus tidak dapat dikembalikan.')) return;
+        const form = document.getElementById('formHapusBankSatu');
+        form.action = url;
+        form.submit();
     }
 </script>
 @endpush
