@@ -108,7 +108,7 @@
             <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: #eff6ff; border-bottom: 1px solid var(--gray-200);">
                 <div class="text-xs" style="color: #1e3a8a;">
                     <i class="ri-shield-user-line"></i>
-                    Ujian resmi yang diatur oleh Admin/Panitia (seperti <strong>PTS, PAS, PAT, dan Paket Ujian</strong>) langsung muncul sesuai mapel Anda. Pada ujian tersebut Anda tinggal klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, atau <strong>Hasil</strong> (jadwal &amp; pengaturannya dikelola Panitia).
+                    Ujian resmi dari Admin/Panitia (seperti <strong>PTS, PAS, PAT, dan Paket Ujian</strong>) otomatis tampil di sini sesuai mapel Anda. Pada ujian tersebut Anda tinggal klik <strong>Kelola Soal</strong>, <strong>Pratinjau</strong>, atau <strong>Hasil</strong> (jadwal &amp; pengaturannya dikelola Panitia).
                 </div>
             </div>
         @endunless
@@ -215,7 +215,7 @@
                                         </td>
                                         <td class="text-right">
                                             <div class="actions">
-                                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview"><i class="ri-eye-line"></i></a>
+                                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Pratinjau Soal"><i class="ri-eye-line"></i></a>
                                                 <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal"><i class="ri-list-check-2"></i></a>
                                                 <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Lengkap"><i class="ri-edit-line"></i></a>
                                             </div>
@@ -235,7 +235,7 @@
                                         <td class="text-right">
                                             <div class="actions">
                                                 <a href="{{ route('ujian.soal', $u) }}" class="btn btn-primary btn-sm" title="Kelola Soal"><i class="ri-list-check-2"></i> Soal</a>
-                                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview"><i class="ri-eye-line"></i></a>
+                                                <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Pratinjau Soal"><i class="ri-eye-line"></i></a>
                                             </div>
                                         </td>
                                     @endif
@@ -328,7 +328,7 @@
                                                 <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
                                             </button>
                                         </form>
-                                        <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Preview Ujian (Tampilan Siswa)"><i class="ri-eye-line"></i></a>
+                                        <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Pratinjau Soal"><i class="ri-eye-line"></i></a>
                                         @if($currentUser->isAdmin() && $u->paket_ujian_id)
                                             <a href="{{ route('admin.kartu-ujian.index', ['paket_id' => $u->paket_ujian_id]) }}" class="btn-icon" title="Cetak Kartu Ujian Paket"><i class="ri-id-card-line"></i></a>
                                         @endif
@@ -343,8 +343,8 @@
                                         <a href="{{ route('ujian.soal', $u) }}" class="btn btn-primary btn-sm" title="Kelola Soal Ujian">
                                             <i class="ri-list-check-2"></i> Kelola Soal
                                         </a>
-                                        <a href="{{ route('ujian.preview', $u) }}" class="btn btn-soft btn-sm" title="Preview Ujian (Tampilan Siswa)">
-                                            <i class="ri-eye-line"></i> Preview
+                                        <a href="{{ route('ujian.preview', $u) }}" class="btn btn-soft btn-sm" title="Pratinjau Soal">
+                                            <i class="ri-eye-line"></i> Pratinjau
                                         </a>
                                         <a href="{{ route('ujian.hasil', $u) }}" class="btn btn-outline btn-sm" title="Hasil & Koreksi">
                                             <i class="ri-bar-chart-box-line"></i> Hasil

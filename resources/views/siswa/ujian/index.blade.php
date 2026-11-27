@@ -44,7 +44,7 @@
                     <div>
                         <span class="badge badge-yellow">{{ $u->jenis_label }}</span>
                         <div class="title mt-1">{{ $u->judul }}</div>
-                        <div class="mk">{{ $u->mapel->nama }}</div>
+                        <div class="mk">{{ $u->mapel?->nama ?? '-' }}</div>
                     </div>
                     @include('partials.status-ujian', ['status' => $st])
                 </div>

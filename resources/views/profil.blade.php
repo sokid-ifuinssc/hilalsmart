@@ -51,7 +51,7 @@
                         @endif
                         @if($user->isGuru())
                             <div class="form-group">
-                                <label class="form-label">Mapel diampu</label>
+                                <label class="form-label">Mapel yang Diajar</label>
                                 <div class="check-grid">
                                     @forelse($user->mapelDiampu as $m)<span class="badge badge-green">{{ $m->nama }}</span>@empty<span class="text-muted text-sm">Belum ada mapel yang ditugaskan.</span>@endforelse
                                 </div>
@@ -89,13 +89,13 @@
                 </div>
             @else
                 <div class="card card-accent-yellow">
-                    <div class="card-header"><h2><i class="ri-shield-keyhole-line"></i> Informasi Kredensial & Kartu Ujian</h2></div>
+                    <div class="card-header"><h2><i class="ri-shield-keyhole-line"></i> Info Akun &amp; Kartu Ujian</h2></div>
                     <div class="card-body">
                         <div class="alert alert-info mb-3">
                             <i class="ri-lock-line"></i>
                             <div>
-                                <strong>Username dan Kata Sandi Dikelola Admin</strong>
-                                <div class="text-xs mt-1">Akun ujian siswa (NIS/Username & Password) dibuat dan diatur oleh Admin / Panitia Ujian. Siswa tidak dapat mengubah username maupun kata sandi secara mandiri.</div>
+                                <strong>Username dan Password Diatur Admin</strong>
+                                <div class="text-xs mt-1">Akun ujian siswa (username &amp; password) dibuat oleh Admin / Panitia Ujian dan tidak bisa diubah sendiri oleh siswa.</div>
                             </div>
                         </div>
                         <p class="text-sm text-muted mb-3">Jika Anda lupa membawa atau kehilangan kartu peserta ujian fisik, Anda dapat melihat dan mencetak ulang kartu ujian cadangan di bawah ini:</p>

@@ -34,8 +34,6 @@ class PengaturanSekolah extends Model
             'semester' => $sem,
             'nama_panitia' => 'Ketua Panitia Ujian',
             'nip_panitia' => '',
-            'kepala_sekolah' => 'Kepala SMK Plus Al Hilal',
-            'nip_kepala_sekolah' => '',
             'kota_surat' => 'Arjawinangun',
         ];
     }

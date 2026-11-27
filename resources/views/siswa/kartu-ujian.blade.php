@@ -33,7 +33,7 @@
             <div class="card-header">
                 <div class="text-sm text-muted">
                     <i class="ri-information-line text-blue"></i>
-                    Satu kartu untuk seluruh pelaksanaan {{ $paket->nama }} (jadwal dapat dicetak terpisah). Username &amp; password dikelola Admin dan tidak dapat diubah.
+                    Satu kartu ini berlaku untuk semua mapel pada {{ $paket->nama }} (jadwal dicetak terpisah). Username &amp; password dibuat Admin dan tidak bisa diubah.
                 </div>
                 <div class="actions">
                     <a href="{{ route('siswa.paket-ujian.jadwal', $paket) }}" target="_blank" class="btn btn-outline btn-sm">

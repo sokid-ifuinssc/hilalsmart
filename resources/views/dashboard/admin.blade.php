@@ -7,9 +7,13 @@
 @section('content')
     <div class="hero">
         <h2>Selamat datang, {{ $user->name }} 👋</h2>
-        <p>Kelola data sekolah, pengguna, dan ujian online SMK Plus Al Hilal dalam satu tempat.</p>
+        <p>Kelola data sekolah, jadwal &amp; kartu ujian, ruangan, serta pantau pelaksanaan ujian dari satu tempat.</p>
         <div class="hero-actions">
-            <a href="{{ route('ujian.create') }}" class="btn btn-yellow"><i class="ri-add-circle-line"></i> Buat Ujian</a>
+            <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-yellow"><i class="ri-stack-line"></i> Paket Ujian</a>
+            <a href="{{ route('admin.cetak-jadwal.index') }}" target="_blank" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-calendar-event-line"></i> Cetak Jadwal</a>
+            <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-id-card-line"></i> Cetak Kartu</a>
+            <a href="{{ route('admin.monitoring-ruangan.index') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-radar-line"></i> Monitoring Ruangan</a>
+            <a href="{{ route('ujian.create') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-add-circle-line"></i> Buat Ujian</a>
             <a href="{{ route('admin.pengguna.create') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-user-add-line"></i> Tambah Pengguna</a>
         </div>
     </div>
@@ -36,8 +40,8 @@
         <div class="card card-accent-yellow mb-3">
             <div class="card-header">
                 <div>
-                    <h2><i class="ri-user-shared-line"></i> Lihat Sebagai Pengguna (Masuk Sesuai Database)</h2>
-                    <div class="sub">Pilih langsung akun Guru, Tendik, Admin, atau Siswa dari database (misal Sokid) untuk membuka halaman persis seperti yang dilihat pengguna tersebut.</div>
+                    <h2><i class="ri-user-shared-line"></i> Coba Tampilan Pengguna Lain</h2>
+                    <div class="sub">Pilih langsung akun Guru, Tendik, Admin, atau Siswa untuk melihat tampilan persis seperti yang dilihat pengguna tersebut.</div>
                 </div>
                 @if($user->isSimulatingRole() || $user->isImpersonating())
                     <form action="{{ route('superadmin.simulasi-role') }}" method="POST">
@@ -51,7 +55,7 @@
                 <form action="{{ route('superadmin.simulasi-role') }}" method="POST" class="flex gap-2 wrap items-center mb-3" style="background: var(--gray-50); padding: .85rem 1rem; border-radius: 10px; border: 1px solid var(--gray-200);">
                     @csrf
                     <div style="flex: 1; min-width: 260px;">
-                        <label class="form-label mb-1" for="pilih_user_simulasi"><i class="ri-database-2-line text-blue"></i> Pilih Akun Pengguna dari Database</label>
+                        <label class="form-label mb-1" for="pilih_user_simulasi"><i class="ri-user-search-line text-blue"></i> Pilih Akun Pengguna</label>
                         <select id="pilih_user_simulasi" name="user_id" class="form-select" required onchange="if(this.value) this.form.submit()">
                             <option value="">— Cari / Pilih Nama Pengguna (Guru, Tendik, Siswa) —</option>
                             @foreach($semuaPengguna->groupBy('role') as $grpRole => $items)
@@ -70,14 +74,14 @@
                     </div>
                 </form>
 
-                <div class="text-xs text-muted mb-2">Atau pratinjau cepat berdasarkan kelompok peran:</div>
+                <div class="text-xs text-muted mb-2">Atau pilih cepat berdasarkan peran:</div>
                 <form action="{{ route('superadmin.simulasi-role') }}" method="POST" class="role-switch-grid">
                     @csrf
                     <button type="submit" name="role" value="admin" class="role-switch-card {{ $user->simulatedRole() === 'admin' ? 'active' : '' }}">
                         <div class="rs-icon blue"><i class="ri-shield-user-line"></i></div>
                         <div class="rs-body">
                             <div class="rs-title">Lihat Sebagai Admin</div>
-                            <div class="rs-desc">Tampilan Guru / Tendik yang ditunjuk sebagai Admin pengelola data</div>
+                            <div class="rs-desc">Tampilan panitia &amp; pengelola data ujian sekolah</div>
                         </div>
                         <i class="ri-arrow-right-s-line rs-arrow"></i>
                     </button>
@@ -86,7 +90,7 @@
                         <div class="rs-icon green"><i class="ri-user-star-line"></i></div>
                         <div class="rs-body">
                             <div class="rs-title">Lihat Sebagai Guru</div>
-                            <div class="rs-desc">Tampilan Guru pengampu mapel, bank soal, ujian &amp; histori nilai</div>
+                            <div class="rs-desc">Tampilan pengampu mapel, bank soal, ujian &amp; rekap nilai</div>
                         </div>
                         <i class="ri-arrow-right-s-line rs-arrow"></i>
                     </button>
@@ -95,7 +99,7 @@
                         <div class="rs-icon yellow"><i class="ri-briefcase-line"></i></div>
                         <div class="rs-body">
                             <div class="rs-title">Lihat Sebagai Tendik</div>
-                            <div class="rs-desc">Tampilan Tenaga Kependidikan / staf tata usaha reguler</div>
+                            <div class="rs-desc">Tampilan staf tata usaha / tenaga kependidikan</div>
                         </div>
                         <i class="ri-arrow-right-s-line rs-arrow"></i>
                     </button>
@@ -104,7 +108,7 @@
                         <div class="rs-icon blue"><i class="ri-graduation-cap-line"></i></div>
                         <div class="rs-body">
                             <div class="rs-title">Lihat Sebagai Siswa</div>
-                            <div class="rs-desc">Tampilan peserta ujian, daftar semua mapel &amp; histori nilai</div>
+                            <div class="rs-desc">Tampilan peserta ujian, jadwal &amp; daftar nilai</div>
                         </div>
                         <i class="ri-arrow-right-s-line rs-arrow"></i>
                     </button>
@@ -115,14 +119,14 @@
 
     <div class="grid grid-2" style="align-items: start;">
         <div class="card card-accent">
-            <div class="card-header"><h2><i class="ri-calendar-event-line"></i> Ujian Terdekat</h2><a href="{{ route('ujian.index') }}" class="btn btn-sm btn-outline">Semua</a></div>
+            <div class="card-header"><h2><i class="ri-calendar-event-line"></i> Ujian Terdekat</h2><a href="{{ route('ujian.index') }}" class="btn btn-sm btn-outline">Semua Ujian</a></div>
             <div class="table-wrap">
                 <table class="table">
                     <thead><tr><th>Ujian</th><th>Jadwal</th><th>Status</th></tr></thead>
                     <tbody>
                     @forelse($ujianTerdekat as $u)
                         <tr>
-                            <td><a href="{{ route('ujian.hasil', $u) }}" class="fw-600">{{ $u->judul }}</a><div class="text-xs text-muted">{{ $u->mapel->nama }} · {{ $u->kelas->pluck('nama')->join(', ') }}</div></td>
+                            <td><a href="{{ route('ujian.hasil', $u) }}" class="fw-600">{{ $u->judul }}</a><div class="text-xs text-muted">{{ $u->mapel?->nama ?? '-' }} · {{ $u->kelas->pluck('nama')->join(', ') ?: '-' }}</div></td>
                             <td class="nowrap text-sm">{{ $u->waktu_mulai->translatedFormat('d M Y') }}<div class="text-xs text-muted">{{ $u->waktu_mulai->format('H:i') }} – {{ $u->waktu_selesai->format('H:i') }}</div></td>
                             <td>@include('partials.status-ujian', ['ujian' => $u])</td>
                         </tr>
@@ -135,15 +139,15 @@
         </div>
 
         <div class="card card-accent-green">
-            <div class="card-header"><h2><i class="ri-award-line"></i> Hasil Ujian Terbaru</h2><a href="{{ route('nilai.index') }}" class="btn btn-sm btn-outline">Histori</a></div>
+            <div class="card-header"><h2><i class="ri-award-line"></i> Hasil Ujian Terbaru</h2><a href="{{ route('nilai.index') }}" class="btn btn-sm btn-outline">Lihat Semua</a></div>
             <div class="table-wrap">
                 <table class="table">
                     <thead><tr><th>Siswa</th><th>Ujian</th><th class="num">Nilai</th></tr></thead>
                     <tbody>
                     @forelse($hasilTerbaru as $h)
                         <tr>
-                            <td><div class="fw-600">{{ $h->user->name }}</div><div class="text-xs text-muted">{{ $h->user->kelas?->nama }}</div></td>
-                            <td class="text-sm">{{ $h->ujian->judul }}<div class="text-xs text-muted">{{ $h->ujian->mapel->nama }}</div></td>
+                            <td><div class="fw-600">{{ $h->user?->name ?? '-' }}</div><div class="text-xs text-muted">{{ $h->user?->kelas?->nama ?? '-' }}</div></td>
+                            <td class="text-sm">{{ $h->ujian?->judul ?? '-' }}<div class="text-xs text-muted">{{ $h->ujian?->mapel?->nama ?? '-' }}</div></td>
                             <td class="num"><span class="nilai-chip {{ $h->isTuntas() ? 'ok' : 'no' }}">{{ rtrim(rtrim(number_format($h->nilai, 2, '.', ''), '0'), '.') }}</span></td>
                         </tr>
                     @empty

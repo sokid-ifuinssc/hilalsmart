@@ -8,7 +8,7 @@
 
 @section('content')
     <div class="grid grid-4 mb-3">
-        <div class="stat"><div class="stat-icon"><i class="ri-group-line"></i></div><div><div class="stat-value">{{ $ringkas['total'] }}</div><div class="stat-label">Total Siswa Sasaran</div></div></div>
+        <div class="stat"><div class="stat-icon"><i class="ri-group-line"></i></div><div><div class="stat-value">{{ $ringkas['total'] }}</div><div class="stat-label">Total Siswa</div></div></div>
         <div class="stat"><div class="stat-icon green"><i class="ri-checkbox-circle-line"></i></div><div><div class="stat-value">{{ $ringkas['selesai'] }}</div><div class="stat-label">Sudah Selesai ({{ $ringkas['berlangsung'] }} mengerjakan)</div></div></div>
         <div class="stat"><div class="stat-icon yellow"><i class="ri-bar-chart-2-line"></i></div><div><div class="stat-value">{{ $ringkas['rata'] }}</div><div class="stat-label">Rata-rata Nilai (KKM {{ $ujian->kkm }})</div></div></div>
         <div class="stat"><div class="stat-icon green"><i class="ri-medal-line"></i></div><div><div class="stat-value">{{ $ringkas['tuntas'] }}</div><div class="stat-label">Siswa Tuntas</div></div></div>
@@ -26,7 +26,7 @@
             </form>
             <div class="actions">
                 <a href="{{ route('ujian.hasil.export', $ujian) }}" class="btn btn-green btn-sm"><i class="ri-file-excel-2-line"></i> Unduh Excel</a>
-                <a href="{{ route('ujian.preview', $ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Preview Ujian</a>
+                <a href="{{ route('ujian.preview', $ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Pratinjau Ujian</a>
                 <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-outline btn-sm"><i class="ri-list-check-2"></i> Soal ({{ $ujian->soal_count }})</a>
                 <a href="{{ route('ujian.index') }}" class="btn btn-outline btn-sm"><i class="ri-arrow-left-line"></i> Kembali</a>
             </div>
@@ -82,9 +82,9 @@
                                 <div class="actions">
                                     <a href="{{ route('ujian.peserta', [$ujian, $p]) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Jawaban</a>
                                     @if($bisaAtur)
-                                        <form action="{{ route('ujian.peserta.reset', [$ujian, $p]) }}" method="POST" onsubmit="return confirm('Reset ujian {{ e($m->name) }} agar dapat mengulang?')">
+                                        <form action="{{ route('ujian.peserta.reset', [$ujian, $p]) }}" method="POST" onsubmit="return confirm('Izinkan {{ e($m->name) }} mengulang ujian ini? Jawaban sebelumnya akan dihapus.')">
                                             @csrf @method('DELETE')
-                                            <button class="btn-icon danger" title="Reset peserta"><i class="ri-refresh-line"></i></button>
+                                            <button class="btn-icon danger" title="Izinkan ulang ujian"><i class="ri-refresh-line"></i></button>
                                         </form>
                                     @endif
                                 </div>

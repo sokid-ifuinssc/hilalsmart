@@ -35,6 +35,7 @@ class KartuUjianController extends Controller
                 ->with(['kelas.jurusan'])
                 ->where('is_active', true)
                 ->when(! $request->boolean('semua_kelas'), fn ($q) => $q->whereIn('kelas_id', $kelasIdsUjian))
+                ->when($request->filled('user_id'), fn ($q) => $q->where('id', (int) $request->input('user_id')))
                 ->when($request->filled('kelas_id'), fn ($q) => $q->where('kelas_id', (int) $request->input('kelas_id')))
                 ->when($request->filled('ruang_id'), fn ($q) => $q->whereIn('id', DB::table('ruang_ujian_siswa')
                     ->where('ruang_ujian_id', (int) $request->input('ruang_id'))->pluck('user_id')))

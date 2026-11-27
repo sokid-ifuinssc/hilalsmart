@@ -14,6 +14,8 @@
         </p>
         <div class="hero-actions">
             <a href="{{ route('siswa.ujian.index') }}" class="btn btn-yellow"><i class="ri-edit-box-line"></i> Lihat Ujian</a>
+            <a href="{{ route('siswa.ujian.jadwal') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-calendar-event-line"></i> Jadwal Ujian</a>
+            <a href="{{ route('siswa.kartu-ujian') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-id-card-line"></i> Kartu Ujian Saya</a>
         </div>
     </div>
 
@@ -36,7 +38,7 @@
                 <div class="flex items-center justify-between gap-3 wrap" style="padding: .75rem 0; {{ ! $loop->last ? 'border-bottom: 1px solid var(--gray-200);' : '' }}">
                     <div style="min-width: 0;">
                         <div class="fw-700">{{ $u->judul }}</div>
-                        <div class="text-sm text-muted">{{ $u->mapel->nama }} · {{ $u->durasi }} menit · {{ $u->soal_count }} soal</div>
+                        <div class="text-sm text-muted">{{ $u->mapel?->nama ?? '-' }} · {{ $u->durasi }} menit · {{ $u->soal_count }} soal</div>
                         <div class="text-xs text-muted"><i class="ri-calendar-line"></i> {{ $u->waktu_mulai->translatedFormat('l, d M Y H:i') }} – {{ $u->waktu_selesai->format('H:i') }}</div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -64,10 +66,10 @@
                 <tbody>
                 @forelse($riwayat as $r)
                     <tr>
-                        <td><div class="fw-600">{{ $r->ujian->judul }}</div><div class="text-xs text-muted">{{ $r->selesai_at?->translatedFormat('d M Y H:i') }}</div></td>
-                        <td class="hide-sm">{{ $r->ujian->mapel->nama }}</td>
+                        <td><div class="fw-600">{{ $r->ujian?->judul ?? '-' }}</div><div class="text-xs text-muted">{{ $r->selesai_at?->translatedFormat('d M Y H:i') }}</div></td>
+                        <td class="hide-sm">{{ $r->ujian?->mapel?->nama ?? '-' }}</td>
                         <td class="num">
-                            @if($r->ujian->tampilkan_nilai)
+                            @if($r->ujian?->tampilkan_nilai)
                                 <span class="nilai-chip {{ $r->isTuntas() ? 'ok' : 'no' }}">{{ rtrim(rtrim(number_format($r->nilai, 2, '.', ''), '0'), '.') }}</span>
                             @else <span class="text-muted text-xs">Disembunyikan</span> @endif
                         </td>

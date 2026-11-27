@@ -59,7 +59,7 @@
                         <span>Semua kelas</span>
                     </label>
                     <button class="btn btn-soft btn-sm"><i class="ri-filter-3-line"></i> Filter</button>
-                    @if(request()->hasAny(['q', 'kelas_id', 'ruang_id', 'semua_kelas']))
+                    @if(request()->hasAny(['q', 'kelas_id', 'ruang_id', 'semua_kelas', 'user_id']))
                         <a href="{{ route('admin.kartu-ujian.index', ['paket_id' => $paket->id]) }}" class="btn btn-ghost btn-sm">Reset</a>
                     @endif
                 </form>
@@ -72,7 +72,7 @@
                         <i class="ri-time-line"></i> Atur Mapel &amp; Jadwal
                     </a>
                     <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenPassword')">
-                        <i class="ri-key-2-line"></i> Generate Password Unik
+                        <i class="ri-key-2-line"></i> Buat Password Otomatis
                     </button>
                     <button type="button" class="btn btn-primary btn-sm" onclick="window.print()" @disabled($siswaList->isEmpty())>
                         <i class="ri-printer-line"></i> Cetak Kartu ({{ $siswaList->count() }})
@@ -125,13 +125,13 @@
             <form action="{{ route('admin.pengguna.generate-password') }}" method="POST">
                 @csrf
                 <div class="modal-header">
-                    <h3><i class="ri-key-2-line"></i> Generate Password Unik Siswa</h3>
+                    <h3><i class="ri-key-2-line"></i> Buat Password Siswa Otomatis</h3>
                     <button type="button" class="btn-icon" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info mb-3">
                         <i class="ri-shield-keyhole-line"></i>
-                        <div class="text-xs">Membuat <strong>password berbeda-beda (unik)</strong> untuk tiap siswa secara serempak. Password baru langsung tampil pada kartu {{ $paket->nama }}.</div>
+                        <div class="text-xs">Membuat <strong>password berbeda-beda</strong> untuk tiap siswa sekaligus. Password baru langsung tampil pada kartu {{ $paket->nama }}.</div>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="gen_kelas_id">Target Kelas Siswa</label>
@@ -147,19 +147,19 @@
                     <div class="form-group">
                         <label class="form-label">Format Password</label>
                         <div class="seg">
-                            <label><input type="radio" name="mode" value="unik" checked><span>Unik Acak per Siswa (Direkomendasikan)</span></label>
+                            <label><input type="radio" name="mode" value="unik" checked><span>Acak Berbeda Tiap Siswa (Disarankan)</span></label>
                             <label><input type="radio" name="mode" value="username"><span>Samakan dengan NIS</span></label>
                         </div>
                     </div>
                     <div class="form-group mb-0">
-                        <label class="form-label" for="gen_prefix">Prefix Kode Ujian (Opsional)</label>
+                        <label class="form-label" for="gen_prefix">Awalan Kode Password (Opsional)</label>
                         <input type="text" id="gen_prefix" name="prefix" class="form-control mono" value="{{ $paket->jenis }}" maxlength="10">
-                        <div class="form-hint">Contoh: <code>{{ $paket->jenis }}-7K4M9P</code>. Kosongkan untuk 6 karakter acak.</div>
+                        <div class="form-hint">Contoh: <code>{{ $paket->jenis }}-7K4M9P</code>. Kosongkan jika ingin 6 karakter acak saja.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="this.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-primary"><i class="ri-sparkling-line"></i> Generate Password Sekarang</button>
+                    <button type="submit" class="btn btn-primary"><i class="ri-sparkling-line"></i> Buat Password Sekarang</button>
                 </div>
             </form>
         </dialog>

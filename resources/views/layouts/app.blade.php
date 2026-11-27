@@ -43,11 +43,11 @@
                         ->get(['id', 'name', 'username', 'role', 'is_admin', 'kelas_id']);
                 @endphp
                 <div class="sim-sidebar">
-                    <div class="sim-sidebar-label"><i class="ri-user-shared-line"></i> Masuk Sebagai Pengguna</div>
+                    <div class="sim-sidebar-label"><i class="ri-user-shared-line"></i> Coba Tampilan Pengguna</div>
                     <form action="{{ route('superadmin.simulasi-role') }}" method="POST" style="margin-bottom: .45rem;">
                         @csrf
                         <select name="user_id" class="form-select" style="min-height: 34px; font-size: .78rem; padding: .25rem .5rem;" onchange="if(this.value) this.form.submit()">
-                            <option value="">— Pilih pengguna database ({{ $daftarAkunSimulasi->count() }}) —</option>
+                            <option value="">— Pilih nama pengguna ({{ $daftarAkunSimulasi->count() }}) —</option>
                             @foreach($daftarAkunSimulasi->groupBy('role') as $grpRole => $items)
                                 <optgroup label="{{ \App\Models\User::ROLES[$grpRole] ?? ucfirst($grpRole) }}">
                                     @foreach($items as $usr)
@@ -93,7 +93,7 @@
                         @if($u->isImpersonating())
                             <span>Anda sedang masuk sebagai: <strong>{{ $u->name }}</strong> ({{ $u->role_label }} &middot; {{ $u->username }}{{ $u->kelas ? ' &middot; ' . $u->kelas->nama : '' }})</span>
                         @else
-                            <span>Mode Simulasi: Anda sedang melihat tampilan sebagai <strong>{{ \App\Models\User::VIEW_AS_ROLES[$u->simulatedRole()] }}</strong></span>
+                            <span>Sedang melihat tampilan sebagai: <strong>{{ \App\Models\User::VIEW_AS_ROLES[$u->simulatedRole()] }}</strong></span>
                         @endif
                     </div>
                     <div class="sim-banner-actions">

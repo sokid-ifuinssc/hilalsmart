@@ -34,7 +34,7 @@
         }
         $mengajar[] = ['Kelola Ujian', 'ri-file-list-3-line', 'ujian.index', 'ujian.*'];
         $mengajar[] = ['Bank Soal', 'ri-questionnaire-line', 'soal.index', 'soal.*'];
-        $mengajar[] = ['Histori Nilai', 'ri-bar-chart-box-line', 'nilai.index', 'nilai.*'];
+        $mengajar[] = ['Rekap Nilai', 'ri-bar-chart-box-line', 'nilai.index', 'nilai.*'];
         $menu[] = ['label' => $u->isAdmin() ? 'Ujian & Penilaian' : 'Mengajar', 'items' => $mengajar];
     }
 

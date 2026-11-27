@@ -36,7 +36,7 @@
                             <input type="text" id="kode" name="kode" class="form-control mono" value="{{ old('kode', $ujian->kode) }}" placeholder="Otomatis jika dikosongkan" maxlength="30">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="jenis">Jenis Pelaksanaan Ujian <span class="req">*</span></label>
+                            <label class="form-label" for="jenis">Jenis Ujian <span class="req">*</span></label>
                             <select id="jenis" name="jenis" class="form-select" required onchange="onJenisChange(this.value)">
                                 @foreach($daftarJenis as $k => $v)
                                     <option value="{{ $k }}" @selected(old('jenis', $ujian->jenis) === $k)>{{ $k }} — {{ $v }}</option>
@@ -49,9 +49,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="judul">Judul Ujian / Pelaksanaan <span class="req">*</span></label>
+                        <label class="form-label" for="judul">Judul Ujian <span class="req">*</span></label>
                         <input type="text" id="judul" name="judul" class="form-control" value="{{ old('judul', $ujian->judul ?: ($isAdminUser ? 'Penilaian Tengah Semester (PTS) Ganjil' : 'Ulangan Harian')) }}" placeholder="{{ $isAdminUser ? 'Contoh: Penilaian Tengah Semester (PTS) Ganjil 2026/2027' : 'Contoh: Ulangan Harian Bab 1' }}" required maxlength="255">
-                        <div class="form-hint">Jika memilih banyak mata pelajaran di samping, nama mata pelajaran otomatis disematkan pada setiap ujian.</div>
+                        <div class="form-hint">Jika memilih lebih dari satu mata pelajaran, nama mapel otomatis ditambahkan di belakang judul.</div>
                     </div>
 
                     @if($edit)
@@ -86,7 +86,7 @@
                             <input type="number" id="kkm" name="kkm" class="form-control" value="{{ old('kkm', $ujian->kkm ?? 75) }}" min="0" max="100" required>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="max_pelanggaran">Batas Pindah Tab <span class="req">*</span></label>
+                            <label class="form-label" for="max_pelanggaran">Batas Keluar Layar <span class="req">*</span></label>
                             <input type="number" id="max_pelanggaran" name="max_pelanggaran" class="form-control" value="{{ old('max_pelanggaran', $ujian->max_pelanggaran ?: 3) }}" min="1" max="10" required>
                         </div>
                     </div>
@@ -104,7 +104,7 @@
                         <div class="card-header">
                             <div>
                                 <h2><i class="ri-book-read-line"></i> Pilih Pelajaran yang Diujikan <span class="req">*</span></h2>
-                                <div class="text-xs text-muted">Bisa pilih 1 mapel atau banyak mapel serempak (misal PTS / PAS).</div>
+                                <div class="text-xs text-muted">Bisa pilih 1 atau beberapa mata pelajaran sekaligus.</div>
                             </div>
                             <div class="actions">
                                 <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllMapel(true)">Pilih semua</button>
@@ -162,7 +162,7 @@
                 </div>
 
                 <div class="card card-accent-yellow">
-                    <div class="card-header"><h2><i class="ri-shield-check-line"></i> Pengaturan & Keamanan CBT</h2></div>
+                    <div class="card-header"><h2><i class="ri-shield-check-line"></i> Pengaturan Ujian</h2></div>
                     <div class="card-body">
                         <div class="switch-row mb-2">
                             <div><div class="t">Acak Urutan Soal</div><div class="d">Setiap siswa mendapat urutan nomor soal yang berbeda.</div></div>

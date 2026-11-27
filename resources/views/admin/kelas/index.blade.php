@@ -4,6 +4,8 @@
 @section('page-title', 'Data Kelas')
 @section('page-subtitle', 'Master Data')
 
+@php $tahunAjaranAktif = \App\Models\PengaturanSekolah::ambil('tahun_ajaran', date('Y') . '/' . (date('Y') + 1)); @endphp
+
 @section('content')
     <div class="card card-accent">
         <div class="card-header">
@@ -137,7 +139,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="k_ta">Tahun Ajaran</label>
-                        <input type="text" id="k_ta" name="tahun_ajaran" class="form-control" placeholder="2026/2027" value="2026/2027" maxlength="20">
+                        <input type="text" id="k_ta" name="tahun_ajaran" class="form-control" placeholder="{{ $tahunAjaranAktif }}" value="{{ $tahunAjaranAktif }}" maxlength="20">
                     </div>
                 </div>
                 <div class="form-group mb-0">
@@ -183,6 +185,7 @@
 <script>
     const storeKelasUrl = @json(route('admin.kelas.store'));
     const updateKelasBase = @json(url('admin/kelas'));
+    const defaultTahunAjaran = @json($tahunAjaranAktif);
 
     function openAddKelas() {
         document.getElementById('formKelas').action = storeKelasUrl;
@@ -191,7 +194,7 @@
         document.getElementById('k_nama').value = '';
         document.getElementById('k_tingkat').value = 'X';
         document.getElementById('k_jurusan').value = '';
-        document.getElementById('k_ta').value = '2026/2027';
+        document.getElementById('k_ta').value = defaultTahunAjaran;
         document.getElementById('k_ket').value = '';
         openModal('modalKelas');
     }

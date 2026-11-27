@@ -1,6 +1,6 @@
 @extends('layouts.ujian')
 
-@section('title', 'Preview Ujian: ' . $ujian->judul)
+@section('title', 'Pratinjau Ujian: ' . $ujian->judul)
 
 @section('content')
     <header class="exam-top">
@@ -12,10 +12,10 @@
             </div>
             <div class="exam-title">
                 <div class="t">
-                    <span class="badge badge-yellow" style="margin-right: .35rem;"><i class="ri-eye-line"></i> MODE PREVIEW</span>
+                    <span class="badge badge-yellow" style="margin-right: .35rem;"><i class="ri-eye-line"></i> PRATINJAU UJIAN</span>
                     {{ $ujian->judul }}
                 </div>
-                <div class="s">{{ $ujian->mapel->nama }} &middot; {{ $ujian->jenis_label }} &middot; Kelas: {{ $ujian->kelas->pluck('nama')->join(', ') ?: 'Belum diatur' }} &middot; KKM {{ $ujian->kkm }}</div>
+                <div class="s">{{ $ujian->mapel?->nama ?? '-' }} &middot; {{ $ujian->jenis_label }} &middot; Kelas: {{ $ujian->kelas->pluck('nama')->join(', ') ?: 'Belum diatur' }} &middot; KKM {{ $ujian->kkm }}</div>
             </div>
             <div class="flex items-center gap-1 wrap">
                 <button type="button" id="btnToggleMode" class="btn btn-soft btn-sm" onclick="switchPreviewMode()">
@@ -24,7 +24,7 @@
                 <button type="button" id="btnToggleKey" class="btn btn-outline btn-sm" onclick="toggleKunciPreview()">
                     <i class="ri-key-2-line"></i> <span id="keyLabel">Sembunyikan Kunci</span>
                 </button>
-                <div class="timer" id="timerBox" title="Simulasi durasi ujian ({{ $ujian->durasi }} menit)">
+                <div class="timer" id="timerBox" title="Timer ujian ({{ $ujian->durasi }} menit)">
                     <i class="ri-time-line"></i><span id="countdown">--:--:--</span>
                 </div>
                 <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-outline btn-sm">
@@ -45,9 +45,9 @@
                     <div class="empty-state">
                         <i class="ri-questionnaire-line"></i>
                         <div class="fw-700" style="color: var(--gray-900); margin-bottom: .35rem;">Ujian ini belum memiliki soal</div>
-                        <p class="text-sm text-muted">Silakan pasang atau generate soal dari bank soal terlebih dahulu untuk melihat pratinjau ujian.</p>
+                        <p class="text-sm text-muted">Silakan pasang soal dari bank soal terlebih dahulu untuk melihat tampilan ujian siswa.</p>
                         <div class="mt-2">
-                            <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-primary"><i class="ri-add-line"></i> Pasang / Generate Soal Sekarang</a>
+                            <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-primary"><i class="ri-add-line"></i> Pasang Soal Sekarang</a>
                         </div>
                     </div>
                 </div>
@@ -60,7 +60,7 @@
                     <i class="ri-information-line"></i>
                     <div>
                         <strong>Pratinjau Ujian ({{ $soalList->count() }} soal):</strong>
-                        Halaman ini menampilkan soal, bacaan/wacana, gambar, dan video persis seperti tampilan lembar ujian siswa. Jawaban yang Anda klik di sini hanya simulasi dan tidak disimpan ke database.
+                        Halaman ini menampilkan soal, bacaan/wacana, gambar, dan video persis seperti tampilan lembar ujian siswa. Jawaban yang Anda klik di sini hanya uji coba dan tidak tersimpan.
                     </div>
                 </div>
 
@@ -126,9 +126,9 @@
                             </div>
                         @else
                             <div>
-                                <label class="form-label" for="essay_{{ $s->id }}">Simulasi Jawaban Essay Siswa:</label>
+                                <label class="form-label" for="essay_{{ $s->id }}">Uji Coba Jawaban Essay Siswa:</label>
                                 <textarea id="essay_{{ $s->id }}" class="form-control essay-input"
-                                          placeholder="Ketik simulasi jawaban essay di sini…"
+                                          placeholder="Ketik uji coba jawaban essay di sini…"
                                           oninput="onEssayInput({{ $idx }}, {{ $s->id }}, this)"></textarea>
                                 <div class="mt-2 key-indicator">
                                     <span class="text-xs text-muted">Kata kunci penilaian otomatis:</span>
@@ -156,7 +156,7 @@
                                     </button>
                                 @else
                                     <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-green">
-                                        <i class="ri-check-double-line"></i> Selesai Preview
+                                        <i class="ri-check-double-line"></i> Selesai Pratinjau
                                     </a>
                                 @endif
                             </div>

@@ -29,7 +29,7 @@
             @endif
 
             <h2 class="mt-3 mb-1">{{ $ujian->judul }}</h2>
-            <div class="text-sm text-muted mb-3">{{ $ujian->mapel->nama }} &middot; {{ $ujian->jenis_label }}</div>
+            <div class="text-sm text-muted mb-3">{{ $ujian->mapel?->nama ?? '-' }} &middot; {{ $ujian->jenis_label }}</div>
 
             @if($attempt->catatan)
                 <div class="alert alert-warn text-left"><i class="ri-information-line"></i><div>{{ $attempt->catatan }}</div></div>

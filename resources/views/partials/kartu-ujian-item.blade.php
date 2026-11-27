@@ -41,7 +41,7 @@
         </table>
 
         <div class="ec-cred-box">
-            <div class="ec-cred-title"><i class="ri-key-2-line"></i> KREDENSIAL LOGIN CBT HILALSMART</div>
+            <div class="ec-cred-title"><i class="ri-key-2-line"></i> AKUN LOGIN UJIAN</div>
             <div class="ec-cred-grid">
                 <div class="ec-cred-item">
                     <span class="k">USERNAME</span>

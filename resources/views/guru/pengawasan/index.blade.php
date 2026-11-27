@@ -13,8 +13,8 @@
         <div class="card card-accent mb-3">
             <div class="card-header">
                 <div>
-                    <strong>{{ $j->paket->nama }} — {{ $j->ruang->nama }}</strong>
-                    <div class="text-xs text-muted">{{ $j->tanggal->translatedFormat('l, d F Y') }} · {{ $j->ruang->siswa_count }} peserta
+                    <strong>{{ $j->paket?->nama ?? '-' }} — {{ $j->ruang?->nama ?? '-' }}</strong>
+                    <div class="text-xs text-muted">{{ $j->tanggal->translatedFormat('l, d F Y') }} · {{ $j->ruang?->siswa_count ?? 0 }} peserta
                         @if($j->pengawasSemula) · menggantikan {{ $j->pengawasSemula->name }} @endif
                     </div>
                 </div>
@@ -48,7 +48,7 @@
                         @csrf
                         <div class="text-sm fw-700 mb-1">Berita Acara</div>
                         <div class="form-group">
-                            <label class="form-label">Jumlah peserta tidak hadir (dari {{ $j->ruang->siswa_count }})</label>
+                            <label class="form-label">Jumlah peserta tidak hadir (dari {{ $j->ruang?->siswa_count ?? 0 }})</label>
                             <input type="number" min="0" name="jumlah_tidak_hadir" class="form-control" style="max-width:140px;" value="{{ $ba?->jumlah_tidak_hadir ?? 0 }}" required>
                         </div>
                         <div class="form-group">

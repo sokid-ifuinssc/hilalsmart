@@ -2,7 +2,7 @@
 
 @section('title', 'Log Keamanan & Aktivitas')
 @section('page-title', 'Log Keamanan & Aktivitas')
-@section('page-subtitle', 'Audit lengkap pengguna, IP, ISP, lokasi, perangkat & peringatan keamanan')
+@section('page-subtitle', 'Catatan login, aktivitas pengguna, jaringan & keamanan')
 
 @section('content')
     <div class="grid grid-4 mb-3">
@@ -17,7 +17,7 @@
             <div class="stat-icon" style="background:#fadbd8;color:var(--red-600);"><i class="ri-lock-password-line"></i></div>
             <div>
                 <div class="stat-value {{ $kpi['peringatan_login'] > 0 ? 'text-red' : '' }}">{{ $kpi['peringatan_login'] }}</div>
-                <div class="stat-label">Gagal Login / Blokir / 419 (24 Jam)</div>
+                <div class="stat-label">Gagal Masuk / Akses Ditolak (24 Jam)</div>
             </div>
         </div>
         <div class="stat">
@@ -186,7 +186,7 @@
 
     <dialog class="modal modal-lg" id="modalLogDetail">
         <div class="modal-header">
-            <h3><i class="ri-shield-keyhole-line"></i> Detail Teknis Log Keamanan</h3>
+            <h3><i class="ri-shield-keyhole-line"></i> Rincian Aktivitas</h3>
             <button type="button" class="btn-icon" onclick="document.getElementById('modalLogDetail').close()" aria-label="Tutup">&times;</button>
         </div>
         <div class="modal-body">

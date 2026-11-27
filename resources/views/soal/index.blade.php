@@ -56,7 +56,7 @@
                         <div class="q-num">{{ $soal->firstItem() + $idx }}</div>
                         <div class="q-text">
                             <div class="flex items-center gap-1 wrap mb-2">
-                                <span class="badge badge-blue">{{ $s->mapel->nama }}</span>
+                                <span class="badge badge-blue">{{ $s->mapel?->nama ?? '-' }}</span>
                                 <span class="badge {{ $s->isPg() ? 'badge-green' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
                                 <span class="badge">Bobot: {{ $s->bobot }}</span>
                                 @if($s->isPg())<span class="badge badge-green">Kunci: {{ $s->kunci }}</span>@endif

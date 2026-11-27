@@ -15,7 +15,7 @@
                 <table class="table">
                     <tbody>
                         <tr><th style="width: 150px;">Judul Ujian</th><td class="fw-700">{{ $ujian->judul }}</td></tr>
-                        <tr><th>Mata Pelajaran</th><td>{{ $ujian->mapel->nama }} ({{ $ujian->mapel->kode }})</td></tr>
+                        <tr><th>Mata Pelajaran</th><td>{{ $ujian->mapel?->nama ?? '-' }} ({{ $ujian->mapel?->kode ?? '-' }})</td></tr>
                         <tr><th>Jenis</th><td><span class="badge badge-yellow">{{ $ujian->jenis_label }}</span></td></tr>
                         <tr><th>Jumlah Soal</th><td>{{ $ujian->soal_count }} butir soal</td></tr>
                         <tr><th>Durasi</th><td>{{ $ujian->durasi }} menit</td></tr>

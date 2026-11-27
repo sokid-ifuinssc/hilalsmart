@@ -73,7 +73,7 @@
                     Jadwal pelaksanaan <strong>{{ \App\Models\Ujian::JENIS[$jenisTerpilih] ?? $jenisTerpilih }} ({{ $jenisTerpilih }})</strong> untuk Kelas <strong>{{ $user->kelas?->nama ?? '-' }}</strong>.
                 </div>
                 <div class="actions">
-                    <a href="{{ route('siswa.kartu-ujian', ['jenis' => $jenisTerpilih]) }}" class="btn btn-outline btn-sm">
+                    <a href="{{ route('siswa.kartu-ujian') }}" class="btn btn-outline btn-sm">
                         <i class="ri-id-card-line"></i> Kartu Ujian Saya
                     </a>
                     <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
@@ -83,15 +83,16 @@
             </div>
         </div>
 
+        @php $cfgJadwalSiswa = \App\Models\PengaturanSekolah::semua(); @endphp
         <div class="card card-accent jadwal-print-wrapper">
             <div class="kop-print">
                 <img src="{{ asset('images/logo-smk.png') }}" alt="Logo SMK">
                 <div class="kop-text">
                     <div class="org">SMK PLUS AL HILAL ARJAWINANGUN</div>
-                    <div class="inst">JADWAL PELAKSANAAN {{ strtoupper(\App\Models\Ujian::JENIS[$jenisTerpilih] ?? $jenisTerpilih) }} ({{ strtoupper($jenisTerpilih) }})</div>
-                    <div class="sub">Kelas: {{ $user->kelas?->nama ?? '-' }} &middot; Tahun Ajaran {{ date('Y') }}/{{ date('Y') + 1 }}</div>
+                    <div class="inst">JADWAL {{ strtoupper(\App\Models\Ujian::JENIS[$jenisTerpilih] ?? $jenisTerpilih) }} ({{ strtoupper($jenisTerpilih) }})</div>
+                    <div class="sub">Kelas: {{ $user->kelas?->nama ?? '-' }} &middot; Semester {{ $cfgJadwalSiswa['semester'] }} &middot; Tahun Ajaran {{ $cfgJadwalSiswa['tahun_ajaran'] }}</div>
                 </div>
-                <img src="{{ asset('images/icon-hilalsmart.png') }}" alt="HilalSmart">
+                <div style="width: 50px; flex-shrink: 0;" aria-hidden="true"></div>
             </div>
 
             <div class="table-wrap">
@@ -121,7 +122,7 @@
                                     <span class="badge badge-blue mono">{{ $u->waktu_mulai->format('H:i') }} - {{ $u->waktu_selesai->format('H:i') }}</span>
                                 </td>
                                 <td>
-                                    <div class="fw-700" style="color: var(--blue-700);">{{ $u->mapel->nama }}</div>
+                                    <div class="fw-700" style="color: var(--blue-700);">{{ $u->mapel?->nama ?? '-' }}</div>
                                     <div class="text-xs text-muted">{{ $u->judul }} &middot; <span class="mono">{{ $u->kode }}</span></div>
                                     @if($dibatasi)
                                         <div class="text-xs text-red fw-600 mt-1"><i class="ri-forbid-line"></i> Dibatasi: {{ $dibatasi }}</div>

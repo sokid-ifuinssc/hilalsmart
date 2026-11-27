@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Lembar Jawaban: ' . $peserta->user->name)
+@section('title', 'Lembar Jawaban: ' . ($peserta->user?->name ?? 'Siswa'))
 @section('page-title', 'Lembar Jawaban Peserta')
-@section('page-subtitle', $peserta->user->name)
+@section('page-subtitle', $peserta->user?->name ?? 'Siswa')
 
 @section('content')
     <div class="card card-accent">
         <div class="card-body flex items-center justify-between gap-2 wrap">
             <div>
-                <h2 class="mb-0">{{ $peserta->user->name }} <span class="text-muted text-sm mono">({{ $peserta->user->username }})</span></h2>
-                <div class="text-sm text-muted">{{ $peserta->user->kelas?->nama }} &middot; {{ $ujian->judul }} ({{ $ujian->mapel->nama }})</div>
+                <h2 class="mb-0">{{ $peserta->user?->name ?? '-' }} <span class="text-muted text-sm mono">({{ $peserta->user?->username ?? '-' }})</span></h2>
+                <div class="text-sm text-muted">{{ $peserta->user?->kelas?->nama ?? '-' }} &middot; {{ $ujian->judul }} ({{ $ujian->mapel?->nama ?? '-' }})</div>
                 <div class="text-xs text-muted mt-1">
                     Mulai: {{ $peserta->mulai_at->format('d/m/Y H:i') }} &middot;
                     Selesai: {{ $peserta->selesai_at?->format('d/m/Y H:i') ?? 'Masih berlangsung' }} &middot;

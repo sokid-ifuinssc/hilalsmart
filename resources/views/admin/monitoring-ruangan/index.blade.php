@@ -61,10 +61,10 @@
                 <div class="actions">
                     <label class="check text-xs" style="margin-right:.35rem;">
                         <input type="checkbox" id="toggleLiveRefresh" checked>
-                        <span>Auto-refresh 15 dtk</span>
+                        <span>Perbarui otomatis (15 dtk)</span>
                     </label>
                     <button type="button" class="btn btn-soft btn-sm" onclick="ambilDataMonitoringLive()">
-                        <i class="ri-refresh-line"></i> Segarkan (<span id="lastSyncClock">{{ $ringkasan['diperbarui_pada'] ?? '-' }}</span>)
+                        <i class="ri-refresh-line"></i> Muat Ulang (<span id="lastSyncClock">{{ $ringkasan['diperbarui_pada'] ?? '-' }}</span>)
                     </button>
                     <a href="{{ route('admin.paket-ujian.ruang.index', $paket) }}" class="btn btn-outline btn-sm">
                         <i class="ri-building-line"></i> Atur Ruang

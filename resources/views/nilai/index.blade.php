@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Histori Nilai Ujian')
-@section('page-title', 'Histori Nilai Seluruh Ujian')
-@section('page-subtitle', 'Rekap & Riwayat Hasil Ujian')
+@section('title', 'Rekap Nilai Ujian')
+@section('page-title', 'Rekap Nilai Ujian')
+@section('page-subtitle', 'Daftar & Ekspor Nilai Peserta Ujian')
 
 @section('content')
     <div class="grid grid-3 mb-3">
@@ -69,13 +69,13 @@
                 @forelse($hasil as $p)
                     <tr>
                         <td>
-                            <div class="fw-600">{{ $p->user->name }}</div>
-                            <div class="text-xs text-muted mono">{{ $p->user->username }}</div>
+                            <div class="fw-600">{{ $p->user?->name ?? '-' }}</div>
+                            <div class="text-xs text-muted mono">{{ $p->user?->username ?? '-' }}</div>
                         </td>
-                        <td>{{ $p->user->kelas?->nama ?? '–' }}</td>
+                        <td>{{ $p->user?->kelas?->nama ?? '–' }}</td>
                         <td>
-                            <div class="fw-600">{{ $p->ujian->judul }}</div>
-                            <div class="text-xs text-muted">{{ $p->ujian->mapel->nama }} &middot; <span class="badge badge-yellow">{{ $p->ujian->jenis }}</span></div>
+                            <div class="fw-600">{{ $p->ujian?->judul ?? '-' }}</div>
+                            <div class="text-xs text-muted">{{ $p->ujian?->mapel?->nama ?? '-' }} &middot; <span class="badge badge-yellow">{{ $p->ujian?->jenis ?? '-' }}</span></div>
                         </td>
                         <td class="text-sm nowrap">{{ $p->selesai_at?->format('d/m/Y H:i') ?? 'Berlangsung' }}</td>
                         <td class="num"><span class="badge {{ $p->pelanggaran > 0 ? 'badge-red' : '' }}">{{ $p->pelanggaran }}x</span></td>
@@ -87,11 +87,13 @@
                             @endif
                         </td>
                         <td class="text-right">
-                            <a href="{{ route('ujian.peserta', [$p->ujian, $p]) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Lembar</a>
+                            @if($p->ujian)
+                                <a href="{{ route('ujian.peserta', [$p->ujian, $p]) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Lembar</a>
+                            @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="empty">Belum ada histori nilai ujian yang sesuai filter.</td></tr>
+                    <tr><td colspan="7" class="empty">Belum ada rekap nilai ujian yang sesuai filter.</td></tr>
                 @endforelse
                 </tbody>
             </table>

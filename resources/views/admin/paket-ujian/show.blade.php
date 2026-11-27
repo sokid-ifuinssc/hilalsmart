@@ -14,7 +14,7 @@
     </div>
 
     <div class="card card-accent mb-3">
-        <div class="card-header"><strong>1. Tambah Mapel Baru ke {{ $paket->nama }}</strong></div>
+        <div class="card-header"><strong>Langkah 1: Pilih Mapel yang Diujikan &mdash; {{ $paket->nama }}</strong></div>
         <div class="card-body">
             <form method="POST" action="{{ route('admin.paket-ujian.mapel.tambah', $paket) }}">
                 @csrf
@@ -50,7 +50,7 @@
     </div>
 
     <div class="card card-accent mb-3">
-        <div class="card-header"><strong>2. Jadwal Mapel ({{ $paket->ujian->count() }})</strong></div>
+        <div class="card-header"><strong>Langkah 2: Atur Tanggal &amp; Jam Tiap Mapel ({{ $paket->ujian->count() }})</strong></div>
         <form method="POST" action="{{ route('admin.paket-ujian.jadwal', $paket) }}">
             @csrf @method('PUT')
             <div class="table-wrap">
@@ -82,7 +82,7 @@
     </div>
 
     <div class="card card-accent mb-3">
-        <div class="card-header"><strong>Pengaturan Paket &amp; Jam Istirahat</strong></div>
+        <div class="card-header"><strong>Langkah 3: Pengaturan Paket &amp; Jam Istirahat</strong></div>
         <div class="card-body">
             <form method="POST" action="{{ route('admin.paket-ujian.update', $paket) }}">
                 @csrf @method('PUT')
@@ -111,7 +111,7 @@
     </div>
 
     <div class="card card-accent">
-        <div class="card-header"><strong>3. Atau Pakai Ujian yang Sudah Ada</strong></div>
+        <div class="card-header"><strong>Pilihan Lain: Masukkan Ujian yang Sudah Ada</strong></div>
         <form method="POST" action="{{ route('admin.paket-ujian.attach', $paket) }}">
             @csrf
             <div class="table-wrap">

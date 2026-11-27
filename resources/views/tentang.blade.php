@@ -47,7 +47,7 @@
             <h4>Superadmin @if($u->isSuperadmin())<span class="tag">Anda</span>@endif</h4>
             <ul class="text-sm">
                 <li>Memiliki seluruh akses Admin, ditambah mengelola akun dan hak akses Admin.</li>
-                <li>Dapat <em>masuk sebagai</em> pengguna lain (Admin/Guru/Tendik/Siswa) untuk melihat tampilan atau membantu menyelesaikan masalah.</li>
+                <li>Dapat menggunakan menu <em>Coba Tampilan Pengguna</em> untuk melihat tampilan sebagai Admin, Guru, Tendik, atau Siswa.</li>
             </ul>
         </div>
 
@@ -55,11 +55,11 @@
             <h4>Admin (Panitia Ujian) @if($u->isAdmin() && ! $u->isSuperadmin())<span class="tag">Anda</span>@endif</h4>
             <ul class="text-sm">
                 <li>Mengelola data master: <strong>Pengguna</strong> (guru, tendik, siswa), <strong>Jurusan, Kelas, Mapel</strong>.</li>
-                <li>Membuat username &amp; password siswa, termasuk <em>generate password unik</em> serempak.</li>
+                <li>Membuat username &amp; password siswa, termasuk <em>Buat Password Otomatis</em> secara sekaligus.</li>
                 <li>Membuat <strong>Paket Ujian</strong>, memilih mapel, mengatur jadwal &amp; jam istirahat.</li>
                 <li>Mengatur <strong>Ruang</strong> dan penempatan siswa, menetapkan/mengganti <strong>Pengawas</strong> per hari.</li>
                 <li>Mencetak <strong>Kartu Ujian</strong>, <strong>Jadwal</strong>, dan <strong>Berita Acara</strong> harian.</li>
-                <li>Memantau pelaksanaan secara langsung lewat <strong>Monitoring Ruangan</strong> (status pengawas hijau/merah, ruangan kosong, peserta hadir/mengerjakan/selesai), menerima <strong>Notifikasi</strong> perubahan, serta memeriksa <strong>Log Keamanan</strong> (IP, ISP, lokasi, perangkat).</li>
+                <li>Memantau pelaksanaan secara langsung lewat <strong>Monitoring Ruangan</strong> (status pengawas hijau/merah, ruangan kosong, peserta hadir/mengerjakan/selesai), menerima <strong>Notifikasi</strong> perubahan, serta memeriksa <strong>Log Keamanan</strong> (IP, penyedia internet/ISP, lokasi, perangkat).</li>
                 <li>Mengatur <strong>Pembatasan Ujian</strong> (siswa yang belum boleh mengikuti ujian, misal kendala administrasi).</li>
             </ul>
         </div>
@@ -69,7 +69,7 @@
             <ul class="text-sm">
                 <li>Mengelola <strong>Mapel Saya</strong> (mapel yang ditugaskan kepadanya).</li>
                 <li>Membuat <strong>Bank Soal</strong> (pilihan ganda &amp; esai, dengan gambar/bacaan) dan memasangnya ke ujian.</li>
-                <li>Untuk ujian resmi yang diatur Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), ujian langsung tampil sesuai mapel yang diampu &mdash; Guru tinggal klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, serta menilai esai / mengekspor <strong>Hasil</strong> tanpa mengubah jadwal atau pengaturannya.</li>
+                <li>Untuk ujian resmi yang diatur Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), ujian langsung tampil sesuai mapel yang diampu &mdash; Guru tinggal klik <strong>Kelola Soal</strong>, <strong>Pratinjau</strong>, serta menilai esai / mengekspor <strong>Hasil</strong> tanpa mengubah jadwal atau pengaturannya.</li>
                 <li>Dapat membuat &amp; mengatur jadwal ujian mandiri (<strong>UH, Tryout, Remedial, Lainnya</strong>) khusus untuk mapel yang ditugaskan.</li>
                 <li>Bila ditunjuk sebagai pengawas: membuka <strong>Tugas Pengawasan</strong>, <strong>absen hadir</strong> pada hari-H, mengisi <strong>berita acara</strong>, atau menyatakan berhalangan.</li>
             </ul>
@@ -96,15 +96,15 @@
         <ol class="text-sm">
             <li><strong>Siapkan data master</strong>: Jurusan → Kelas → Mapel → Pengguna (guru &amp; siswa). Tugaskan mapel ke guru di Data Mapel / Pengguna.</li>
             <li><strong>Buat Paket Ujian</strong>: menu <em>Paket Ujian</em> → isi nama (mis. “PTS Ganjil 2026/2027”), pilih jenis, tahun ajaran → <em>Buat Paket</em>.</li>
-            <li><strong>Tambah mapel</strong>: di halaman paket, bagian <em>1. Tambah Mapel Baru</em> → centang mapel yang diujikan, centang kelas peserta, isi tanggal &amp; jam awal → <em>Tambahkan Mapel</em>. Ujian per mapel dibuat otomatis.</li>
-            <li><strong>Atur jadwal</strong>: di tabel <em>Jadwal Mapel</em> ubah tanggal/jam tiap mapel → <em>Simpan Jadwal</em>. Isi <em>jam istirahat</em> di bagian Pengaturan Paket.</li>
-            <li><strong>Pasang soal &amp; aktifkan ujian</strong>: menu <em>Kelola Ujian</em> → pilih ujian mapel → pasang/generate soal → aktifkan. (Guru mapel dapat mengerjakannya sendiri.)</li>
+            <li><strong>Tambah mapel</strong>: di halaman paket, bagian <em>Langkah 1: Pilih Mapel yang Diujikan</em> → centang mapel yang diujikan, centang kelas peserta, isi tanggal &amp; jam awal → <em>Tambahkan Mapel</em>. Ujian per mapel dibuat otomatis.</li>
+            <li><strong>Atur jadwal</strong>: di tabel <em>Langkah 2: Atur Tanggal &amp; Jam Tiap Mapel</em> ubah tanggal/jam tiap mapel → <em>Simpan Jadwal</em>. Isi <em>jam istirahat</em> di bagian Langkah 3 (Pengaturan Paket).</li>
+            <li><strong>Pasang soal &amp; aktifkan ujian</strong>: menu <em>Kelola Ujian</em> → pilih ujian mapel → pasang/ambil soal → aktifkan. (Guru mapel dapat langsung memasang soalnya.)</li>
             <li><strong>Atur Ruang</strong>: lewat menu sidebar <em>Kelola Ruangan</em> (atau tombol <em>Ruang</em> di halaman Paket) → tambah/edit nama &amp; kapasitas Ruang 01, 02, … → <em>Atur Siswa</em> (pilih kelas, centang siswa, masukkan ke ruang).</li>
             <li><strong>Atur Pengawas</strong>: tombol <em>Pengawas</em> → pilih tanggal → pilih guru untuk tiap ruang (satu pengawas hanya satu ruang per hari) → simpan. Ganti kapan saja bila berhalangan.</li>
-            <li><strong>Siapkan akun siswa</strong>: menu <em>Cetak Kartu Ujian</em> → <em>Generate Password Unik</em> bila perlu.</li>
+            <li><strong>Siapkan akun siswa</strong>: menu <em>Cetak Kartu Ujian</em> → <em>Buat Password Otomatis</em> bila perlu.</li>
             <li><strong>Cetak</strong>: <em>Cetak Kartu</em> (satu kartu semua mapel), <em>Cetak Jadwal</em>, dan <em>Berita Acara</em> per hari.</li>
             <li><strong>Hari pelaksanaan</strong>: guru pengawas absen &amp; mengisi berita acara; Admin memantau lewat <strong>Monitoring Ruangan</strong> (kotak hijau bila sudah ada pengawas, merah bila belum/berhalangan), melihat peserta hadir/mengerjakan/selesai, dan segera mengganti pengawas bila ada notifikasi berhalangan.</li>
-            <li><strong>Setelah ujian</strong>: guru menilai esai, lalu rekap di <em>Histori Nilai</em> / ekspor Excel.</li>
+            <li><strong>Setelah ujian</strong>: guru menilai esai, lalu rekap di <em>Rekap Nilai</em> / ekspor Excel.</li>
         </ol>
     </div></div>
 
@@ -115,16 +115,16 @@
             <summary>Admin / Superadmin</summary>
             <ul class="text-sm">
                 <li><strong>Pengaturan Sekolah</strong>: atur <strong>Tahun Ajaran aktif</strong>, <strong>Semester (Ganjil / Genap)</strong>, serta <strong>Nama &amp; NIP Penandatangan Panitia</strong>. Judul Kartu Ujian, Judul Jadwal (mis. <em>PTS Ganjil / PTS Genap</em>), label <em>Panitia &lt;Jenis&gt; &lt;Semester&gt; &lt;Tahun Ajaran&gt;</em>, dan penandatangan pada kartu maupun jadwal otomatis mengikuti pengaturan ini.</li>
-                <li><strong>Data Pengguna</strong>: tambah manual atau impor Excel; siswa memiliki isian <strong>NISN / NIS</strong> tersendiri (terpisah dari username login); reset password; nonaktifkan akun; atur izin ujian siswa.</li>
+                <li><strong>Data Pengguna</strong>: tambah manual atau impor Excel; siswa memiliki isian <strong>NISN / NIS</strong> tersendiri (terpisah dari username login); reset password; nonaktifkan akun; buat password otomatis sekaligus; atur izin ujian siswa.</li>
                 <li><strong>Pembatasan Ujian</strong>: seluruh daftar siswa tampil langsung. Filter kelas atau cari nama/NIS lalu klik tombol <strong>Batasi</strong> / <strong>Izinkan</strong> langsung di kolom aksi (atau centang banyak siswa untuk batasi/izinkan massal). Tombol ikon pengaturan di baris siswa dapat dipakai untuk pembatasan khusus per jenis/mapel/tanggal.</li>
                 <li><strong>Paket Ujian → Ruang / Pengawas</strong>: lihat alur di atas.</li>
-                <li><strong>Kelola Ujian</strong> (daftar lengkap + pengaturan jadwal dalam satu menu): filter per jenis (tab atas), kelas, mapel, paket, atau status. Gunakan tombol mode <strong>Daftar Lengkap</strong> untuk pasang soal, preview, aktifkan/nonaktifkan, atau koreksi hasil, serta mode <strong>Pengaturan Jadwal</strong> untuk ubah waktu mulai, selesai, durasi, dan aktivasi banyak ujian sekaligus.</li>
+                <li><strong>Kelola Ujian</strong> (daftar lengkap + pengaturan jadwal dalam satu menu): filter per jenis (tab atas), kelas, mapel, paket, atau status. Gunakan tombol mode <strong>Daftar Lengkap</strong> untuk pasang soal, pratinjau soal, aktifkan/nonaktifkan, atau koreksi hasil, serta mode <strong>Pengaturan Jadwal</strong> untuk ubah waktu mulai, selesai, durasi, dan aktivasi banyak ujian sekaligus.</li>
                 <li><strong>Cetak Jadwal</strong>: dapat dibuka langsung dari menu sidebar <strong>Cetak Jadwal Ujian</strong>, halaman <em>Paket Ujian</em>, <em>Kelola Ujian</em>, atau <em>Cetak Kartu Ujian</em>. Mendukung cetak per Paket maupun per Jenis Ujian (PTS/PAS/PAT/dll.), ganti tanggal surat, jam istirahat cepat, label panitia, serta nama penandatangan langsung sebelum print.</li>
                 <li><strong>Cetak Kartu Ujian</strong>: satu kartu ringkas per siswa berlogo SMK (nama, isian <strong>NISN / NIS</strong>, kelas/jurusan, ruang/kursi, username &amp; password) dengan judul mengikuti semester aktif (mis. <em>PTS Ganjil / Genap</em>) dan ditandatangani oleh <strong>Panitia</strong> (otomatis sesuai jenis ujian, semester, tahun ajaran &amp; nama yang diatur di Pengaturan Sekolah); jadwal dicetak terpisah.</li>
                 <li><strong>Berita Acara</strong>: halaman <em>Pengawas</em> → tombol <em>Cetak Berita Acara</em> pada tanggal terpilih (semua ruang dalam satu hari).</li>
                 <li><strong>Monitoring Ruangan</strong> (menu Monitoring &amp; Keamanan): pantau ruangan kosong atau terisi, status pengawas (<span class="text-green fw-600">kotak hijau</span> = ada pengawas, <span class="text-red fw-600">kotak merah</span> = belum ada pengawas / berhalangan), diagram persentase kehadiran &amp; progres, serta daftar nama peserta yang sedang mengerjakan, sudah selesai, dan belum mulai.</li>
                 <li><strong>Notifikasi Perubahan &amp; Lonceng Topbar</strong>: setiap perubahan data, penugasan/berhalangan pengawas, atau pelanggaran ujian memunculkan notifikasi di lonceng kanan atas dan halaman <em>Notifikasi Sistem</em>.</li>
-                <li><strong>Log Keamanan</strong>: merekam seluruh aktivitas pengguna, gagal login berulang, dan akses halaman beserta alamat IP, <strong>ISP</strong>, lokasi perkiraan, indikasi proxy/VPN, serta jenis perangkat, OS, dan browser (dapat diekspor CSV).</li>
+                <li><strong>Log Keamanan</strong>: merekam seluruh aktivitas pengguna, gagal masuk, dan akses halaman beserta alamat IP, penyedia internet/ISP, lokasi perkiraan, indikasi proxy/VPN, serta jenis perangkat, OS, dan browser (dapat diekspor CSV).</li>
             </ul>
         </details>
 
@@ -132,8 +132,8 @@
             <summary>Guru</summary>
             <ul class="text-sm">
                 <li><strong>Bank Soal</strong>: tambah soal manual atau impor; unduh template pada menu Bank Soal.</li>
-                <li><strong>Kelola Ujian</strong>: menampilkan ujian untuk mapel yang ditugaskan kepada Anda. Untuk ujian resmi dari Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), jadwal &amp; pengaturannya dikunci panitia sehingga Anda langsung klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, atau <strong>Hasil</strong>. Untuk ujian mandiri (UH, Tryout, Remedial, Lainnya), Anda bisa membuat, mengatur jadwal/durasi/KKM, dan mengaktifkannya sendiri.</li>
-                <li><strong>Pratinjau &amp; Hasil</strong>: pratinjau tampilan soal ujian sebelum dimulai, serta lihat <strong>Hasil</strong> untuk menilai esai dan mengekspor nilai (reset peserta tersedia untuk ujian mandiri guru atau oleh Admin).</li>
+                <li><strong>Kelola Ujian</strong>: menampilkan ujian untuk mapel yang ditugaskan kepada Anda. Untuk ujian resmi dari Admin/Panitia (<strong>PTS, PAS, PAT, Paket Ujian</strong>), jadwal &amp; pengaturannya dikunci panitia sehingga Anda langsung klik <strong>Kelola Soal</strong>, <strong>Pratinjau</strong>, atau <strong>Hasil</strong>. Untuk ujian mandiri (UH, Tryout, Remedial, Lainnya), Anda bisa membuat, mengatur jadwal/durasi/KKM, dan mengaktifkannya sendiri.</li>
+                <li><strong>Pratinjau &amp; Hasil</strong>: cek tampilan soal sebelum ujian dimulai, serta lihat <strong>Hasil</strong> untuk menilai esai dan mengekspor nilai (opsi izinkan ulang ujian tersedia untuk ujian mandiri guru atau oleh Admin).</li>
                 <li><strong>Tugas Pengawasan</strong>: tombol <em>Absen Hadir</em> aktif hanya pada tanggal tugas. Jika tidak bisa hadir, isi alasan lewat <em>Saya Berhalangan</em> agar Admin menunjuk pengganti. Isi berita acara setelah ujian selesai.</li>
             </ul>
         </details>
@@ -170,6 +170,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> &mdash; Penyempurnaan bahasa agar lebih mudah dipahami di seluruh peran (Admin, Superadmin, Guru, Tendik, Siswa), perbaikan alur tombol cepat di dashboard, penambahan pengecekan data kosong agar tidak memicu error, perbaikan filter cetak kartu per 1 siswa, tahun ajaran kelas otomatis mengikuti Pengaturan Sekolah, serta penghapusan file tes bawaan tidak terpakai.</li>
             <li><strong>27 Nov 2026</strong> &mdash; Perubahan label <strong>Pengaturan Jadwal</strong> (menggantikan istilah "Atur Jadwal Serempak") serta pembaruan tanda tangan Kartu Ujian &amp; Cetak Jadwal menjadi <strong>Panitia &lt;Jenis Ujian&gt; &lt;Semester&gt; &lt;Tahun Ajaran&gt;</strong> dengan input <strong>Nama Penandatangan Panitia</strong> di Pengaturan Sekolah maupun toolbar Cetak Jadwal.</li>
             <li><strong>27 Nov 2026</strong> &mdash; Menambahkan menu langsung <strong>Cetak Jadwal Ujian</strong> di sidebar (Master Data) serta tombol akses cepat di <em>Paket Ujian</em> dan <em>Kelola Ujian</em>; mendukung cetak jadwal per Paket maupun per Jenis Ujian dengan filter kelas, tanggal surat, jam istirahat opsional, dan format resmi sekolah.</li>
             <li><strong>27 Nov 2026</strong> &mdash; Pembatasan halaman Guru pada ujian resmi (<strong>PTS, PAS, PAT, Paket Ujian</strong>, &amp; ujian buatan Admin/Superadmin): ujian otomatis tampil di daftar Guru sesuai mapel, jadwal &amp; pengaturannya dikunci oleh Panitia/Admin sehingga Guru langsung klik <strong>Kelola Soal</strong>, <strong>Preview</strong>, dan <strong>Hasil</strong>. Guru tetap leluasa mengatur ujian mandiri (UH, Tryout, Remedial, Lainnya).</li>

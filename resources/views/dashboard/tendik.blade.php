@@ -14,9 +14,12 @@
         <div class="card-body">
             <div class="empty-state">
                 <i class="ri-shield-user-line"></i>
-                <div class="fw-700" style="color: var(--gray-900); font-size: 1rem; margin-bottom: .25rem;">Akses admin belum diberikan</div>
-                <p class="text-sm" style="max-width: 460px; margin: 0 auto;">Akun tendik dapat ditunjuk sebagai admin oleh superadmin untuk mengelola data pengguna, jurusan, kelas, mata pelajaran, dan ujian. Hubungi superadmin bila Anda memerlukan akses tersebut.</p>
-                <a href="{{ route('profil') }}" class="btn btn-outline btn-sm mt-3"><i class="ri-user-settings-line"></i> Profil Saya</a>
+                <div class="fw-700" style="color: var(--gray-900); font-size: 1rem; margin-bottom: .25rem;">Menu Admin Belum Diaktifkan</div>
+                <p class="text-sm" style="max-width: 460px; margin: 0 auto;">Akun Tendik bisa diberi hak akses Admin oleh Superadmin untuk membantu mengelola pengguna, ruang ujian, kartu peserta, dan jadwal. Hubungi Superadmin jika Anda membutuhkannya.</p>
+                <div class="flex gap-2 justify-center mt-3 wrap">
+                    <a href="{{ route('profil') }}" class="btn btn-outline btn-sm"><i class="ri-user-settings-line"></i> Profil Saya</a>
+                    <a href="{{ route('tentang') }}" class="btn btn-soft btn-sm"><i class="ri-information-line"></i> Panduan Aplikasi</a>
+                </div>
             </div>
         </div>
     </div>

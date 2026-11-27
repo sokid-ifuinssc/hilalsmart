@@ -18,11 +18,11 @@
                     @endunless
                     @include('partials.status-ujian', ['ujian' => $ujian])
                 </div>
-                <h2 class="mt-1 mb-0">{{ $ujian->judul }} — {{ $ujian->mapel->nama }}</h2>
+                <h2 class="mt-1 mb-0">{{ $ujian->judul }} — {{ $ujian->mapel?->nama ?? '-' }}</h2>
                 <div class="text-xs text-muted">Kelas: {{ $ujian->kelas->pluck('nama')->join(', ') }} &middot; Durasi {{ $ujian->durasi }} menit</div>
             </div>
             <div class="actions">
-                <a href="{{ route('ujian.preview', $ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Preview Ujian</a>
+                <a href="{{ route('ujian.preview', $ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Pratinjau Ujian</a>
                 <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenerate')"><i class="ri-shuffle-line"></i> Ambil Soal Acak</button>
                 <button type="button" class="btn btn-green btn-sm" onclick="openModal('modalSoalBaru')"><i class="ri-add-line"></i> Buat Soal Baru</button>
                 @if($bisaAtur)
@@ -114,7 +114,7 @@
                                     <div class="flex items-center gap-1 wrap mb-1">
                                         <span class="badge {{ $s->isPg() ? 'badge-green' : 'badge-yellow' }}">{{ $s->tipe_label }}</span>
                                         <span class="badge">Bobot {{ $s->bobot }}</span>
-                                        <span class="badge badge-blue">{{ $s->mapel->nama }}</span>
+                                        <span class="badge badge-blue">{{ $s->mapel?->nama ?? '-' }}</span>
                                     </div>
                                     <div>{{ $s->pertanyaan }}</div>
                                 </div>
@@ -154,7 +154,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="this.closest('dialog').close()">Batal</button>
-                <button class="btn btn-primary"><i class="ri-shuffle-line"></i> Generate & Pasang</button>
+                <button class="btn btn-primary"><i class="ri-shuffle-line"></i> Ambil &amp; Pasang Soal</button>
             </div>
         </form>
     </dialog>

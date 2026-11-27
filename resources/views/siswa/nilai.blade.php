@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
 @section('title', 'Riwayat Nilai')
-@section('page-title', 'Riwayat Nilai Seluruh Ujian')
-@section('page-subtitle', 'Histori Hasil Ujian')
+@section('page-title', 'Riwayat Nilai Ujian')
+@section('page-subtitle', 'Daftar Nilai Ujian Saya')
 
 @section('content')
     <div class="grid grid-4 mb-3">
@@ -50,21 +50,21 @@
                 @forelse($hasil as $p)
                     <tr>
                         <td>
-                            <div class="fw-600">{{ $p->ujian->judul }}</div>
-                            <span class="badge badge-yellow">{{ $p->ujian->jenis_label }}</span>
+                            <div class="fw-600">{{ $p->ujian?->judul ?? '-' }}</div>
+                            <span class="badge badge-yellow">{{ $p->ujian?->jenis_label ?? '-' }}</span>
                         </td>
-                        <td>{{ $p->ujian->mapel->nama }}</td>
+                        <td>{{ $p->ujian?->mapel?->nama ?? '-' }}</td>
                         <td class="nowrap text-sm">{{ $p->selesai_at?->translatedFormat('d M Y, H:i') }}</td>
-                        <td class="num">{{ $p->ujian->kkm }}</td>
+                        <td class="num">{{ $p->ujian?->kkm ?? '-' }}</td>
                         <td class="num">
-                            @if($p->ujian->tampilkan_nilai)
+                            @if($p->ujian?->tampilkan_nilai)
                                 <span class="nilai-chip {{ $p->isTuntas() ? 'ok' : 'no' }}">{{ rtrim(rtrim(number_format($p->nilai, 2, '.', ''), '0'), '.') }}</span>
                             @else
                                 <span class="text-xs text-muted">Disembunyikan</span>
                             @endif
                         </td>
                         <td>
-                            @if(! $p->ujian->tampilkan_nilai)
+                            @if(! $p->ujian?->tampilkan_nilai)
                                 <span class="badge">Menunggu rilis</span>
                             @elseif($p->isTuntas())
                                 <span class="badge badge-green">Tuntas</span>
@@ -73,7 +73,9 @@
                             @endif
                         </td>
                         <td class="text-right">
-                            <a href="{{ route('siswa.ujian.hasil', $p->ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Ringkasan</a>
+                            @if($p->ujian)
+                                <a href="{{ route('siswa.ujian.hasil', $p->ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Ringkasan</a>
+                            @endif
                         </td>
                     </tr>
                 @empty
