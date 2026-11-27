@@ -57,8 +57,9 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::patch('pembatasan-ujian/{siswa}/status', [Admin\PembatasanUjianController::class, 'setStatus'])->name('pembatasan-ujian.set-status');
         Route::delete('pembatasan-ujian/{pembatasan}', [Admin\PembatasanUjianController::class, 'destroy'])->name('pembatasan-ujian.destroy');
 
-        // Cetak Kartu Peserta Ujian
+        // Cetak Kartu Peserta Ujian & Jadwal Ujian
         Route::get('kartu-ujian', [KartuUjianController::class, 'index'])->name('kartu-ujian.index');
+        Route::get('cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwalUmum'])->name('cetak-jadwal.index');
 
         // Paket Ujian (PTS/PAS/dst): banyak mapel, jadwal, ruang, pengawas
         Route::get('paket-ujian', [Admin\PaketUjianController::class, 'index'])->name('paket-ujian.index');

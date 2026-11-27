@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class PaketUjian extends Model
 {
@@ -54,17 +55,35 @@ class PaketUjian extends Model
     /**
      * Nama Fungsi: jadwalMatriksPerHari
      * Algoritma:
-     * 1. Muat seluruh ujian dalam paket beserta mapel & kelas+jurusan; jika `$kelasId` diisi, saring ujian yang diikuti kelas tersebut.
-     * 2. Bangun header tingkat (`X`, `XI`, `XII`) dan kolom jurusan per tingkat berdasarkan kelas peserta (fallback ke seluruh data kelas bila belum ada kelas terpasang).
-     * 3. Kelompokkan ujian per tanggal pelaksanaan; pada tiap tanggal, gabungkan seluruh slot waktu mapel dan jam istirahat lalu urutkan kronologis dan buang istirahat di ujung awal/akhir.
-     * 4. Beri nomor urut `jam` mulai dari 1 (termasuk baris istirahat), format waktu menjadi `H.i - H.i`, dan susun sel tiap tingkat menggunakan `gabungSelBerurutan()` agar mapel sama di jurusan bersebelahan digabung (`colspan`).
+     * 1. Muat seluruh ujian milik paket ini beserta relasi mapel dan kelas+jurusan.
+     * 2. Delegasikan penyusunan matriks jadwal ke `bangunMatriksJadwal()` bersama daftar jam istirahat paket.
      */
     public function jadwalMatriksPerHari(?int $kelasId = null): array
     {
-        $ujianSemua = $this->ujian()->with(['mapel', 'kelas.jurusan'])->get();
+        return self::bangunMatriksJadwal(
+            $this->ujian()->with(['mapel', 'kelas.jurusan'])->get(),
+            (array) $this->istirahat,
+            $kelasId
+        );
+    }
+
+    /**
+     * Nama Fungsi: bangunMatriksJadwal
+     * Algoritma:
+     * 1. Saring koleksi ujian yang memiliki `waktu_mulai` & `waktu_selesai` serta kelas sesuai filter `$kelasId` bila diisi.
+     * 2. Bangun struktur header tingkat (`X`, `XI`, `XII`) dan kolom jurusan per tingkat berdasarkan kelas peserta (fallback ke seluruh kelas bila kosong).
+     * 3. Kelompokkan ujian berdasarkan tanggal; pada tiap hari gabungkan slot ujian dan jam istirahat secara kronologis serta hapus istirahat di awal/akhir hari.
+     * 4. Penomoran `jam` urut mulai 1, format waktu `H.i - H.i`, dan gabungkan sel mapel berurutan yang identik (`colspan`) melalui `gabungSelBerurutan()`.
+     */
+    public static function bangunMatriksJadwal(Collection $ujianSemua, array $istirahat = [], ?int $kelasId = null): array
+    {
+        $ujianValid = $ujianSemua
+            ->filter(fn ($u) => $u->waktu_mulai !== null && $u->waktu_selesai !== null)
+            ->values();
+
         $ujianTerfilter = $kelasId
-            ? $ujianSemua->filter(fn ($u) => $u->kelas->contains('id', $kelasId))->values()
-            : $ujianSemua;
+            ? $ujianValid->filter(fn ($u) => $u->kelas->contains('id', $kelasId))->values()
+            : $ujianValid;
 
         $daftarJurusan = Jurusan::orderBy('id')->pluck('nama')->map(fn ($n) => mb_strtoupper($n))->all();
 
@@ -135,7 +154,7 @@ class PaketUjian extends Model
                 $slotMap[$kunci]['ujian'][] = $u;
             }
 
-            foreach ((array) $this->istirahat as $ist) {
+            foreach ($istirahat as $ist) {
                 if (empty($ist['mulai']) || empty($ist['selesai']) || $ist['selesai'] <= $ist['mulai']) {
                     continue;
                 }
@@ -194,7 +213,7 @@ class PaketUjian extends Model
                             }
                             $nilaiKolom[] = implode("\n", array_values(array_unique($namaMapel)));
                         }
-                        $selPerTingkat[$g['tingkat']] = $this->gabungSelBerurutan($nilaiKolom);
+                        $selPerTingkat[$g['tingkat']] = self::gabungSelBerurutan($nilaiKolom);
                     }
                 }
 
@@ -227,7 +246,7 @@ class PaketUjian extends Model
      * 2. Jika teks kolom bersebelahan identik dan tidak kosong, gabungkan dengan menaikkan `colspan` sel sebelumnya.
      * 3. Jika berbeda atau kosong, buat sel baru dengan `colspan = 1`.
      */
-    private function gabungSelBerurutan(array $nilaiKolom): array
+    private static function gabungSelBerurutan(array $nilaiKolom): array
     {
         $sel = [];
         foreach ($nilaiKolom as $teks) {

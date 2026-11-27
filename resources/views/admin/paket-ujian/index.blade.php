@@ -42,6 +42,7 @@
                             <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.show', $p) }}">Mapel &amp; Jadwal</a>
                             <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.ruang.index', $p) }}">Ruang</a>
                             <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.pengawas.index', $p) }}">Pengawas</a>
+                            <a class="btn btn-outline btn-sm" href="{{ route('admin.paket-ujian.cetak-jadwal', $p) }}" target="_blank"><i class="ri-calendar-event-line"></i> Cetak Jadwal</a>
                             <a class="btn btn-primary btn-sm" href="{{ route('admin.kartu-ujian.index', ['paket_id' => $p->id]) }}">Kartu</a>
                         </td>
                     </tr>

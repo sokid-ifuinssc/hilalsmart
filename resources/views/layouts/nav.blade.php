@@ -12,6 +12,7 @@
             ['Paket Ujian', 'ri-stack-line', 'admin.paket-ujian.index', ['admin.paket-ujian.index', 'admin.paket-ujian.show', 'admin.paket-ujian.pengawas.*']],
             ['Kelola Ruangan', 'ri-building-2-line', 'admin.ruang-ujian.index', ['admin.ruang-ujian.*', 'admin.paket-ujian.ruang.*']],
             ['Cetak Kartu Ujian', 'ri-id-card-line', 'admin.kartu-ujian.index', 'admin.kartu-ujian.*'],
+            ['Cetak Jadwal Ujian', 'ri-calendar-event-line', 'admin.cetak-jadwal.index', ['admin.cetak-jadwal.*', 'admin.paket-ujian.cetak-jadwal']],
             ['Pembatasan Ujian', 'ri-forbid-line', 'admin.pembatasan-ujian.index', 'admin.pembatasan-ujian.*'],
             ['Data Jurusan', 'ri-git-branch-line', 'admin.jurusan.index', 'admin.jurusan.*'],
             ['Data Kelas', 'ri-community-line', 'admin.kelas.index', 'admin.kelas.*'],

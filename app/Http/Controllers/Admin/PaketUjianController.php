@@ -216,15 +216,112 @@ class PaketUjianController extends Controller
         return redirect()->route('admin.paket-ujian.index')->with('success', 'Paket ujian dihapus.');
     }
 
+    /**
+     * Nama Fungsi: cetakJadwalUmum
+     * Algoritma:
+     * 1. Baca pilihan sumber jadwal (`sumber` bertanda `paket:ID` atau `jenis:KODE`, atau parameter `paket_id`/`jenis`).
+     * 2. Jika belum dipilih saat dibuka dari sidebar, pilih otomatis paket terbaru yang berisi ujian atau fallback ke jenis ujian yang tersedia (prioritas PTS, PAS, PAT).
+     * 3. Delegasikan penyusunan data & matriks cetak ke `bangunDataCetakJadwal()`.
+     */
+    public function cetakJadwalUmum(Request $request)
+    {
+        $paket = null;
+        $jenisKode = null;
+        $sumber = (string) $request->input('sumber', '');
+
+        if (str_starts_with($sumber, 'paket:')) {
+            $paket = PaketUjian::find((int) substr($sumber, 6));
+        } elseif (str_starts_with($sumber, 'jenis:')) {
+            $kandidat = substr($sumber, 6);
+            if (array_key_exists($kandidat, Ujian::JENIS)) {
+                $jenisKode = $kandidat;
+            }
+        } elseif ($request->filled('paket_id')) {
+            $paket = PaketUjian::find((int) $request->input('paket_id'));
+        } elseif ($request->filled('jenis') && array_key_exists((string) $request->input('jenis'), Ujian::JENIS)) {
+            $jenisKode = (string) $request->input('jenis');
+        } else {
+            $paket = PaketUjian::withCount('ujian')->having('ujian_count', '>', 0)->orderByDesc('id')->first();
+            if (! $paket) {
+                $jenisTersedia = Ujian::select('jenis')->distinct()->pluck('jenis')->all();
+                foreach (['PTS', 'PAS', 'PAT'] as $prioritas) {
+                    if (in_array($prioritas, $jenisTersedia, true)) {
+                        $jenisKode = $prioritas;
+                        break;
+                    }
+                }
+                $jenisKode ??= $jenisTersedia[0] ?? 'PTS';
+            }
+        }
+
+        return view('paket-ujian.cetak-jadwal', $this->bangunDataCetakJadwal($request, $paket, $jenisKode));
+    }
+
     /** Cetak jadwal ujian paket (admin/superadmin). */
     public function cetakJadwal(Request $request, PaketUjian $paket)
     {
-        $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
+        return view('paket-ujian.cetak-jadwal', $this->bangunDataCetakJadwal($request, $paket));
+    }
 
-        return view('paket-ujian.cetak-jadwal', [
+    /**
+     * Nama Fungsi: bangunDataCetakJadwal
+     * Algoritma:
+     * 1. Validasi filter kelas, tanggal surat (`Y-m-d`), serta input opsional jam istirahat dari toolbar.
+     * 2. Gunakan daftar istirahat paket bila ada, atau gunakan jam istirahat cepat dari toolbar bila diisi.
+     * 3. Bangun matriks jadwal harian lewat `PaketUjian::bangunMatriksJadwal()` sesuai sumber paket atau jenis ujian.
+     */
+    private function bangunDataCetakJadwal(Request $request, ?PaketUjian $paket, ?string $jenisKode = null): array
+    {
+        $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $tanggalInput = (string) $request->input('tanggal_surat', '');
+        $tanggalSurat = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalInput) ? $tanggalInput : now()->toDateString();
+
+        $istirahatMulai = preg_match('/^\d{2}:\d{2}$/', (string) $request->input('istirahat_mulai', ''))
+            ? (string) $request->input('istirahat_mulai')
+            : '';
+        $istirahatSelesai = preg_match('/^\d{2}:\d{2}$/', (string) $request->input('istirahat_selesai', ''))
+            ? (string) $request->input('istirahat_selesai')
+            : '';
+
+        $istirahat = $paket ? (array) $paket->istirahat : [];
+        if ($istirahatMulai !== '' && $istirahatSelesai !== '' && $istirahatSelesai > $istirahatMulai) {
+            $istirahat = [[
+                'label' => 'Istirahat',
+                'mulai' => $istirahatMulai,
+                'selesai' => $istirahatSelesai,
+            ]];
+        }
+
+        $jenisAktif = $paket ? $paket->jenis : $jenisKode;
+
+        if ($paket) {
+            $matriks = PaketUjian::bangunMatriksJadwal(
+                $paket->ujian()->with(['mapel', 'kelas.jurusan'])->get(),
+                $istirahat,
+                $kelasId
+            );
+        } elseif ($jenisAktif) {
+            $ujianJenis = Ujian::with(['mapel', 'kelas.jurusan'])
+                ->where('jenis', $jenisAktif)
+                ->orderBy('waktu_mulai')
+                ->get();
+            $matriks = PaketUjian::bangunMatriksJadwal($ujianJenis, $istirahat, $kelasId);
+        } else {
+            $matriks = PaketUjian::bangunMatriksJadwal(collect(), $istirahat, $kelasId);
+        }
+
+        return [
             'paket' => $paket,
-            'matriks' => $paket->jadwalMatriksPerHari($kelasId),
+            'jenisKode' => $jenisAktif,
+            'matriks' => $matriks,
             'kelas' => $kelasId ? Kelas::with('jurusan')->find($kelasId) : null,
-        ]);
+            'paketList' => PaketUjian::withCount('ujian')->orderByDesc('id')->get(),
+            'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'jenisList' => Ujian::JENIS,
+            'tanggalSurat' => $tanggalSurat,
+            'istirahatMulai' => $istirahatMulai,
+            'istirahatSelesai' => $istirahatSelesai,
+            'tampilkanToolbarFilter' => true,
+        ];
     }
 }

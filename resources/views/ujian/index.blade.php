@@ -91,6 +91,9 @@
                     <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-soft btn-sm">
                         <i class="ri-stack-line"></i> Paket Ujian
                     </a>
+                    <a href="{{ route('admin.cetak-jadwal.index', array_filter(['paket_id' => request('paket'), 'jenis' => request('jenis'), 'kelas_id' => request('kelas')])) }}" target="_blank" class="btn btn-outline btn-sm">
+                        <i class="ri-calendar-event-line"></i> Cetak Jadwal
+                    </a>
                     <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-yellow btn-sm">
                         <i class="ri-id-card-line"></i> Kartu Ujian
                     </a>
