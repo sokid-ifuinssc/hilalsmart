@@ -115,6 +115,8 @@
                 <li><strong>Data Pengguna</strong>: tambah manual atau impor Excel; reset password; nonaktifkan akun; atur izin ujian siswa.</li>
                 <li><strong>Pembatasan Ujian</strong>: tahan siswa tertentu (per jenis/mapel/rentang tanggal) dengan alasan yang tampil kepada siswa.</li>
                 <li><strong>Paket Ujian → Ruang / Pengawas</strong>: lihat alur di atas.</li>
+                <li><strong>Jadwal Serempak</strong> (menu Ujian &amp; Penilaian): mengubah tanggal/jam banyak ujian satu jenis sekaligus. Untuk PTS/PAS, cukup atur jadwal langsung di halaman Paket Ujian.</li>
+                <li><strong>Cetak Jadwal</strong>: tombol <em>Cetak Jadwal</em> di halaman Paket Ujian atau Cetak Kartu Ujian; istirahat tampil otomatis sesuai pengaturan paket.</li>
                 <li><strong>Berita Acara</strong>: halaman <em>Pengawas</em> → tombol <em>Cetak Berita Acara</em> pada tanggal terpilih (semua ruang dalam satu hari).</li>
             </ul>
         </details>
@@ -152,6 +154,15 @@
             <p class="text-sm">Sesi habis karena halaman dibiarkan terlalu lama. Muat ulang halaman lalu login kembali.</p></details>
         <details><summary>Pengawas berhalangan mendadak?</summary>
             <p class="text-sm">Admin membuka <em>Paket Ujian → Pengawas</em>, memilih tanggal, mengganti nama pengawas pada ruang itu, lalu menyimpan. Absen pengganti dimulai dari awal.</p></details>
+    </div></div>
+
+    <div class="card card-accent mb-3"><div class="card-body">
+        <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
+        <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Halaman Tentang Aplikasi; tambah mapel langsung di Paket Ujian (banyak mapel sekaligus); pembersihan fitur lama (cetak jadwal per jenis dipindah ke Paket Ujian).</li>
+            <li><strong>27 Nov 2026</strong> — Paket Ujian: satu kartu per siswa untuk semua mapel, cetak jadwal dengan istirahat, ruang &amp; penempatan siswa, jadwal pengawas, absen pengawas, berita acara harian.</li>
+        </ul>
+        <div class="text-xs text-muted">Halaman ini diperbarui setiap ada perubahan fitur atau alur aplikasi.</div>
     </div></div>
 
     <div class="text-xs text-muted" style="text-align:center;padding:.5rem;">
