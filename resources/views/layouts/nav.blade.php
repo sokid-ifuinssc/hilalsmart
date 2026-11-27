@@ -43,6 +43,7 @@
 
     $menu[] = ['label' => 'Akun', 'items' => [
         ['Profil Saya', 'ri-user-settings-line', 'profil', 'profil*'],
+        ['Tentang Aplikasi', 'ri-information-line', 'tentang', 'tentang'],
     ]];
 @endphp
 @foreach($menu as $group)

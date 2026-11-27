@@ -47,7 +47,83 @@ class PaketUjianController extends Controller
             'paket' => $paket,
             'tersedia' => $tersedia,
             'jenisList' => Ujian::JENIS,
+            'mapelList' => \App\Models\Mapel::with('jurusan')->orderBy('nama')->get(),
+            'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'mapelTerpakai' => $paket->ujian->pluck('mapel_id')->all(),
         ]);
+    }
+
+    /**
+     * Tambah banyak mapel sekaligus ke paket: ujian per mapel dibuat otomatis
+     * dengan tanggal/jam yang sama (jam bisa diubah satu per satu di tabel jadwal).
+     */
+    public function tambahMapel(Request $request, PaketUjian $paket)
+    {
+        $data = $request->validate([
+            'mapel_ids' => ['required', 'array', 'min:1'],
+            'mapel_ids.*' => ['integer', 'exists:mapel,id'],
+            'kelas_ids' => ['required', 'array', 'min:1'],
+            'kelas_ids.*' => ['integer', 'exists:kelas,id'],
+            'tanggal' => ['required', 'date'],
+            'mulai' => ['required', 'date_format:H:i'],
+            'selesai' => ['required', 'date_format:H:i', 'after:mulai'],
+            'durasi' => ['required', 'integer', 'min:1', 'max:600'],
+        ], [], ['mapel_ids' => 'Mapel', 'kelas_ids' => 'Kelas', 'selesai' => 'Jam selesai']);
+
+        $kelasIds = array_map('intval', $data['kelas_ids']);
+        $kelasModels = Kelas::whereIn('id', $kelasIds)->get();
+        $sudah = $paket->ujian()->pluck('mapel_id')->all();
+        $mapels = \App\Models\Mapel::with(['kelas', 'jurusanList'])->whereIn('id', $data['mapel_ids'])->orderBy('nama')->get();
+        $dibuat = 0;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($mapels, $sudah, $kelasIds, $kelasModels, $data, $paket, &$dibuat) {
+            foreach ($mapels as $m) {
+                if (in_array($m->id, $sudah, true)) {
+                    continue;
+                }
+                // Sesuaikan kelas tujuan dengan penugasan mapel (kelas / jurusan), bila ada.
+                $target = $kelasIds;
+                $mapelKelas = $m->kelas->pluck('id')->all();
+                if ($mapelKelas && array_intersect($kelasIds, $mapelKelas)) {
+                    $target = array_values(array_intersect($kelasIds, $mapelKelas));
+                } else {
+                    $jurusanIds = array_filter(array_merge(
+                        $m->jurusan_id ? [(int) $m->jurusan_id] : [],
+                        $m->jurusanList->pluck('id')->map(fn ($v) => (int) $v)->all()
+                    ));
+                    $cocok = $jurusanIds ? $kelasModels->whereIn('jurusan_id', $jurusanIds)->pluck('id')->all() : [];
+                    if ($cocok) {
+                        $target = array_values($cocok);
+                    }
+                }
+
+                do {
+                    $kode = strtoupper($paket->jenis) . '-' . now()->format('ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(4));
+                } while (Ujian::where('kode', $kode)->exists());
+
+                $u = Ujian::create([
+                    'kode' => $kode,
+                    'judul' => $paket->nama . ' — ' . $m->nama,
+                    'mapel_id' => $m->id,
+                    'paket_ujian_id' => $paket->id,
+                    'created_by' => auth()->id(),
+                    'jenis' => $paket->jenis,
+                    'durasi' => $data['durasi'],
+                    'waktu_mulai' => Carbon::parse($data['tanggal'] . ' ' . $data['mulai']),
+                    'waktu_selesai' => Carbon::parse($data['tanggal'] . ' ' . $data['selesai']),
+                    'kkm' => 75,
+                    'max_pelanggaran' => 3,
+                    'acak_soal' => true,
+                    'acak_opsi' => false,
+                    'tampilkan_nilai' => true,
+                    'is_active' => false,
+                ]);
+                $u->kelas()->sync($target);
+                $dibuat++;
+            }
+        });
+
+        return back()->with('success', "$dibuat mapel ditambahkan ke paket. Atur tanggal/jam tiap mapel di tabel jadwal, lalu aktifkan ujian & pasang soal di menu Kelola Ujian.");
     }
 
     public function update(Request $request, PaketUjian $paket)

@@ -1,0 +1,161 @@
+@extends('layouts.app')
+
+@section('title', 'Tentang Aplikasi')
+@section('page-title', 'Tentang Aplikasi')
+@section('page-subtitle', 'Penjelasan, tugas tiap peran & panduan penggunaan')
+
+@php $u = auth()->user(); @endphp
+
+@push('styles')
+<style>
+    .about h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+    .about ol, .about ul { margin: .25rem 0 .5rem 1.2rem; padding: 0; }
+    .about li { margin-bottom: .3rem; line-height: 1.5; }
+    .about .role-box { border: 1px solid var(--gray-200); border-radius: 10px; padding: .9rem 1rem; margin-bottom: .75rem; }
+    .about .role-box.me { border-color: var(--blue-600); background: #eff6ff; }
+    .about .role-box h4 { margin: 0 0 .35rem; font-size: .95rem; }
+    .about .tag { display: inline-block; font-size: .68rem; font-weight: 700; background: #1d4ed8; color: #fff; border-radius: 4px; padding: 1px 6px; margin-left: .35rem; }
+    .about details { border: 1px solid var(--gray-200); border-radius: 8px; padding: .55rem .85rem; margin-bottom: .45rem; }
+    .about summary { cursor: pointer; font-weight: 600; }
+</style>
+@endpush
+
+@section('content')
+<div class="about">
+
+    <div class="card card-accent mb-3"><div class="card-body">
+        <h3><i class="ri-graduation-cap-line"></i> Apa itu HilalSmart?</h3>
+        <p class="text-sm">
+            <strong>HilalSmart</strong> adalah aplikasi Ujian Berbasis Komputer (CBT) dan LMS ringan milik
+            <strong>SMK Plus Al Hilal Arjawinangun</strong>. Aplikasi ini dipakai untuk mengelola data sekolah,
+            membuat bank soal, menyelenggarakan ujian online (UH, PTS, PAS, PAT, Tryout, Remedial), mencetak kartu dan jadwal ujian,
+            mengatur ruang &amp; pengawas, sampai menilai dan merekap hasil.
+        </p>
+        <ul class="text-sm">
+            <li><strong>Satu kegiatan ujian = satu Paket Ujian</strong> (misal PTS Ganjil 2026/2027) yang berisi banyak mapel.</li>
+            <li><strong>Satu kartu ujian per siswa</strong> untuk semua mapel dalam paket, bukan satu kartu per mapel.</li>
+            <li>Username &amp; password siswa dibuat <strong>Admin/Superadmin</strong>; siswa tidak bisa mengubahnya.</li>
+            <li>Penilaian pilihan ganda otomatis; esai dinilai manual oleh guru.</li>
+            <li>Keamanan: pelanggaran ujian (pindah tab, dll.) dicatat dan dibatasi, soal dapat diacak, akses siswa dapat ditahan (pembatasan ujian).</li>
+        </ul>
+    </div></div>
+
+    <div class="card card-accent mb-3"><div class="card-body">
+        <h3><i class="ri-team-line"></i> Peran &amp; Tugas</h3>
+
+        <div class="role-box {{ $u->isSuperadmin() ? 'me' : '' }}">
+            <h4>Superadmin @if($u->isSuperadmin())<span class="tag">Anda</span>@endif</h4>
+            <ul class="text-sm">
+                <li>Memiliki seluruh akses Admin, ditambah mengelola akun dan hak akses Admin.</li>
+                <li>Dapat <em>masuk sebagai</em> pengguna lain (Admin/Guru/Tendik/Siswa) untuk melihat tampilan atau membantu menyelesaikan masalah.</li>
+            </ul>
+        </div>
+
+        <div class="role-box {{ ($u->isAdmin() && ! $u->isSuperadmin()) ? 'me' : '' }}">
+            <h4>Admin (Panitia Ujian) @if($u->isAdmin() && ! $u->isSuperadmin())<span class="tag">Anda</span>@endif</h4>
+            <ul class="text-sm">
+                <li>Mengelola data master: <strong>Pengguna</strong> (guru, tendik, siswa), <strong>Jurusan, Kelas, Mapel</strong>.</li>
+                <li>Membuat username &amp; password siswa, termasuk <em>generate password unik</em> serempak.</li>
+                <li>Membuat <strong>Paket Ujian</strong>, memilih mapel, mengatur jadwal &amp; jam istirahat.</li>
+                <li>Mengatur <strong>Ruang</strong> dan penempatan siswa, menetapkan/mengganti <strong>Pengawas</strong> per hari.</li>
+                <li>Mencetak <strong>Kartu Ujian</strong>, <strong>Jadwal</strong>, dan <strong>Berita Acara</strong> harian.</li>
+                <li>Mengatur <strong>Pembatasan Ujian</strong> (siswa yang belum boleh mengikuti ujian, misal kendala administrasi).</li>
+            </ul>
+        </div>
+
+        <div class="role-box {{ $u->isGuru() ? 'me' : '' }}">
+            <h4>Guru @if($u->isGuru())<span class="tag">Anda</span>@endif</h4>
+            <ul class="text-sm">
+                <li>Mengelola <strong>Mapel Saya</strong> (mapel yang ditugaskan kepadanya).</li>
+                <li>Membuat <strong>Bank Soal</strong> (pilihan ganda &amp; esai, dengan gambar/bacaan) dan memasangnya ke ujian.</li>
+                <li>Membuat &amp; mengaktifkan ujian hanya untuk mapel yang ditugaskan; memantau hasil, menilai esai, mengekspor nilai.</li>
+                <li>Bila ditunjuk sebagai pengawas: membuka <strong>Tugas Pengawasan</strong>, <strong>absen hadir</strong> pada hari-H, mengisi <strong>berita acara</strong>, atau menyatakan berhalangan.</li>
+            </ul>
+        </div>
+
+        <div class="role-box {{ $u->isTendik() ? 'me' : '' }}">
+            <h4>Tendik @if($u->isTendik())<span class="tag">Anda</span>@endif</h4>
+            <ul class="text-sm"><li>Tenaga kependidikan. Dapat diberi hak Admin oleh Superadmin untuk membantu kepanitiaan dan dapat ditunjuk sebagai pengawas.</li></ul>
+        </div>
+
+        <div class="role-box {{ $u->isSiswa() ? 'me' : '' }}">
+            <h4>Siswa @if($u->isSiswa())<span class="tag">Anda</span>@endif</h4>
+            <ul class="text-sm">
+                <li>Login dengan username &amp; password dari kartu ujian (tidak dapat diubah sendiri).</li>
+                <li>Melihat <strong>Jadwal Ujian</strong> dan mengerjakan ujian saat waktunya (tombol aktif hanya ketika ujian berlangsung).</li>
+                <li>Mencetak <strong>Kartu Ujian</strong> dan <strong>Jadwal</strong> cadangan, melihat riwayat nilai.</li>
+                <li>Dilarang berpindah tab/aplikasi saat ujian; pelanggaran melebihi batas membuat ujian otomatis diakhiri.</li>
+            </ul>
+        </div>
+    </div></div>
+
+    <div class="card card-accent mb-3"><div class="card-body">
+        <h3><i class="ri-route-line"></i> Alur Menyelenggarakan PTS / PAS (Admin)</h3>
+        <ol class="text-sm">
+            <li><strong>Siapkan data master</strong>: Jurusan → Kelas → Mapel → Pengguna (guru &amp; siswa). Tugaskan mapel ke guru di Data Mapel / Pengguna.</li>
+            <li><strong>Buat Paket Ujian</strong>: menu <em>Paket Ujian</em> → isi nama (mis. “PTS Ganjil 2026/2027”), pilih jenis, tahun ajaran → <em>Buat Paket</em>.</li>
+            <li><strong>Tambah mapel</strong>: di halaman paket, bagian <em>1. Tambah Mapel Baru</em> → centang mapel yang diujikan, centang kelas peserta, isi tanggal &amp; jam awal → <em>Tambahkan Mapel</em>. Ujian per mapel dibuat otomatis.</li>
+            <li><strong>Atur jadwal</strong>: di tabel <em>Jadwal Mapel</em> ubah tanggal/jam tiap mapel → <em>Simpan Jadwal</em>. Isi <em>jam istirahat</em> di bagian Pengaturan Paket.</li>
+            <li><strong>Pasang soal &amp; aktifkan ujian</strong>: menu <em>Kelola Ujian</em> → pilih ujian mapel → pasang/generate soal → aktifkan. (Guru mapel dapat mengerjakannya sendiri.)</li>
+            <li><strong>Atur Ruang</strong>: tombol <em>Ruang</em> → tambah Ruang 01, 02, … → <em>Atur Siswa</em> (pilih kelas, centang siswa, masukkan ke ruang).</li>
+            <li><strong>Atur Pengawas</strong>: tombol <em>Pengawas</em> → pilih tanggal → pilih guru untuk tiap ruang (satu pengawas hanya satu ruang per hari) → simpan. Ganti kapan saja bila berhalangan.</li>
+            <li><strong>Siapkan akun siswa</strong>: menu <em>Cetak Kartu Ujian</em> → <em>Generate Password Unik</em> bila perlu.</li>
+            <li><strong>Cetak</strong>: <em>Cetak Kartu</em> (satu kartu semua mapel), <em>Cetak Jadwal</em>, dan <em>Berita Acara</em> per hari.</li>
+            <li><strong>Hari pelaksanaan</strong>: guru pengawas absen &amp; mengisi berita acara; Admin memantau status absen dan mengganti pengawas jika perlu.</li>
+            <li><strong>Setelah ujian</strong>: guru menilai esai, lalu rekap di <em>Histori Nilai</em> / ekspor Excel.</li>
+        </ol>
+    </div></div>
+
+    <div class="card card-accent mb-3"><div class="card-body">
+        <h3><i class="ri-book-open-line"></i> Panduan Singkat per Peran</h3>
+
+        <details @if($u->isAdmin()) open @endif>
+            <summary>Admin / Superadmin</summary>
+            <ul class="text-sm">
+                <li><strong>Data Pengguna</strong>: tambah manual atau impor Excel; reset password; nonaktifkan akun; atur izin ujian siswa.</li>
+                <li><strong>Pembatasan Ujian</strong>: tahan siswa tertentu (per jenis/mapel/rentang tanggal) dengan alasan yang tampil kepada siswa.</li>
+                <li><strong>Paket Ujian → Ruang / Pengawas</strong>: lihat alur di atas.</li>
+                <li><strong>Berita Acara</strong>: halaman <em>Pengawas</em> → tombol <em>Cetak Berita Acara</em> pada tanggal terpilih (semua ruang dalam satu hari).</li>
+            </ul>
+        </details>
+
+        <details @if($u->isGuru()) open @endif>
+            <summary>Guru</summary>
+            <ul class="text-sm">
+                <li><strong>Bank Soal</strong>: tambah soal manual atau impor; unduh template pada menu Bank Soal.</li>
+                <li><strong>Kelola Ujian</strong>: ujian hanya untuk mapel yang ditugaskan kepada Anda. Pasang soal, atur durasi, KKM, acak soal/opsi, lalu aktifkan.</li>
+                <li><strong>Pratinjau</strong> ujian sebelum diaktifkan, dan lihat <strong>Hasil</strong> untuk menilai esai serta mereset peserta bila perlu.</li>
+                <li><strong>Tugas Pengawasan</strong>: tombol <em>Absen Hadir</em> aktif hanya pada tanggal tugas. Jika tidak bisa hadir, isi alasan lewat <em>Saya Berhalangan</em> agar Admin menunjuk pengganti. Isi berita acara setelah ujian selesai.</li>
+            </ul>
+        </details>
+
+        <details @if($u->isSiswa()) open @endif>
+            <summary>Siswa</summary>
+            <ul class="text-sm">
+                <li>Masuk memakai username &amp; password pada kartu ujian. Jika lupa, minta kepada Admin/panitia.</li>
+                <li>Pada menu <em>Ujian</em>, tekan <em>Mulai</em> saat jadwal berlangsung, pastikan koneksi stabil dan jangan berpindah tab.</li>
+                <li>Jawaban tersimpan otomatis; tekan <em>Selesai</em> setelah yakin.</li>
+                <li>Kartu hilang? Cetak ulang di <em>Kartu Ujian Saya</em>; jadwal dapat dicetak di sana juga.</li>
+            </ul>
+        </details>
+    </div></div>
+
+    <div class="card card-accent mb-3"><div class="card-body">
+        <h3><i class="ri-question-line"></i> Tanya Jawab</h3>
+        <details><summary>Mapel tidak muncul di Paket Ujian?</summary>
+            <p class="text-sm">Pastikan mapel sudah ada di <em>Data Mapel</em>. Mapel yang sudah masuk paket ditandai “sudah ada” dan tidak bisa ditambahkan dua kali.</p></details>
+        <details><summary>Kartu ujian kosong / tidak ada mapel?</summary>
+            <p class="text-sm">Kartu hanya menampilkan mapel yang kelas tujuannya sama dengan kelas siswa. Cek kelas peserta pada mapel di paket tersebut.</p></details>
+        <details><summary>Siswa tidak bisa mulai ujian?</summary>
+            <p class="text-sm">Periksa: ujian sudah <em>aktif</em>, waktu sedang berlangsung, soal sudah terpasang, dan siswa tidak sedang dibatasi di menu Pembatasan Ujian.</p></details>
+        <details><summary>Muncul halaman “419 Halaman Kedaluwarsa”?</summary>
+            <p class="text-sm">Sesi habis karena halaman dibiarkan terlalu lama. Muat ulang halaman lalu login kembali.</p></details>
+        <details><summary>Pengawas berhalangan mendadak?</summary>
+            <p class="text-sm">Admin membuka <em>Paket Ujian → Pengawas</em>, memilih tanggal, mengganti nama pengawas pada ruang itu, lalu menyimpan. Absen pengganti dimulai dari awal.</p></details>
+    </div></div>
+
+    <div class="text-xs text-muted" style="text-align:center;padding:.5rem;">
+        HilalSmart · SMK Plus Al Hilal Arjawinangun
+    </div>
+</div>
+@endsection

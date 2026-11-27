@@ -14,7 +14,43 @@
     </div>
 
     <div class="card card-accent mb-3">
-        <div class="card-header"><strong>Jadwal Mapel ({{ $paket->ujian->count() }})</strong></div>
+        <div class="card-header"><strong>1. Tambah Mapel Baru ke {{ $paket->nama }}</strong></div>
+        <div class="card-body">
+            <form method="POST" action="{{ route('admin.paket-ujian.mapel.tambah', $paket) }}">
+                @csrf
+                <div class="text-sm fw-700 mb-1">Pilih mapel yang diujikan (boleh banyak)</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.35rem;max-height:240px;overflow:auto;border:1px solid var(--gray-200);border-radius:8px;padding:.6rem;margin-bottom:1rem;">
+                    @forelse($mapelList as $m)
+                        <label class="check text-sm" @if(in_array($m->id, $mapelTerpakai)) style="opacity:.5" @endif>
+                            <input type="checkbox" name="mapel_ids[]" value="{{ $m->id }}" @disabled(in_array($m->id, $mapelTerpakai))>
+                            <span>{{ $m->nama }}@if($m->jurusan) <span class="text-xs text-muted">({{ $m->jurusan->kode }})</span>@endif @if(in_array($m->id, $mapelTerpakai)) <em class="text-xs">· sudah ada</em>@endif</span>
+                        </label>
+                    @empty
+                        <div class="text-muted text-sm">Belum ada data mapel. Tambahkan di menu <a href="{{ route('admin.mapel.index') }}">Data Mapel</a>.</div>
+                    @endforelse
+                </div>
+
+                <div class="text-sm fw-700 mb-1">Kelas peserta</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.35rem;margin-bottom:1rem;">
+                    @foreach($kelasList as $k)
+                        <label class="check text-sm"><input type="checkbox" name="kelas_ids[]" value="{{ $k->id }}"><span>{{ $k->nama }}</span></label>
+                    @endforeach
+                </div>
+
+                <div class="filters" style="gap:.75rem;flex-wrap:wrap;align-items:center;">
+                    <label class="text-xs">Tanggal<br><input type="date" name="tanggal" class="form-control" required></label>
+                    <label class="text-xs">Mulai<br><input type="time" name="mulai" class="form-control" value="07:30" required></label>
+                    <label class="text-xs">Selesai<br><input type="time" name="selesai" class="form-control" value="09:00" required></label>
+                    <label class="text-xs">Durasi (menit)<br><input type="number" name="durasi" class="form-control" value="90" min="1" required style="max-width:120px;"></label>
+                    <button class="btn btn-primary" style="align-self:flex-end;"><i class="ri-add-line"></i> Tambahkan Mapel</button>
+                </div>
+                <div class="text-xs text-muted mt-1">Tanggal &amp; jam awal berlaku sama untuk semua mapel terpilih; ubah satu per satu di tabel "Jadwal Mapel" di bawah. Kelas disesuaikan otomatis dengan penugasan mapel.</div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card card-accent mb-3">
+        <div class="card-header"><strong>2. Jadwal Mapel ({{ $paket->ujian->count() }})</strong></div>
         <form method="POST" action="{{ route('admin.paket-ujian.jadwal', $paket) }}">
             @csrf @method('PUT')
             <div class="table-wrap">
@@ -75,7 +111,7 @@
     </div>
 
     <div class="card card-accent">
-        <div class="card-header"><strong>Tambah Mapel ke Paket</strong></div>
+        <div class="card-header"><strong>3. Atau Pakai Ujian yang Sudah Ada</strong></div>
         <form method="POST" action="{{ route('admin.paket-ujian.attach', $paket) }}">
             @csrf
             <div class="table-wrap">

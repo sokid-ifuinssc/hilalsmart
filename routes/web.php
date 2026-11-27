@@ -25,6 +25,7 @@ Route::middleware(['auth', 'account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/superadmin/simulasi-role', [SimulasiRoleController::class, 'switch'])->name('superadmin.simulasi-role');
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil');
+    Route::view('/tentang', 'tentang')->name('tentang');
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('/profil/password', [ProfilController::class, 'password'])->name('profil.password');
 
@@ -57,6 +58,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::put('paket-ujian/{paket}', [Admin\PaketUjianController::class, 'update'])->name('paket-ujian.update');
         Route::delete('paket-ujian/{paket}', [Admin\PaketUjianController::class, 'destroy'])->name('paket-ujian.destroy');
         Route::post('paket-ujian/{paket}/ujian', [Admin\PaketUjianController::class, 'attach'])->name('paket-ujian.attach');
+        Route::post('paket-ujian/{paket}/mapel', [Admin\PaketUjianController::class, 'tambahMapel'])->name('paket-ujian.mapel.tambah');
         Route::delete('paket-ujian/{paket}/ujian/{ujian}', [Admin\PaketUjianController::class, 'detach'])->name('paket-ujian.detach');
         Route::put('paket-ujian/{paket}/jadwal', [Admin\PaketUjianController::class, 'updateJadwal'])->name('paket-ujian.jadwal');
         Route::get('paket-ujian/{paket}/cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwal'])->name('paket-ujian.cetak-jadwal');
