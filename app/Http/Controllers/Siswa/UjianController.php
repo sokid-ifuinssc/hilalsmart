@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Jawaban;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
+use App\Services\KeamananLogService;
 use App\Services\PenilaianService;
 use Illuminate\Http\Request;
 
 class UjianController extends Controller
 {
-    public function __construct(private PenilaianService $penilaian) {}
+    public function __construct(
+        private PenilaianService $penilaian,
+        private KeamananLogService $logService
+    ) {}
 
     /** Pastikan ujian ditujukan untuk kelas siswa & sedang diaktifkan. */
     private function cekAkses(Ujian $ujian): void
@@ -189,8 +193,31 @@ class UjianController extends Controller
 
         $attempt->increment('pelanggaran');
         $max = $ujian->max_pelanggaran;
+        $dihentikan = $attempt->pelanggaran >= $max;
+        $siswa = $request->user();
 
-        if ($attempt->pelanggaran >= $max) {
+        $log = $this->logService->catatAktivitas(
+            $request,
+            'pelanggaran_ujian',
+            'ujian',
+            "{$siswa->name} melakukan pelanggaran ke-{$attempt->pelanggaran}/{$max} pada ujian {$ujian->judul}" . ($dihentikan ? ' (dihentikan otomatis)' : ''),
+            $dihentikan ? 'bahaya' : 'peringatan',
+            $siswa,
+            ['ujian_id' => $ujian->id, 'pelanggaran' => $attempt->pelanggaran, 'max' => $max]
+        );
+        $this->logService->kirimNotifikasiPerubahan(
+            $dihentikan ? 'Ujian Siswa Dihentikan Otomatis' : 'Peringatan Pelanggaran Ujian',
+            "{$siswa->name} tercatat melanggar tata tertib ({$attempt->pelanggaran}/{$max}x) pada {$ujian->judul}.",
+            $dihentikan ? 'danger' : 'warning',
+            'ujian',
+            route('ujian.hasil', $ujian),
+            'admin',
+            null,
+            $siswa,
+            $log?->id
+        );
+
+        if ($dihentikan) {
             $this->penilaian->selesaikan($attempt, "Dihentikan otomatis: {$attempt->pelanggaran}x keluar dari halaman ujian");
 
             return response()->json([

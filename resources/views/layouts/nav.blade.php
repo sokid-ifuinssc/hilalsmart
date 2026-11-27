@@ -16,6 +16,11 @@
             ['Data Kelas', 'ri-community-line', 'admin.kelas.index', 'admin.kelas.*'],
             ['Data Mapel', 'ri-book-read-line', 'admin.mapel.index', 'admin.mapel.*'],
         ]];
+        $menu[] = ['label' => 'Monitoring & Keamanan', 'items' => [
+            ['Monitoring Ruangan', 'ri-radar-line', 'admin.monitoring-ruangan.index', 'admin.monitoring-ruangan.*'],
+            ['Notifikasi Sistem', 'ri-notification-3-line', 'notifikasi.index', 'notifikasi.*'],
+            ['Log Keamanan', 'ri-shield-keyhole-line', 'admin.log-keamanan.index', 'admin.log-keamanan.*'],
+        ]];
     }
 
     if ($u->isPengajar()) {

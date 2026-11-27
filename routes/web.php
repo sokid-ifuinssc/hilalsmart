@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Guru;
 use App\Http\Controllers\KartuUjianController;
 use App\Http\Controllers\NilaiController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\SimulasiRoleController;
 use App\Http\Controllers\Siswa;
@@ -28,6 +29,12 @@ Route::middleware(['auth', 'account'])->group(function () {
     Route::view('/tentang', 'tentang')->name('tentang');
     Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('/profil/password', [ProfilController::class, 'password'])->name('profil.password');
+
+    // Notifikasi perubahan sistem & keamanan (topbar + halaman daftar)
+    Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('/notifikasi/ringkas', [NotifikasiController::class, 'ringkas'])->name('notifikasi.ringkas');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'tandaiSemuaDibaca'])->name('notifikasi.baca-semua');
+    Route::post('/notifikasi/{notifikasi}/baca', [NotifikasiController::class, 'tandaiDibaca'])->name('notifikasi.baca');
 
     // ======================= ADMIN (superadmin + guru/tendik admin) =======================
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
@@ -73,6 +80,13 @@ Route::middleware(['auth', 'account'])->group(function () {
 
         Route::get('paket-ujian/{paket}/pengawas', [Admin\PengawasController::class, 'index'])->name('paket-ujian.pengawas.index');
         Route::post('paket-ujian/{paket}/pengawas', [Admin\PengawasController::class, 'store'])->name('paket-ujian.pengawas.store');
+
+        // Monitoring Ruangan & Log Keamanan
+        Route::get('monitoring-ruangan', [Admin\MonitoringRuanganController::class, 'index'])->name('monitoring-ruangan.index');
+        Route::get('monitoring-ruangan/data', [Admin\MonitoringRuanganController::class, 'data'])->name('monitoring-ruangan.data');
+        Route::get('log-keamanan', [Admin\LogKeamananController::class, 'index'])->name('log-keamanan.index');
+        Route::get('log-keamanan/export', [Admin\LogKeamananController::class, 'export'])->name('log-keamanan.export');
+        Route::delete('log-keamanan/bersihkan', [Admin\LogKeamananController::class, 'bersihkan'])->name('log-keamanan.bersihkan');
 
         // Jurusan
         Route::get('jurusan/template', [Admin\JurusanController::class, 'template'])->name('jurusan.template');

@@ -133,7 +133,29 @@
                         @endif
                     </div>
                 </div>
-                <div class="clock" id="liveClock">--.--.--</div>
+                <div class="topbar-actions" style="display:flex;align-items:center;gap:.55rem;">
+                    @if(\Illuminate\Support\Facades\Route::has('notifikasi.ringkas'))
+                        <div class="notif-wrap" id="notifWrap">
+                            <button type="button" class="notif-btn" id="notifBellBtn" onclick="toggleDropdownNotifikasi()" aria-label="Notifikasi sistem" title="Notifikasi perubahan &amp; keamanan">
+                                <i class="ri-notification-3-line"></i>
+                                <span class="notif-badge hidden" id="notifBadge">0</span>
+                            </button>
+                            <div class="notif-dropdown hidden" id="notifDropdown">
+                                <div class="notif-dd-head">
+                                    <strong>Notifikasi</strong>
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="tandaiSemuaNotifikasiDibaca()" style="padding:.2rem .45rem;min-height:0;font-size:.73rem;">Tandai semua dibaca</button>
+                                </div>
+                                <div class="notif-dd-list" id="notifDropdownList">
+                                    <div class="text-xs text-muted" style="padding:1rem;text-align:center;">Memuat notifikasi…</div>
+                                </div>
+                                @if(\Illuminate\Support\Facades\Route::has('notifikasi.index'))
+                                    <a href="{{ route('notifikasi.index') }}" class="notif-dd-foot">Lihat semua notifikasi &rsaquo;</a>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                    <div class="clock" id="liveClock">--.--.--</div>
+                </div>
             </header>
 
             <main class="content">
@@ -201,7 +223,144 @@
                 if (box) box.textContent = f ? f.name : '';
             }
         });
+
+        @if(\Illuminate\Support\Facades\Route::has('notifikasi.ringkas'))
+        const NOTIF_RINGKAS_URL = @json(route('notifikasi.ringkas'));
+        const NOTIF_BACA_SEMUA_URL = @json(route('notifikasi.baca-semua'));
+        let notifLatestIdTerlihat = null;
+
+        /**
+         * Nama Fungsi: escapeHtmlNotif
+         * Algoritma: Mengubah karakter khusus HTML menjadi entitas aman untuk mencegah XSS di dropdown/toast notifikasi.
+         */
+        function escapeHtmlNotif(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        /**
+         * Nama Fungsi: toggleDropdownNotifikasi
+         * Algoritma: Membuka/menutup panel dropdown lonceng notifikasi dan memuat data terbaru saat dibuka.
+         */
+        function toggleDropdownNotifikasi() {
+            const dd = document.getElementById('notifDropdown');
+            if (!dd) return;
+            const akanBuka = dd.classList.contains('hidden');
+            dd.classList.toggle('hidden');
+            if (akanBuka) muatRingkasanNotifikasi(false);
+        }
+
+        document.addEventListener('click', function (e) {
+            const wrap = document.getElementById('notifWrap');
+            const dd = document.getElementById('notifDropdown');
+            if (wrap && dd && !wrap.contains(e.target)) dd.classList.add('hidden');
+        });
+
+        /**
+         * Nama Fungsi: tampilkanToastNotifikasi
+         * Algoritma: Membuat kartu toast mengambang di pojok kanan bawah selama 6 detik ketika ada notifikasi perubahan/keamanan baru.
+         */
+        function tampilkanToastNotifikasi(item) {
+            const stack = document.getElementById('notifToastStack');
+            if (!stack || !item) return;
+            const toast = document.createElement('div');
+            toast.className = `notif-toast notif-toast-${escapeHtmlNotif(item.tipe || 'info')}`;
+            toast.innerHTML = `
+                <div style="flex:1;min-width:0;">
+                    <div class="fw-700 text-sm">${escapeHtmlNotif(item.judul)}</div>
+                    <div class="text-xs text-muted">${escapeHtmlNotif(item.pesan)}</div>
+                </div>
+                <button type="button" class="btn-icon" style="width:24px;height:24px;font-size:.85rem;" onclick="this.parentElement.remove()">&times;</button>
+            `;
+            stack.appendChild(toast);
+            setTimeout(() => toast.remove(), 6000);
+        }
+
+        /**
+         * Nama Fungsi: renderDropdownNotifikasi
+         * Algoritma: Memperbarui angka badge merah pada ikon lonceng dan mengisi daftar notifikasi terbaru di dropdown.
+         */
+        function renderDropdownNotifikasi(data) {
+            const badge = document.getElementById('notifBadge');
+            const list = document.getElementById('notifDropdownList');
+            if (badge) {
+                const cnt = Number(data.unread_count || 0);
+                badge.textContent = cnt > 99 ? '99+' : String(cnt);
+                badge.classList.toggle('hidden', cnt <= 0);
+            }
+            if (list) {
+                const items = data.items || [];
+                if (!items.length) {
+                    list.innerHTML = '<div class="text-xs text-muted" style="padding:1rem;text-align:center;">Belum ada notifikasi.</div>';
+                    return;
+                }
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                list.innerHTML = items.map(it => `
+                    <form method="POST" action="${escapeHtmlNotif(it.baca_url)}" class="notif-dd-item ${it.dibaca ? '' : 'unread'}">
+                        <input type="hidden" name="_token" value="${escapeHtmlNotif(csrf)}">
+                        <button type="submit" class="notif-dd-btn">
+                            <div class="notif-dd-top">
+                                <strong>${escapeHtmlNotif(it.judul)}</strong>
+                                <span class="text-xs text-muted">${escapeHtmlNotif(it.waktu)}</span>
+                            </div>
+                            <div class="text-xs text-muted">${escapeHtmlNotif(it.pesan)}</div>
+                        </button>
+                    </form>
+                `).join('');
+            }
+        }
+
+        /**
+         * Nama Fungsi: muatRingkasanNotifikasi
+         * Algoritma:
+         * 1. Ambil JSON ringkasan notifikasi dari endpoint `notifikasi.ringkas`.
+         * 2. Perbarui badge & daftar dropdown lewat `renderDropdownNotifikasi()`.
+         * 3. Jika polling mendeteksi `latest_id` lebih besar dari sebelumnya, tampilkan toast notifikasi baru.
+         */
+        async function muatRingkasanNotifikasi(izinkanToast = true) {
+            try {
+                const res = await fetch(NOTIF_RINGKAS_URL, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const d = await res.json();
+                renderDropdownNotifikasi(d);
+
+                const terbaruId = Number(d.latest_id || 0);
+                if (notifLatestIdTerlihat !== null && izinkanToast && terbaruId > notifLatestIdTerlihat) {
+                    const baru = (d.items || []).filter(i => Number(i.id) > notifLatestIdTerlihat && !i.dibaca).slice(0, 2);
+                    baru.forEach(tampilkanToastNotifikasi);
+                }
+                if (terbaruId > 0 || notifLatestIdTerlihat === null) {
+                    notifLatestIdTerlihat = terbaruId;
+                }
+            } catch (e) { /* abaikan saat offline */ }
+        }
+
+        /**
+         * Nama Fungsi: tandaiSemuaNotifikasiDibaca
+         * Algoritma: Mengirim POST JSON ke endpoint `notifikasi.baca-semua`, lalu memuat ulang badge menjadi 0.
+         */
+        async function tandaiSemuaNotifikasiDibaca() {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            try {
+                await fetch(NOTIF_BACA_SEMUA_URL, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                });
+                muatRingkasanNotifikasi(false);
+            } catch (e) {}
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            muatRingkasanNotifikasi(false);
+            setInterval(() => {
+                if (document.visibilityState === 'visible') muatRingkasanNotifikasi(true);
+            }, 20000);
+        });
+        @endif
     </script>
+    @if(\Illuminate\Support\Facades\Route::has('notifikasi.ringkas'))
+        <div class="notif-toast-stack" id="notifToastStack" aria-live="polite"></div>
+    @endif
+
     @stack('scripts')
 </body>
 </html>

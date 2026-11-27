@@ -59,6 +59,7 @@
                 <li>Membuat <strong>Paket Ujian</strong>, memilih mapel, mengatur jadwal &amp; jam istirahat.</li>
                 <li>Mengatur <strong>Ruang</strong> dan penempatan siswa, menetapkan/mengganti <strong>Pengawas</strong> per hari.</li>
                 <li>Mencetak <strong>Kartu Ujian</strong>, <strong>Jadwal</strong>, dan <strong>Berita Acara</strong> harian.</li>
+                <li>Memantau pelaksanaan secara langsung lewat <strong>Monitoring Ruangan</strong> (status pengawas hijau/merah, ruangan kosong, peserta hadir/mengerjakan/selesai), menerima <strong>Notifikasi</strong> perubahan, serta memeriksa <strong>Log Keamanan</strong> (IP, ISP, lokasi, perangkat).</li>
                 <li>Mengatur <strong>Pembatasan Ujian</strong> (siswa yang belum boleh mengikuti ujian, misal kendala administrasi).</li>
             </ul>
         </div>
@@ -101,7 +102,7 @@
             <li><strong>Atur Pengawas</strong>: tombol <em>Pengawas</em> → pilih tanggal → pilih guru untuk tiap ruang (satu pengawas hanya satu ruang per hari) → simpan. Ganti kapan saja bila berhalangan.</li>
             <li><strong>Siapkan akun siswa</strong>: menu <em>Cetak Kartu Ujian</em> → <em>Generate Password Unik</em> bila perlu.</li>
             <li><strong>Cetak</strong>: <em>Cetak Kartu</em> (satu kartu semua mapel), <em>Cetak Jadwal</em>, dan <em>Berita Acara</em> per hari.</li>
-            <li><strong>Hari pelaksanaan</strong>: guru pengawas absen &amp; mengisi berita acara; Admin memantau status absen dan mengganti pengawas jika perlu.</li>
+            <li><strong>Hari pelaksanaan</strong>: guru pengawas absen &amp; mengisi berita acara; Admin memantau lewat <strong>Monitoring Ruangan</strong> (kotak hijau bila sudah ada pengawas, merah bila belum/berhalangan), melihat peserta hadir/mengerjakan/selesai, dan segera mengganti pengawas bila ada notifikasi berhalangan.</li>
             <li><strong>Setelah ujian</strong>: guru menilai esai, lalu rekap di <em>Histori Nilai</em> / ekspor Excel.</li>
         </ol>
     </div></div>
@@ -118,6 +119,9 @@
                 <li><strong>Jadwal Serempak</strong> (menu Ujian &amp; Penilaian): mengubah tanggal/jam banyak ujian satu jenis sekaligus. Untuk PTS/PAS, cukup atur jadwal langsung di halaman Paket Ujian.</li>
                 <li><strong>Cetak Jadwal</strong>: tombol <em>Cetak Jadwal</em> di halaman Paket Ujian atau Cetak Kartu Ujian; istirahat tampil otomatis sesuai pengaturan paket.</li>
                 <li><strong>Berita Acara</strong>: halaman <em>Pengawas</em> → tombol <em>Cetak Berita Acara</em> pada tanggal terpilih (semua ruang dalam satu hari).</li>
+                <li><strong>Monitoring Ruangan</strong> (menu Monitoring &amp; Keamanan): pantau ruangan kosong atau terisi, status pengawas (<span class="text-green fw-600">kotak hijau</span> = ada pengawas, <span class="text-red fw-600">kotak merah</span> = belum ada pengawas / berhalangan), diagram persentase kehadiran &amp; progres, serta daftar nama peserta yang sedang mengerjakan, sudah selesai, dan belum mulai.</li>
+                <li><strong>Notifikasi Perubahan &amp; Lonceng Topbar</strong>: setiap perubahan data, penugasan/berhalangan pengawas, atau pelanggaran ujian memunculkan notifikasi di lonceng kanan atas dan halaman <em>Notifikasi Sistem</em>.</li>
+                <li><strong>Log Keamanan</strong>: merekam seluruh aktivitas pengguna, gagal login berulang, dan akses halaman beserta alamat IP, <strong>ISP</strong>, lokasi perkiraan, indikasi proxy/VPN, serta jenis perangkat, OS, dan browser (dapat diekspor CSV).</li>
             </ul>
         </details>
 
@@ -144,6 +148,10 @@
 
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-question-line"></i> Tanya Jawab</h3>
+        <details><summary>Bagaimana cara melihat pengawas ruangan yang kosong atau peserta yang sedang ujian?</summary>
+            <p class="text-sm">Buka menu <em>Monitoring Ruangan</em>. Ruangan dengan kotak <strong>merah</strong> berarti belum memiliki pengawas atau pengawasnya berhalangan; kotak <strong>hijau</strong> berarti pengawas sudah ditetapkan. Klik <em>Lihat Peserta</em> pada kotak ruangan untuk melihat daftar nama yang hadir, sedang mengerjakan, sudah selesai, atau belum mulai.</p></details>
+        <details><summary>Bagaimana mengecek keamanan &amp; siapa yang mengakses sistem?</summary>
+            <p class="text-sm">Buka menu <em>Log Keamanan</em> untuk melihat waktu akses, pengguna, aktivitas, alamat IP, ISP jaringan, lokasi perkiraan, perangkat/OS/browser, serta riwayat gagal login atau pelanggaran ujian. Gunakan tombol <em>Ekspor CSV</em> untuk arsip audit.</p></details>
         <details><summary>Mapel tidak muncul di Paket Ujian?</summary>
             <p class="text-sm">Pastikan mapel sudah ada di <em>Data Mapel</em>. Mapel yang sudah masuk paket ditandai “sudah ada” dan tidak bisa ditambahkan dua kali.</p></details>
         <details><summary>Kartu ujian kosong / tidak ada mapel?</summary>
@@ -159,6 +167,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Menambahkan <strong>Monitoring Ruangan</strong> (diagram persentase, kotak hijau/merah pengawas, detail peserta), <strong>Notifikasi Perubahan</strong> otomatis di topbar &amp; halaman notifikasi, serta <strong>Log Keamanan Lengkap</strong> (IP, ISP, lokasi, perangkat, OS, browser, ekspor CSV).</li>
             <li><strong>27 Nov 2026</strong> — Halaman Tentang Aplikasi; tambah mapel langsung di Paket Ujian (banyak mapel sekaligus); pembersihan fitur lama (cetak jadwal per jenis dipindah ke Paket Ujian).</li>
             <li><strong>27 Nov 2026</strong> — Paket Ujian: satu kartu per siswa untuk semua mapel, cetak jadwal dengan istirahat, ruang &amp; penempatan siswa, jadwal pengawas, absen pengawas, berita acara harian.</li>
         </ul>
