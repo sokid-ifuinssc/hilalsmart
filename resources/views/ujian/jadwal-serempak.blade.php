@@ -40,9 +40,6 @@
             </form>
 
             <div class="actions">
-                <a href="{{ route('ujian.cetak-jadwal', ['jenis' => $jenisTerpilih, 'kelas' => request('kelas')]) }}" class="btn btn-outline btn-sm" target="_blank">
-                    <i class="ri-printer-line"></i> Cetak Jadwal {{ $jenisTerpilih }}
-                </a>
                 <a href="{{ route('ujian.create', ['jenis' => $jenisTerpilih]) }}" class="btn btn-primary btn-sm">
                     <i class="ri-add-line"></i> Tambah Ujian {{ $jenisTerpilih }}
                 </a>

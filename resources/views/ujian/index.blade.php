@@ -40,9 +40,11 @@
                 <a href="{{ route('ujian.jadwal-serempak', array_filter(['jenis' => request('jenis')])) }}" class="btn btn-outline btn-sm">
                     <i class="ri-calendar-event-line"></i> Atur Jadwal Serempak
                 </a>
-                <a href="{{ route('ujian.cetak-jadwal', array_filter(['jenis' => request('jenis') ?: 'PTS'])) }}" class="btn btn-soft btn-sm" target="_blank">
-                    <i class="ri-printer-line"></i> Cetak Jadwal
-                </a>
+                @if(auth()->user()->isAdmin())
+                    <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-soft btn-sm">
+                        <i class="ri-stack-line"></i> Paket Ujian &amp; Cetak Jadwal
+                    </a>
+                @endif
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin.kartu-ujian.index', array_filter(['jenis' => request('jenis')])) }}" class="btn btn-yellow btn-sm">
                         <i class="ri-id-card-line"></i> Cetak Kartu Ujian

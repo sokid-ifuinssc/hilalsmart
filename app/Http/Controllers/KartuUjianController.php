@@ -52,7 +52,6 @@ class KartuUjianController extends Controller
             'paketList' => $paketList,
             'paket' => $paket,
             'ujianAktif' => $ujianAktif,
-            'kelasIdsUjian' => $kelasIdsUjian,
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
             'ruangList' => $paket ? $paket->ruang()->get() : collect(),
             'siswaList' => $siswaList,

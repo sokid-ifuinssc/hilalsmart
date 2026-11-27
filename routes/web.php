@@ -110,7 +110,6 @@ Route::middleware(['auth', 'account'])->group(function () {
         // Ujian
         Route::get('ujian/jadwal-serempak', [UjianController::class, 'jadwalSerempak'])->name('ujian.jadwal-serempak');
         Route::put('ujian/jadwal-serempak', [UjianController::class, 'updateJadwalSerempak'])->name('ujian.jadwal-serempak.update');
-        Route::get('ujian/cetak-jadwal', [UjianController::class, 'cetakJadwal'])->name('ujian.cetak-jadwal');
         Route::patch('ujian/{ujian}/toggle', [UjianController::class, 'toggle'])->name('ujian.toggle');
         Route::get('ujian/{ujian}/preview', [UjianController::class, 'preview'])->name('ujian.preview');
         Route::get('ujian/{ujian}/soal', [UjianController::class, 'soal'])->name('ujian.soal');

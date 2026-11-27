@@ -160,7 +160,7 @@ class UjianController extends Controller
                 $judulDasar = trim($data['judul']);
                 $judulUjian = Str::contains(mb_strtolower($judulDasar), mb_strtolower($m->nama))
                     ? $judulDasar
-                    : "{$judulDasar} — {$m->nama}";
+                    : "{$judulDasar} â€” {$m->nama}";
 
                 // Tentukan kelas tujuan untuk mapel ini
                 $targetKelasIds = $kelasIds;
@@ -588,24 +588,4 @@ class UjianController extends Controller
 
         return back()->with('success', "Jadwal untuk {$count} mata pelajaran berhasil diperbarui.");
     }
-
-    public function cetakJadwal(Request $request)
-    {
-        $user = auth()->user();
-        $jenisList = Ujian::JENIS;
-        $jenisTerpilih = $request->get('jenis', 'PTS');
-
-        $ujianList = Ujian::with(['mapel', 'kelas'])
-            ->dapatDikelola($user)
-            ->where('jenis', $jenisTerpilih)
-            ->when($request->kelas, fn ($q, $v) => $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', $v)))
-            ->orderBy('waktu_mulai')
-            ->get();
-
-        $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
-        $kelasAktif = $request->kelas ? Kelas::find((int) $request->kelas) : null;
-
-        return view('ujian.cetak-jadwal', compact('ujianList', 'jenisList', 'jenisTerpilih', 'kelasList', 'kelasAktif'));
-    }
 }
-
