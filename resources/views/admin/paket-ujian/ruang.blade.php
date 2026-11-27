@@ -5,9 +5,21 @@
 @section('page-subtitle', $paket->nama)
 
 @section('content')
-    <div class="flex gap-2 mb-3 wrap">
-        <a href="{{ route('admin.paket-ujian.show', $paket) }}" class="btn btn-ghost btn-sm"><i class="ri-arrow-left-line"></i> Paket</a>
-        <a href="{{ route('admin.paket-ujian.pengawas.index', $paket) }}" class="btn btn-soft btn-sm"><i class="ri-user-star-line"></i> Atur Pengawas</a>
+    <div class="flex items-center justify-between gap-2 mb-3 wrap">
+        <div class="flex gap-2 wrap">
+            <a href="{{ route('admin.paket-ujian.show', $paket) }}" class="btn btn-ghost btn-sm"><i class="ri-arrow-left-line"></i> Paket Ujian</a>
+            <a href="{{ route('admin.paket-ujian.pengawas.index', $paket) }}" class="btn btn-soft btn-sm"><i class="ri-user-star-line"></i> Atur Pengawas</a>
+            <a href="{{ route('admin.monitoring-ruangan.index', ['paket_id' => $paket->id]) }}" class="btn btn-outline btn-sm"><i class="ri-radar-line"></i> Monitoring Ruangan</a>
+        </div>
+        @if(($paketList ?? collect())->count() > 1)
+            <form method="GET" action="{{ route('admin.ruang-ujian.index') }}" class="filters">
+                <select name="paket_id" class="form-select" onchange="this.form.submit()">
+                    @foreach($paketList as $p)
+                        <option value="{{ $p->id }}" @selected($p->id === $paket->id)>Paket: {{ $p->nama }}</option>
+                    @endforeach
+                </select>
+            </form>
+        @endif
     </div>
 
     <div class="card card-accent mb-3">

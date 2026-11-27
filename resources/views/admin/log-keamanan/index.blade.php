@@ -105,6 +105,21 @@
                             str_contains((string) $row->perangkat, 'Bot') => 'ri-robot-line',
                             default => 'ri-computer-line',
                         };
+                        $detailLog = [
+                            'waktu' => $row->created_at?->format('d/m/Y H:i:s'),
+                            'pengguna' => ($row->nama_pengguna ?: 'Tamu') . ' (' . ($row->username ?: '-') . ')',
+                            'aksi' => $row->aksi . ' [' . $row->level . ']',
+                            'deskripsi' => $row->deskripsi,
+                            'url' => $row->method . ' ' . $row->url,
+                            'ip' => $row->ip_address,
+                            'isp' => $row->isp,
+                            'as_org' => $row->as_org,
+                            'lokasi' => $row->lokasi,
+                            'perangkat' => $row->perangkat . ' / ' . $row->sistem_operasi . ' / ' . $row->browser,
+                            'user_agent' => $row->user_agent,
+                            'referer' => $row->referer,
+                            'metadata' => $row->metadata,
+                        ];
                     @endphp
                     <tr>
                         <td class="nowrap text-xs">
@@ -152,21 +167,7 @@
                         </td>
                         <td class="text-right">
                             <button type="button" class="btn btn-soft btn-sm"
-                                onclick='bukaModalLogDetail(@json([
-                                    "waktu" => $row->created_at?->format("d/m/Y H:i:s"),
-                                    "pengguna" => ($row->nama_pengguna ?: "Tamu") . " (" . ($row->username ?: "-") . ")",
-                                    "aksi" => $row->aksi . " [" . $row->level . "]",
-                                    "deskripsi" => $row->deskripsi,
-                                    "url" => $row->method . " " . $row->url,
-                                    "ip" => $row->ip_address,
-                                    "isp" => $row->isp,
-                                    "as_org" => $row->as_org,
-                                    "lokasi" => $row->lokasi,
-                                    "perangkat" => $row->perangkat . " / " . $row->sistem_operasi . " / " . $row->browser,
-                                    "user_agent" => $row->user_agent,
-                                    "referer" => $row->referer,
-                                    "metadata" => $row->metadata,
-                                ]))'>
+                                onclick='bukaModalLogDetail(@json($detailLog))'>
                                 <i class="ri-eye-line"></i> Detail
                             </button>
                         </td>

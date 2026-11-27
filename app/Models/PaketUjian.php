@@ -48,7 +48,7 @@ class PaketUjian extends Model
     /** Daftar tanggal (Y-m-d) pelaksanaan berdasarkan jadwal mapel. */
     public function tanggalPelaksanaan(): array
     {
-        return $this->ujian->map(fn ($u) => $u->waktu_mulai->toDateString())->unique()->sort()->values()->all();
+        return $this->ujian->map(fn ($u) => $u->waktu_mulai?->toDateString())->filter()->unique()->sort()->values()->all();
     }
 
     /**

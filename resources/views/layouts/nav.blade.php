@@ -9,7 +9,8 @@
     if ($u->isAdmin()) {
         $menu[] = ['label' => 'Master Data', 'items' => [
             ['Data Pengguna', 'ri-group-line', 'admin.pengguna.index', 'admin.pengguna.*'],
-            ['Paket Ujian', 'ri-stack-line', 'admin.paket-ujian.index', 'admin.paket-ujian.*'],
+            ['Paket Ujian', 'ri-stack-line', 'admin.paket-ujian.index', ['admin.paket-ujian.index', 'admin.paket-ujian.show', 'admin.paket-ujian.pengawas.*']],
+            ['Kelola Ruangan', 'ri-building-2-line', 'admin.ruang-ujian.index', ['admin.ruang-ujian.*', 'admin.paket-ujian.ruang.*']],
             ['Cetak Kartu Ujian', 'ri-id-card-line', 'admin.kartu-ujian.index', 'admin.kartu-ujian.*'],
             ['Pembatasan Ujian', 'ri-forbid-line', 'admin.pembatasan-ujian.index', 'admin.pembatasan-ujian.*'],
             ['Data Jurusan', 'ri-git-branch-line', 'admin.jurusan.index', 'admin.jurusan.*'],
@@ -55,7 +56,7 @@
     <div class="nav-label">{{ $group['label'] }}</div>
     @foreach($group['items'] as [$label, $icon, $route, $pattern])
         @continue(! \Illuminate\Support\Facades\Route::has($route))
-        <a href="{{ route($route) }}" class="{{ request()->routeIs($pattern) ? 'active' : '' }}">
+        <a href="{{ route($route) }}" class="{{ request()->routeIs(...(array) $pattern) ? 'active' : '' }}">
             <i class="{{ $icon }}"></i>
             <span>{{ $label }}</span>
         </a>

@@ -44,7 +44,7 @@
                             <option value="">Semua Mapel Hari Ini ({{ $ringkasan['ujian_hari']->count() }})</option>
                             @foreach($ringkasan['ujian_hari'] as $u)
                                 <option value="{{ $u->id }}" @selected($ringkasan['ujian_terpilih_id'] === $u->id)>
-                                    {{ $u->waktu_mulai->format('H:i') }} — {{ $u->mapel?->nama ?? $u->judul }}
+                                    {{ $u->waktu_mulai?->format('H:i') ?? '-' }} — {{ $u->mapel?->nama ?? $u->judul }}
                                 </option>
                             @endforeach
                         </select>
@@ -334,15 +334,23 @@
 @endsection
 
 @if($paket)
-@push('scripts')
-<script>
-    window.__monitoringData = @json($ringkasan['ruangan'] ?? []);
-    const MONITORING_DATA_URL = @json(route('admin.monitoring-ruangan.data', array_filter([
+@php
+    $ruanganJson = $ringkasan['ruangan'] ?? [];
+    $monitoringDataUrl = route('admin.monitoring-ruangan.data', array_filter([
         'paket_id' => $paket->id,
         'tanggal' => $ringkasan['tanggal_aktif'] ?? null,
         'ujian_id' => $ringkasan['ujian_terpilih_id'] ?? null,
-    ])));
-    const PENGAWAS_EDIT_URL = @json(route('admin.paket-ujian.pengawas.index', ['paket' => $paket, 'tanggal' => $ringkasan['tanggal_aktif'] ?? null]));
+    ]));
+    $pengawasEditUrl = route('admin.paket-ujian.pengawas.index', array_filter([
+        'paket' => $paket,
+        'tanggal' => $ringkasan['tanggal_aktif'] ?? null,
+    ]));
+@endphp
+@push('scripts')
+<script>
+    window.__monitoringData = @json($ruanganJson);
+    const MONITORING_DATA_URL = @json($monitoringDataUrl);
+    const PENGAWAS_EDIT_URL = @json($pengawasEditUrl);
     let modalRuangAktifId = null;
 
     /**

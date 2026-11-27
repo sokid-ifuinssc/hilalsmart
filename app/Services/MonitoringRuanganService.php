@@ -227,11 +227,11 @@ class MonitoringRuanganService
         $attempts = $attemptsSiswa->filter(fn (UjianPeserta $a) => in_array($a->ujian_id, $relevanIds, true))->values();
 
         $sedang = $attempts->first(
-            fn (UjianPeserta $a) => $a->status === 'berlangsung' && now()->lte($a->batas_at->copy()->addSeconds(15))
+            fn (UjianPeserta $a) => $a->status === 'berlangsung' && $a->batas_at && now()->lte($a->batas_at->copy()->addSeconds(15))
         );
         $selesai = $attempts->first(
             fn (UjianPeserta $a) => $a->status === 'selesai'
-                || ($a->status === 'berlangsung' && now()->gt($a->batas_at->copy()->addSeconds(15)))
+                || ($a->status === 'berlangsung' && $a->batas_at && now()->gt($a->batas_at->copy()->addSeconds(15)))
         );
 
         $aktif = $sedang ?? $selesai;

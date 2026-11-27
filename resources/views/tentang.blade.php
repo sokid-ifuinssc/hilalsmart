@@ -98,7 +98,7 @@
             <li><strong>Tambah mapel</strong>: di halaman paket, bagian <em>1. Tambah Mapel Baru</em> → centang mapel yang diujikan, centang kelas peserta, isi tanggal &amp; jam awal → <em>Tambahkan Mapel</em>. Ujian per mapel dibuat otomatis.</li>
             <li><strong>Atur jadwal</strong>: di tabel <em>Jadwal Mapel</em> ubah tanggal/jam tiap mapel → <em>Simpan Jadwal</em>. Isi <em>jam istirahat</em> di bagian Pengaturan Paket.</li>
             <li><strong>Pasang soal &amp; aktifkan ujian</strong>: menu <em>Kelola Ujian</em> → pilih ujian mapel → pasang/generate soal → aktifkan. (Guru mapel dapat mengerjakannya sendiri.)</li>
-            <li><strong>Atur Ruang</strong>: tombol <em>Ruang</em> → tambah Ruang 01, 02, … → <em>Atur Siswa</em> (pilih kelas, centang siswa, masukkan ke ruang).</li>
+            <li><strong>Atur Ruang</strong>: lewat menu sidebar <em>Kelola Ruangan</em> (atau tombol <em>Ruang</em> di halaman Paket) → tambah Ruang 01, 02, … → <em>Atur Siswa</em> (pilih kelas, centang siswa, masukkan ke ruang).</li>
             <li><strong>Atur Pengawas</strong>: tombol <em>Pengawas</em> → pilih tanggal → pilih guru untuk tiap ruang (satu pengawas hanya satu ruang per hari) → simpan. Ganti kapan saja bila berhalangan.</li>
             <li><strong>Siapkan akun siswa</strong>: menu <em>Cetak Kartu Ujian</em> → <em>Generate Password Unik</em> bila perlu.</li>
             <li><strong>Cetak</strong>: <em>Cetak Kartu</em> (satu kartu semua mapel), <em>Cetak Jadwal</em>, dan <em>Berita Acara</em> per hari.</li>
@@ -168,6 +168,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>27 Nov 2026</strong> — Menambahkan menu langsung <strong>Kelola Ruangan</strong> di sidebar (Master Data) + perbaikan bug Blade 500 pada halaman <em>Log Keamanan</em> dan <em>Monitoring Ruangan</em>.</li>
             <li><strong>27 Nov 2026</strong> — Penambahan isian <strong>NISN / NIS</strong> siswa (form, pencarian, impor/ekspor Excel); Kartu Ujian menampilkan isian NISN/NIS tersebut dan hanya memakai logo SMK.</li>
             <li><strong>27 Nov 2026</strong> — Kartu ujian dibuat ringkas (tanpa tabel jadwal di kartu); format <strong>Cetak Jadwal</strong> diperbarui mengikuti format resmi kop surat &amp; matriks tingkat/jurusan sekolah dengan baris istirahat kuning.</li>
             <li><strong>27 Nov 2026</strong> — Penyederhanaan menu <strong>Pembatasan Ujian</strong>: langsung menampilkan daftar seluruh siswa (filter kelas &amp; pencarian nama/NIS) dengan tombol 1-klik <em>Batasi / Izinkan</em> serta aksi massal.</li>

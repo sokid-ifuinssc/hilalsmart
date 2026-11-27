@@ -9,15 +9,46 @@ use App\Models\RuangUjian;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class RuangUjianController extends Controller
 {
+    /**
+     * Nama Fungsi: masuk (Pintas Menu Langsung Kelola Ruangan)
+     * Algoritma:
+     * 1. Cek kesiapan tabel `paket_ujian` dan `ruang_ujian`; bila belum ada, redirect ke dashboard dengan pesan migrasi.
+     * 2. Cari paket sesuai `paket_id` atau paket ujian terbaru.
+     * 3. Jika paket ditemukan, arahkan ke halaman manajemen ruang paket tersebut; jika belum ada paket, arahkan ke Paket Ujian dengan peringatan.
+     */
+    public function masuk(Request $request)
+    {
+        if (! Schema::hasTable('paket_ujian') || ! Schema::hasTable('ruang_ujian')) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Tabel ruang ujian belum tersedia. Jalankan "php artisan migrate --force" di server.');
+        }
+
+        $paket = ($request->filled('paket_id') ? PaketUjian::find((int) $request->input('paket_id')) : null)
+            ?? PaketUjian::orderByDesc('id')->first();
+
+        if (! $paket) {
+            return redirect()->route('admin.paket-ujian.index')
+                ->with('warning', 'Buat Paket Ujian terlebih dahulu sebelum mengelola ruangan.');
+        }
+
+        return redirect()->route('admin.paket-ujian.ruang.index', $paket);
+    }
+
+    /**
+     * Nama Fungsi: index
+     * Algoritma: Muat daftar seluruh ruang beserta siswa & kelasnya pada paket aktif, total siswa terpasang, dan daftar seluruh paket untuk dropdown pindah cepat.
+     */
     public function index(PaketUjian $paket)
     {
         $ruang = $paket->ruang()->with('siswa.kelas')->get();
         $sudahDitempatkan = DB::table('ruang_ujian_siswa')->where('paket_ujian_id', $paket->id)->count();
+        $paketList = PaketUjian::orderByDesc('id')->get(['id', 'nama', 'jenis']);
 
-        return view('admin.paket-ujian.ruang', compact('paket', 'ruang', 'sudahDitempatkan'));
+        return view('admin.paket-ujian.ruang', compact('paket', 'ruang', 'sudahDitempatkan', 'paketList'));
     }
 
     public function store(Request $request, PaketUjian $paket)

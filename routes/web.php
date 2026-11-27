@@ -72,6 +72,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::put('paket-ujian/{paket}/jadwal', [Admin\PaketUjianController::class, 'updateJadwal'])->name('paket-ujian.jadwal');
         Route::get('paket-ujian/{paket}/cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwal'])->name('paket-ujian.cetak-jadwal');
 
+        Route::get('ruang-ujian', [Admin\RuangUjianController::class, 'masuk'])->name('ruang-ujian.index');
         Route::get('paket-ujian/{paket}/ruang', [Admin\RuangUjianController::class, 'index'])->name('paket-ujian.ruang.index');
         Route::post('paket-ujian/{paket}/ruang', [Admin\RuangUjianController::class, 'store'])->name('paket-ujian.ruang.store');
         Route::get('paket-ujian/{paket}/ruang/{ruang}', [Admin\RuangUjianController::class, 'show'])->name('paket-ujian.ruang.show');
