@@ -214,7 +214,7 @@ class User extends Authenticatable
     /** Siswa tidak diizinkan mengubah username & password sendiri (dikelola Admin/Superadmin). */
     public function canChangeOwnCredentials(): bool
     {
-        return $this->role !== self::ROLE_SISWA;
+        return $this->role !== self::ROLE_SISWA && ! $this->isSiswa();
     }
 
     /**

@@ -23,9 +23,12 @@
                     <form action="{{ route('profil.update') }}" method="POST">
                         @csrf @method('PUT')
                         <div class="form-group">
-                            <label class="form-label">{{ $user->label_nomor_induk }} (Username)</label>
-                            <input type="text" class="form-control mono" value="{{ $user->username }}" readonly>
-                            @if($user->isSiswa())
+                            <label class="form-label" for="username">{{ $user->label_nomor_induk }} (Username) @if($user->canChangeOwnCredentials())<span class="req">*</span>@endif</label>
+                            @if($user->canChangeOwnCredentials())
+                                <input type="text" id="username" name="username" class="form-control mono @error('username') is-invalid @enderror" value="{{ old('username', $user->username) }}" required maxlength="50" autocapitalize="none">
+                                <div class="form-hint">Dipakai untuk login. Huruf, angka, titik, strip, atau garis bawah. Perubahan otomatis tersimpan.</div>
+                            @else
+                                <input type="text" id="username" class="form-control mono" value="{{ $user->username }}" readonly>
                                 <div class="form-hint">Username dan kata sandi akun siswa diatur sepenuhnya oleh Admin / Superadmin.</div>
                             @endif
                         </div>
@@ -76,7 +79,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="password_baru">Kata sandi baru <span class="req">*</span></label>
-                                <input type="password" id="password_baru" name="password" class="form-control @error('password') is-invalid @enderror" required minlength="8" autocomplete="new-password">
+                                <input type="password" id="password_baru" name="password" class="form-control @error('password') is-invalid @enderror" required minlength="8" maxlength="100" autocomplete="new-password">
                                 <div class="form-hint">Minimal 8 karakter, mengandung huruf dan angka.</div>
                             </div>
                             <div class="form-group">

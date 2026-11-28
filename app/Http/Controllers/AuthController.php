@@ -6,6 +6,7 @@ use App\Services\KeamananLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -24,7 +25,7 @@ class AuthController extends Controller
      * 2. Periksa pembatasan percobaan (rate limiter 5x); jika diblokir, catat log bahaya & kirim notifikasi admin.
      * 3. Verifikasi kredensial via `Auth::attempt`; jika gagal, catat log `login_gagal` dan beri peringatan bila berulang.
      * 4. Tolak akun nonaktif dengan log `login_nonaktif`.
-     * 5. Regenerasi sesi, simpan `last_login_at`, catat log `login` sukses lengkap dengan IP/ISP/perangkat.
+     * 5. Regenerasi sesi, simpan `last_login_at` sekaligus sinkronkan `password_plain` bila belum tercatat atau berbeda, lalu catat log `login` sukses lengkap dengan IP/ISP/perangkat.
      */
     public function login(Request $request)
     {
@@ -120,7 +121,12 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
+        $syncLogin = ['last_login_at' => now()];
+        if (Schema::hasColumn('users', 'password_plain') && $user->password_plain !== $data['password']) {
+            $syncLogin['password_plain'] = mb_substr((string) $data['password'], 0, 100);
+        }
+        $user->forceFill($syncLogin)->saveQuietly();
 
         $this->logService->catatAktivitas(
             $request,

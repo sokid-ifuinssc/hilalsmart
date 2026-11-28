@@ -171,6 +171,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>28 Nov 2026</strong> &mdash; Data Pengguna untuk Admin &amp; Superadmin kini selalu menampilkan <strong>username dan password terbaru</strong> setiap pengguna (baik saat diubah oleh Admin/Superadmin, diubah sendiri oleh Guru/Tendik/Admin di <em>Profil Saya</em>, maupun tersinkron otomatis saat login), sedangkan akun <strong>Siswa</strong> tetap terkunci dan tidak dapat mengubah username maupun password sendiri.</li>
             <li><strong>28 Nov 2026</strong> &mdash; Menambahkan tombol <strong>Hapus</strong> satuan, <strong>Hapus Terpilih</strong> massal, dan tombol <strong>Edit</strong> langsung di panel <em>Pilih dari Bank Soal</em> pada halaman <em>Kelola Soal Ujian</em>.</li>
             <li><strong>28 Nov 2026</strong> &mdash; Penambahan <strong>Impor / Ekspor Excel</strong> langsung di halaman <em>Kelola Soal Ujian</em>, fitur atur <strong>Urutan Soal</strong> (tarik-lepas &amp; tombol panah atas/bawah), serta fitur <strong>Gabung Soal 1 Halaman</strong> (misal No. 1 s.d. 5 tampil bersamaan di Pratinjau maupun Ujian Siswa).</li>
             <li><strong>28 Nov 2026</strong> &mdash; Menambahkan tombol <strong>Simpan</strong> per baris mata pelajaran pada jadwal <em>Paket Ujian</em> lengkap dengan penanda status (<em>Belum disimpan / Tersimpan</em>) agar bisa langsung menyimpan satu mapel tertentu tanpa mengganggu baris lain.</li>

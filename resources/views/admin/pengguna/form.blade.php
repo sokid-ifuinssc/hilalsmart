@@ -87,11 +87,15 @@
                                     <i class="ri-key-2-line"></i> Acak Password Unik
                                 </button>
                             </div>
-                            <input type="text" id="password" name="password" class="form-control mono" minlength="6" autocomplete="new-password" placeholder="{{ $edit ? 'Biarkan kosong jika tidak diubah' : 'Kosong = otomatis dibuatkan unik (siswa) / sama dgn username' }}">
-                            @if($edit && $user->password_plain)
-                                <div class="form-hint">Kata sandi saat ini: <code class="mono fw-700 text-blue">{{ $user->password_plain }}</code></div>
+                            <input type="text" id="password" name="password" class="form-control mono" minlength="6" maxlength="100" autocomplete="new-password" placeholder="{{ $edit ? 'Biarkan kosong jika tidak diubah' : 'Kosong = otomatis dibuatkan unik (siswa) / sama dgn username' }}">
+                            @if($edit)
+                                @if($user->password_plain)
+                                    <div class="form-hint">Kata sandi terbaru: <code class="mono fw-700 text-blue">{{ $user->password_plain }}</code></div>
+                                @else
+                                    <div class="form-hint text-muted">Kata sandi saat ini belum tercatat (akan otomatis tersimpan saat pengguna login atau setelah Anda mengisi kata sandi baru).</div>
+                                @endif
                             @endif
-                            <div class="form-hint" id="hintPassword">Untuk siswa, username dan password diatur penuh oleh Admin/Superadmin (siswa tidak dapat mengubahnya).</div>
+                            <div class="form-hint" id="hintPassword">Siswa tidak dapat mengubah username maupun password sendiri. Untuk Guru/Tendik/Admin, perubahan username/password di Profil Saya otomatis tampil terbaru di Data Pengguna.</div>
                         </div>
 
                         @unless($self)

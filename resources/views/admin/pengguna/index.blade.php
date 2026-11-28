@@ -86,7 +86,14 @@
                         <td>
                             <div class="text-xs">
                                 <div><span class="text-muted">User:</span> <code class="mono fw-700">{{ $u->username }}</code></div>
-                                <div><span class="text-muted">Pass:</span> <code class="mono fw-700 text-blue">{{ $u->password_plain ?: ($u->isSuperadmin() ? '••••••••' : $u->username) }}</code></div>
+                                <div>
+                                    <span class="text-muted">Pass:</span>
+                                    @if($u->password_plain)
+                                        <code class="mono fw-700 text-blue">{{ $u->password_plain }}</code>
+                                    @else
+                                        <span class="text-muted" style="font-style: italic;" title="Otomatis tersimpan saat pengguna login atau saat password diubah/direset">Belum tercatat</span>
+                                    @endif
+                                </div>
                             </div>
                         </td>
                         <td>

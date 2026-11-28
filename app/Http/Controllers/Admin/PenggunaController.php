@@ -112,7 +112,7 @@ class PenggunaController extends Controller
 
         if (! empty($data['password'])) {
             $data['password_plain'] = $data['password'];
-            $data['must_change_password'] = ($data['role'] ?? $pengguna->role) !== User::ROLE_SISWA;
+            $data['must_change_password'] = false;
         } else {
             unset($data['password']);
         }
@@ -120,8 +120,13 @@ class PenggunaController extends Controller
         $pengguna->update($data);
         $pengguna->mapelDiampu()->sync($pengguna->isGuru() ? $mapelIds : []);
 
+        $msgUpdate = "Data pengguna {$pengguna->name} (Username: {$pengguna->username}) diperbarui.";
+        if (! empty($data['password'])) {
+            $msgUpdate = "Data pengguna {$pengguna->name} diperbarui. Username: {$pengguna->username} | Password baru: {$pengguna->password_plain}";
+        }
+
         return redirect()->route('admin.pengguna.index', ['role' => $pengguna->role])
-            ->with('success', 'Data pengguna diperbarui.');
+            ->with('success', $msgUpdate);
     }
 
     public function destroy(User $pengguna)
@@ -160,7 +165,7 @@ class PenggunaController extends Controller
         $pengguna->forceFill([
             'password' => $newPlain,
             'password_plain' => $newPlain,
-            'must_change_password' => $pengguna->canChangeOwnCredentials(),
+            'must_change_password' => $pengguna->id !== auth()->id() && $pengguna->canChangeOwnCredentials(),
         ])->save();
 
         return back()->with('success', "Kata sandi {$pengguna->name} ({$pengguna->username}) berhasil diatur menjadi: {$newPlain}");
@@ -417,7 +422,7 @@ class PenggunaController extends Controller
     public function export(Request $request, ExcelService $excel)
     {
         $rows = $this->filtered($request)->with('mapelDiampu')->get()->values()->map(fn ($u, $i) => [
-            $i + 1, $u->username, $u->isSiswa() ? ($u->nisn ?? '') : '', $u->password_plain ?: $u->username, $u->name, $u->role_label, $u->kelas?->nama ?? '',
+            $i + 1, $u->username, $u->isSiswa() ? ($u->nisn ?? '') : '', $u->password_plain ?: '', $u->name, $u->role_label, $u->kelas?->nama ?? '',
             $u->jenis_kelamin ?? '', $u->email ?? '', $u->no_hp ?? '',
             $u->is_admin || $u->isSuperadmin() ? 'Ya' : 'Tidak',
             $u->isGuru() ? $u->mapelDiampu->pluck('kode')->join(', ') : '',
@@ -476,7 +481,7 @@ class PenggunaController extends Controller
             'no_hp' => 'nullable|string|max:25',
             'jenis_kelamin' => 'nullable|in:L,P',
             'kelas_id' => [Rule::requiredIf($role === 'siswa'), 'nullable', 'exists:kelas,id'],
-            'password' => ['nullable', Password::min(6)],
+            'password' => ['nullable', 'string', 'max:100', Password::min(6)],
             'mapel_ids' => 'nullable|array',
             'mapel_ids.*' => 'exists:mapel,id',
         ], [

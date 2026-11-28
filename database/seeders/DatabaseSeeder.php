@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
             'must_change_password' => false,
             'password' => 'password123',
+            'password_plain' => 'password123',
         ]);
     }
 }
