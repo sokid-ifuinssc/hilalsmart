@@ -43,6 +43,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('pengguna/export', [Admin\PenggunaController::class, 'export'])->name('pengguna.export');
         Route::post('pengguna/import', [Admin\PenggunaController::class, 'import'])->name('pengguna.import');
         Route::post('pengguna/generate-password', [Admin\PenggunaController::class, 'generatePasswordMassal'])->name('pengguna.generate-password');
+        Route::post('pengguna/reset-password-bulk', [Admin\PenggunaController::class, 'resetPasswordTerpilih'])->name('pengguna.reset-password-bulk');
         Route::delete('pengguna/bulk', [Admin\PenggunaController::class, 'bulkDestroy'])->name('pengguna.bulk-destroy');
         Route::put('pengguna/{pengguna}/reset-password', [Admin\PenggunaController::class, 'resetPassword'])->name('pengguna.reset-password');
         Route::patch('pengguna/{pengguna}/toggle', [Admin\PenggunaController::class, 'toggleAktif'])->name('pengguna.toggle');
@@ -119,6 +120,12 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::delete('mapel/bulk', [Admin\MapelController::class, 'bulkDestroy'])->name('mapel.bulk-destroy');
         Route::resource('mapel', Admin\MapelController::class)->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['mapel' => 'mapel']);
+
+        // Kelola Eskul (grup peserta lintas kelas)
+        Route::post('eskul/{eskul}/siswa', [Admin\EskulController::class, 'attachSiswa'])->name('eskul.siswa.attach');
+        Route::delete('eskul/{eskul}/siswa', [Admin\EskulController::class, 'detachSiswa'])->name('eskul.siswa.detach');
+        Route::resource('eskul', Admin\EskulController::class)->only(['index', 'store', 'show', 'update', 'destroy'])
+            ->parameters(['eskul' => 'eskul']);
     });
 
     // ======================= PENGAJAR (admin + guru) =======================

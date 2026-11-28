@@ -65,7 +65,57 @@ class Ujian extends Model
         return $this->belongsToMany(Kelas::class, 'ujian_kelas');
     }
 
+    public function eskul(): BelongsToMany
+    {
+        return $this->belongsToMany(Eskul::class, 'ujian_eskul');
+    }
+
+    public function siswaPeserta(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'ujian_siswa')
+            ->orderBy('users.kelas_id')
+            ->orderBy('users.name');
+    }
+
     private static ?bool $cachePunyaKolomHalaman = null;
+    private static ?bool $cachePunyaTabelEskul = null;
+    private static ?bool $cachePunyaTabelUjianSiswa = null;
+
+    /**
+     * Nama Fungsi: punyaTabelEskul
+     * Algoritma: Cek ketersediaan tabel `eskul`, `eskul_siswa`, dan `ujian_eskul` (di-cache per request).
+     */
+    public static function punyaTabelEskul(): bool
+    {
+        if (self::$cachePunyaTabelEskul !== null) {
+            return self::$cachePunyaTabelEskul;
+        }
+
+        try {
+            return self::$cachePunyaTabelEskul = Schema::hasTable('eskul')
+                && Schema::hasTable('eskul_siswa')
+                && Schema::hasTable('ujian_eskul');
+        } catch (\Throwable) {
+            return self::$cachePunyaTabelEskul = false;
+        }
+    }
+
+    /**
+     * Nama Fungsi: punyaTabelUjianSiswa
+     * Algoritma: Cek ketersediaan tabel `ujian_siswa` (di-cache per request).
+     */
+    public static function punyaTabelUjianSiswa(): bool
+    {
+        if (self::$cachePunyaTabelUjianSiswa !== null) {
+            return self::$cachePunyaTabelUjianSiswa;
+        }
+
+        try {
+            return self::$cachePunyaTabelUjianSiswa = Schema::hasTable('ujian_siswa');
+        } catch (\Throwable) {
+            return self::$cachePunyaTabelUjianSiswa = false;
+        }
+    }
 
     /**
      * Nama Fungsi: punyaKolomHalaman
@@ -116,6 +166,120 @@ class Ujian extends Model
         }
 
         return $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', $kelasId));
+    }
+
+    /**
+     * Nama Fungsi: scopeUntukSiswa
+     * Algoritma:
+     * 1. Saring hanya ujian yang berstatus aktif (`is_active = true`).
+     * 2. Jika akun merupakan Superadmin asli (sedang melihat keseluruhan), izinkan semua ujian aktif.
+     * 3. Selain itu, tampilkan ujian yang ditujukan ke kelas siswa (`ujian_kelas`), ke eskul anggota siswa (`ujian_eskul -> eskul_siswa`), atau khusus perorangan (`ujian_siswa`).
+     */
+    public function scopeUntukSiswa(Builder $q, User $user): Builder
+    {
+        $q->where('is_active', true);
+
+        if ($user->isRealSuperadmin() && $user->kelas_id === null) {
+            return $q;
+        }
+
+        $punyaEskul = self::punyaTabelEskul();
+        $punyaSiswa = self::punyaTabelUjianSiswa();
+
+        return $q->where(function (Builder $w) use ($user, $punyaEskul, $punyaSiswa) {
+            if ($user->kelas_id) {
+                $w->whereHas('kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id));
+            } else {
+                $w->whereRaw('1 = 0');
+            }
+
+            if ($punyaSiswa) {
+                $w->orWhereHas('siswaPeserta', fn ($s) => $s->where('users.id', $user->id));
+            }
+
+            if ($punyaEskul) {
+                $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.id', $user->id));
+            }
+        });
+    }
+
+    /**
+     * Nama Fungsi: bolehDiikutiOleh
+     * Algoritma: Cek apakah `$user` boleh mengikuti ujian melalui kelas (`ujian_kelas`), peserta perorangan (`ujian_siswa`), atau anggota eskul (`ujian_eskul`).
+     */
+    public function bolehDiikutiOleh(User $user): bool
+    {
+        if ($user->isRealSuperadmin()) {
+            return true;
+        }
+
+        if ($user->kelas_id && $this->kelas()->where('kelas.id', $user->kelas_id)->exists()) {
+            return true;
+        }
+
+        if (self::punyaTabelUjianSiswa() && $this->siswaPeserta()->where('users.id', $user->id)->exists()) {
+            return true;
+        }
+
+        if (self::punyaTabelEskul() && $this->eskul()->whereHas('siswa', fn ($s) => $s->where('users.id', $user->id))->exists()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Nama Fungsi: punyaTargetPeserta
+     * Algoritma: Mengembalikan `true` jika ujian memiliki minimal 1 kelas tujuan, 1 eskul peserta, atau 1 siswa perorangan.
+     */
+    public function punyaTargetPeserta(): bool
+    {
+        if ($this->kelas()->exists()) {
+            return true;
+        }
+
+        if (self::punyaTabelEskul() && $this->eskul()->exists()) {
+            return true;
+        }
+
+        if (self::punyaTabelUjianSiswa() && $this->siswaPeserta()->exists()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Nama Fungsi: kelasEfektif
+     * Algoritma:
+     * 1. Kumpulkan seluruh kelas yang tertaut langsung di `ujian_kelas`.
+     * 2. Tambahkan kelas asal milik siswa di `ujian_siswa` dan anggota eskul di `ujian_eskul` agar jadwal ujian eskul/perorangan tetap tampil menyatu pada tabel matriks jadwal sekolah.
+     */
+    public function kelasEfektif(): Collection
+    {
+        $semua = $this->kelas->values();
+
+        if (self::punyaTabelUjianSiswa()) {
+            $siswa = $this->relationLoaded('siswaPeserta') ? $this->siswaPeserta : $this->siswaPeserta()->with('kelas.jurusan')->get();
+            foreach ($siswa as $s) {
+                if ($s->kelas) {
+                    $semua->push($s->kelas);
+                }
+            }
+        }
+
+        if (self::punyaTabelEskul()) {
+            $eskul = $this->relationLoaded('eskul') ? $this->eskul : $this->eskul()->with('siswa.kelas.jurusan')->get();
+            foreach ($eskul as $e) {
+                foreach ($e->siswa as $s) {
+                    if ($s->kelas) {
+                        $semua->push($s->kelas);
+                    }
+                }
+            }
+        }
+
+        return $semua->unique('id')->values();
     }
 
     public function getJenisLabelAttribute(): string

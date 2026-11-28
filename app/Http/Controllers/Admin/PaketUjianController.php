@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Eskul;
 use App\Models\Kelas;
+use App\Models\Mapel;
 use App\Models\PaketUjian;
 use App\Models\PengaturanSekolah;
 use App\Models\Ujian;
@@ -48,7 +50,19 @@ class PaketUjianController extends Controller
 
     public function show(PaketUjian $paket)
     {
-        $paket->load(['ujian.mapel', 'ujian.kelas.jurusan']);
+        $withUjian = ['ujian.mapel', 'ujian.kelas.jurusan'];
+        $withMapel = ['jurusan'];
+        if (Ujian::punyaTabelEskul()) {
+            $withUjian[] = 'ujian.eskul';
+        }
+        if (Ujian::punyaTabelUjianSiswa()) {
+            $withUjian[] = 'ujian.siswaPeserta';
+        }
+        if (Mapel::punyaKolomEskul() && Eskul::punyaTabel()) {
+            $withMapel[] = 'eskul';
+        }
+
+        $paket->load($withUjian);
 
         $tersedia = Ujian::with(['mapel', 'kelas', 'paket'])
             ->where(fn ($q) => $q->whereNull('paket_ujian_id')->orWhere('paket_ujian_id', '!=', $paket->id))
@@ -59,54 +73,83 @@ class PaketUjianController extends Controller
             'paket' => $paket,
             'tersedia' => $tersedia,
             'jenisList' => Ujian::JENIS,
-            'mapelList' => \App\Models\Mapel::with('jurusan')->orderBy('nama')->get(),
+            'mapelList' => Mapel::with($withMapel)->orderBy('nama')->get(),
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'eskulList' => Eskul::punyaTabel() ? Eskul::where('is_active', true)->withCount('siswa')->orderBy('nama')->get() : collect(),
             'mapelTerpakai' => $paket->ujian->pluck('mapel_id')->all(),
         ]);
     }
 
     /**
-     * Tambah banyak mapel sekaligus ke paket: ujian per mapel dibuat otomatis
-     * dengan tanggal/jam yang sama (jam bisa diubah satu per satu di tabel jadwal).
+     * Nama Fungsi: tambahMapel
+     * Algoritma:
+     * 1. Validasi daftar `mapel_ids`, `tanggal`, `mulai`, `selesai`, `durasi`, serta target peserta opsional (`kelas_ids` / `eskul_ids`).
+     * 2. Pastikan tiap mapel yang dibuat memiliki target peserta (dari `kelas_ids`, `eskul_ids`, atau `eskul_id` bawaan mapel).
+     * 3. Buat ujian per mapel di dalam paket yang sama dan tautkan kelas maupun eskul sehingga jadwal dan kartu tetap menyatu.
      */
     public function tambahMapel(Request $request, PaketUjian $paket)
     {
-        $data = $request->validate([
+        $rules = [
             'mapel_ids' => ['required', 'array', 'min:1'],
             'mapel_ids.*' => ['integer', 'exists:mapel,id'],
-            'kelas_ids' => ['required', 'array', 'min:1'],
+            'kelas_ids' => ['nullable', 'array'],
             'kelas_ids.*' => ['integer', 'exists:kelas,id'],
             'tanggal' => ['required', 'date'],
             'mulai' => ['required', 'date_format:H:i'],
             'selesai' => ['required', 'date_format:H:i', 'after:mulai'],
             'durasi' => ['required', 'integer', 'min:1', 'max:600'],
-        ], [], ['mapel_ids' => 'Mapel', 'kelas_ids' => 'Kelas', 'selesai' => 'Jam selesai']);
+        ];
+        if (Eskul::punyaTabel()) {
+            $rules['eskul_ids'] = ['nullable', 'array'];
+            $rules['eskul_ids.*'] = ['integer', 'exists:eskul,id'];
+        }
+        $data = $request->validate($rules, [], ['mapel_ids' => 'Mapel', 'kelas_ids' => 'Kelas', 'eskul_ids' => 'Eskul', 'selesai' => 'Jam selesai']);
 
-        $kelasIds = array_map('intval', $data['kelas_ids']);
+        $kelasIds = array_values(array_unique(array_filter(array_map('intval', $data['kelas_ids'] ?? []))));
+        $eskulIds = array_values(array_unique(array_filter(array_map('intval', $data['eskul_ids'] ?? []))));
         $kelasModels = Kelas::whereIn('id', $kelasIds)->get();
         $sudah = $paket->ujian()->pluck('mapel_id')->all();
-        $mapels = \App\Models\Mapel::with(['kelas', 'jurusanList'])->whereIn('id', $data['mapel_ids'])->orderBy('nama')->get();
+        $mapels = Mapel::with(['kelas', 'jurusanList'])->whereIn('id', $data['mapel_ids'])->orderBy('nama')->get();
+
+        $punyaEskulMapel = Mapel::punyaKolomEskul() && Ujian::punyaTabelEskul();
+        $adaMapelTanpaTarget = $mapels->contains(function (Mapel $m) use ($kelasIds, $eskulIds, $punyaEskulMapel) {
+            return empty($kelasIds) && empty($eskulIds) && (! $punyaEskulMapel || empty($m->eskul_id));
+        });
+        if ($adaMapelTanpaTarget && empty($kelasIds) && empty($eskulIds)) {
+            return back()->withInput()->with('error', 'Pilih minimal 1 Kelas peserta atau Eskul peserta (kecuali seluruh mapel terpilih sudah ditautkan ke Eskul di Data Mapel).');
+        }
+
         $dibuat = 0;
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($mapels, $sudah, $kelasIds, $kelasModels, $data, $paket, &$dibuat) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($mapels, $sudah, $kelasIds, $eskulIds, $kelasModels, $data, $paket, $punyaEskulMapel, &$dibuat) {
             foreach ($mapels as $m) {
                 if (in_array($m->id, $sudah, true)) {
                     continue;
                 }
-                // Sesuaikan kelas tujuan dengan penugasan mapel (kelas / jurusan), bila ada.
-                $target = $kelasIds;
-                $mapelKelas = $m->kelas->pluck('id')->all();
-                if ($mapelKelas && array_intersect($kelasIds, $mapelKelas)) {
-                    $target = array_values(array_intersect($kelasIds, $mapelKelas));
-                } else {
-                    $jurusanIds = array_filter(array_merge(
-                        $m->jurusan_id ? [(int) $m->jurusan_id] : [],
-                        $m->jurusanList->pluck('id')->map(fn ($v) => (int) $v)->all()
-                    ));
-                    $cocok = $jurusanIds ? $kelasModels->whereIn('jurusan_id', $jurusanIds)->pluck('id')->all() : [];
-                    if ($cocok) {
-                        $target = array_values($cocok);
+
+                $targetEskul = $eskulIds;
+                if ($punyaEskulMapel && $m->eskul_id && ! in_array((int) $m->eskul_id, $targetEskul, true)) {
+                    $targetEskul[] = (int) $m->eskul_id;
+                }
+
+                // Sesuaikan kelas tujuan dengan penugasan mapel (kelas / jurusan), bila kelas dicentang.
+                $targetKelas = $kelasIds;
+                if (! empty($kelasIds)) {
+                    $mapelKelas = $m->kelas->pluck('id')->all();
+                    if ($mapelKelas && array_intersect($kelasIds, $mapelKelas)) {
+                        $targetKelas = array_values(array_intersect($kelasIds, $mapelKelas));
+                    } else {
+                        $jurusanIds = array_filter(array_merge(
+                            $m->jurusan_id ? [(int) $m->jurusan_id] : [],
+                            $m->jurusanList->pluck('id')->map(fn ($v) => (int) $v)->all()
+                        ));
+                        $cocok = $jurusanIds ? $kelasModels->whereIn('jurusan_id', $jurusanIds)->pluck('id')->all() : [];
+                        if ($cocok) {
+                            $targetKelas = array_values($cocok);
+                        }
                     }
+                } elseif (empty($targetEskul)) {
+                    continue;
                 }
 
                 do {
@@ -130,7 +173,10 @@ class PaketUjianController extends Controller
                     'tampilkan_nilai' => true,
                     'is_active' => false,
                 ]);
-                $u->kelas()->sync($target);
+                $u->kelas()->sync($targetKelas);
+                if (Ujian::punyaTabelEskul() && ! empty($targetEskul)) {
+                    $u->eskul()->sync($targetEskul);
+                }
                 $dibuat++;
             }
         });
@@ -382,14 +428,22 @@ class PaketUjianController extends Controller
             ? trim((string) $request->input('nama_panitia'))
             : trim((string) ($cfg['nama_panitia'] ?? ''));
 
+        $withJadwal = ['mapel', 'kelas.jurusan'];
+        if (Ujian::punyaTabelEskul()) {
+            $withJadwal[] = 'eskul.siswa.kelas.jurusan';
+        }
+        if (Ujian::punyaTabelUjianSiswa()) {
+            $withJadwal[] = 'siswaPeserta.kelas.jurusan';
+        }
+
         if ($paket) {
             $matriks = PaketUjian::bangunMatriksJadwal(
-                $paket->ujian()->with(['mapel', 'kelas.jurusan'])->get(),
+                $paket->ujian()->with($withJadwal)->get(),
                 $istirahat,
                 $kelasId
             );
         } elseif ($jenisAktif) {
-            $ujianJenis = Ujian::with(['mapel', 'kelas.jurusan'])
+            $ujianJenis = Ujian::with($withJadwal)
                 ->where('jenis', $jenisAktif)
                 ->orderBy('waktu_mulai')
                 ->get();

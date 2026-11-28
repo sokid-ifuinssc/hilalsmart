@@ -17,15 +17,12 @@ class UjianController extends Controller
         private KeamananLogService $logService
     ) {}
 
-    /** Pastikan ujian ditujukan untuk kelas siswa & sedang diaktifkan. */
+    /** Pastikan ujian ditujukan untuk siswa (via kelas, eskul, atau perorangan) & sedang diaktifkan. */
     private function cekAkses(Ujian $ujian): void
     {
         $user = auth()->user();
-        $boleh = $ujian->is_active && (
-            $user->isRealSuperadmin()
-            || $ujian->kelas()->where('kelas.id', $user->kelas_id)->exists()
-        );
-        abort_unless($boleh, 403, 'Ujian ini tidak tersedia untuk kelas Anda.');
+        $boleh = $ujian->is_active && $ujian->bolehDiikutiOleh($user);
+        abort_unless($boleh, 403, 'Ujian ini tidak tersedia untuk akun Anda.');
 
         if (! $user->isRealSuperadmin()) {
             $alasan = $user->alasanDibatasiUjian($ujian);
@@ -60,7 +57,7 @@ class UjianController extends Controller
         $attempts = UjianPeserta::where('user_id', $user->id)->get()->keyBy('ujian_id');
 
         $semua = Ujian::with('mapel')->withCount('soal')
-            ->untukKelas($user->kelas_id)
+            ->untukSiswa($user)
             ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', $v))
             ->orderByDesc('waktu_mulai')->get();
 
@@ -285,7 +282,7 @@ class UjianController extends Controller
     {
         $user = auth()->user()->load('kelas.jurusan');
         $semuaUjian = Ujian::with('mapel')
-            ->untukKelas($user->kelas_id)
+            ->untukSiswa($user)
             ->orderBy('waktu_mulai')
             ->get();
 

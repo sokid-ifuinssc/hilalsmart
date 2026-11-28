@@ -5,6 +5,8 @@
     $isAdminUser = auth()->user()->isAdmin();
     $daftarJenis = $jenisOptions ?? \App\Models\Ujian::jenisTersediaUntuk(auth()->user());
     $terpilih = collect(old('kelas_ids', $kelasTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
+    $eskulTerpilihIds = collect(old('eskul_ids', $eskulTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
+    $siswaTerpilihIds = collect(old('siswa_ids', $siswaTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
     $mapelTerpilihIds = collect(old('mapel_ids', $mapelTerpilih ?? ($ujian->mapel_id ? [$ujian->mapel_id] : [])))->map(fn ($v) => (int) $v)->all();
 @endphp
 
@@ -140,14 +142,20 @@
 
                 <div class="card card-accent-green mb-3">
                     <div class="card-header">
-                        <h2><i class="ri-community-line"></i> Kelas Tujuan <span class="req">*</span></h2>
-                        <div class="actions">
-                            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllKelas(true)">Pilih semua</button>
-                            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllKelas(false)">Reset</button>
+                        <div>
+                            <h2><i class="ri-community-line"></i> Target Peserta Ujian <span class="req">*</span></h2>
+                            <div class="text-xs text-muted">Pilih Kelas, grup Eskul (lintas kelas), dan/atau Siswa Perorangan (minimal 1 sumber terisi).</div>
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="check-grid" style="max-height: 200px; overflow-y: auto;">
+                        <div class="flex items-center justify-between mb-1">
+                            <div class="text-sm fw-700">1. Per Kelas</div>
+                            <div class="actions">
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllKelas(true)">Pilih semua</button>
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllKelas(false)">Reset</button>
+                            </div>
+                        </div>
+                        <div class="check-grid mb-3" style="max-height: 170px; overflow-y: auto;">
                             @forelse($kelasList as $k)
                                 <label class="chip-check green">
                                     <input type="checkbox" class="kelas-check" name="kelas_ids[]" value="{{ $k->id }}" {{ in_array($k->id, $terpilih, true) ? 'checked' : '' }}>
@@ -157,7 +165,57 @@
                                 <span class="text-sm text-muted">Belum ada kelas terdaftar.</span>
                             @endforelse
                         </div>
-                        @error('kelas_ids')<div class="invalid mt-1">{{ $message }}</div>@enderror
+                        @error('kelas_ids')<div class="invalid mb-2">{{ $message }}</div>@enderror
+
+                        @if(($eskulList ?? collect())->isNotEmpty())
+                            <div class="flex items-center justify-between mb-1">
+                                <div class="text-sm fw-700">2. Per Eskul <span class="text-xs text-muted">(lintas kelas)</span></div>
+                                <div class="actions">
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="document.querySelectorAll('.eskul-check').forEach(b=>b.checked=true)">Pilih semua</button>
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="document.querySelectorAll('.eskul-check').forEach(b=>b.checked=false)">Reset</button>
+                                </div>
+                            </div>
+                            <div class="check-grid mb-3" style="max-height: 150px; overflow-y: auto;">
+                                @foreach($eskulList as $es)
+                                    <label class="chip-check blue">
+                                        <input type="checkbox" class="eskul-check" name="eskul_ids[]" value="{{ $es->id }}" {{ in_array($es->id, $eskulTerpilihIds, true) ? 'checked' : '' }}>
+                                        <span>{{ $es->nama }} <small style="opacity:.75;">({{ $es->siswa_count }} siswa)</small></span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if(\App\Models\Ujian::punyaTabelUjianSiswa())
+                            <div class="flex items-center justify-between gap-1 wrap mb-1">
+                                <div class="text-sm fw-700">3. Perorangan (Pilih Siswa) <span class="badge badge-yellow" id="badgeSiswaTerpilih">{{ count($siswaTerpilihIds) }} dipilih</span></div>
+                                <div class="actions">
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="toggleVisibleSiswa(true)">Pilih tampil</button>
+                                    <button type="button" class="btn btn-ghost btn-sm" onclick="toggleVisibleSiswa(false)">Reset</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-2 mb-2" style="gap:.5rem;">
+                                <select id="filterKelasSiswa" class="form-select" onchange="filterSiswaPeserta()">
+                                    <option value="">Semua kelas siswa</option>
+                                    @foreach($kelasList as $k)
+                                        <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="search">
+                                    <i class="ri-search-line"></i>
+                                    <input type="text" id="cariSiswaPeserta" class="form-control" placeholder="Cari nama / NIS siswa…" oninput="filterSiswaPeserta()">
+                                </div>
+                            </div>
+                            <div class="check-grid" style="max-height: 185px; overflow-y: auto; border:1px solid var(--gray-200); border-radius:8px; padding:.5rem;">
+                                @forelse($siswaList as $sw)
+                                    <label class="chip-check siswa-item-box" data-kelas-id="{{ $sw->kelas_id }}" data-nama="{{ strtolower($sw->name . ' ' . $sw->username . ' ' . ($sw->kelas?->nama ?? '')) }}">
+                                        <input type="checkbox" class="siswa-peserta-check" name="siswa_ids[]" value="{{ $sw->id }}" {{ in_array($sw->id, $siswaTerpilihIds, true) ? 'checked' : '' }} onchange="updateSiswaCount()">
+                                        <span>{{ $sw->name }} <small style="opacity:.75;">({{ $sw->kelas?->nama ?? '-' }})</small></span>
+                                    </label>
+                                @empty
+                                    <span class="text-xs text-muted">Belum ada data siswa aktif.</span>
+                                @endforelse
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -231,6 +289,43 @@
                 judulEl.value = labelMap[val];
             }
         }
+    }
+    /**
+     * Nama Fungsi: filterSiswaPeserta
+     * Algoritma: Menyaring daftar siswa peserta perorangan berdasarkan pilihan kelas dan kata pencarian nama/username.
+     */
+    function filterSiswaPeserta() {
+        const kelasId = document.getElementById('filterKelasSiswa')?.value || '';
+        const q = (document.getElementById('cariSiswaPeserta')?.value || '').trim().toLowerCase();
+        document.querySelectorAll('.siswa-item-box').forEach(el => {
+            const cocokKelas = !kelasId || el.dataset.kelasId === kelasId;
+            const cocokNama = !q || (el.dataset.nama || '').includes(q);
+            el.style.display = (cocokKelas && cocokNama) ? '' : 'none';
+        });
+    }
+
+    /**
+     * Nama Fungsi: toggleVisibleSiswa
+     * Algoritma: Mencabang atau mengosongkan seluruh checkbox siswa perorangan yang sedang tampil pada filter saat ini.
+     */
+    function toggleVisibleSiswa(state) {
+        document.querySelectorAll('.siswa-item-box').forEach(el => {
+            if (el.style.display !== 'none') {
+                const cb = el.querySelector('.siswa-peserta-check');
+                if (cb) cb.checked = state;
+            }
+        });
+        updateSiswaCount();
+    }
+
+    /**
+     * Nama Fungsi: updateSiswaCount
+     * Algoritma: Menghitung jumlah siswa perorangan yang dicentang dan memperbarui teks badge `#badgeSiswaTerpilih`.
+     */
+    function updateSiswaCount() {
+        const cnt = document.querySelectorAll('.siswa-peserta-check:checked').length;
+        const badge = document.getElementById('badgeSiswaTerpilih');
+        if (badge) badge.textContent = `${cnt} dipilih`;
     }
 </script>
 @endpush

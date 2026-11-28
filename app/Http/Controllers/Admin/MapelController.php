@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Eskul;
 use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\Mapel;
@@ -17,7 +18,12 @@ class MapelController extends Controller
 {
     private function filtered(Request $request): Builder
     {
-        return Mapel::with(['jurusan', 'jurusanList', 'kelas', 'guru'])->withCount(['soal', 'ujian'])
+        $with = ['jurusan', 'jurusanList', 'kelas', 'guru'];
+        if (Mapel::punyaKolomEskul() && Eskul::punyaTabel()) {
+            $with[] = 'eskul';
+        }
+
+        return Mapel::with($with)->withCount(['soal', 'ujian'])
             ->when($request->kelas, function (Builder $q, $kelasId) {
                 $kelas = Kelas::find($kelasId);
 
@@ -40,6 +46,7 @@ class MapelController extends Controller
             'jurusanList' => Jurusan::orderBy('kode')->get(),
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
             'guruList' => User::guru()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'username']),
+            'eskulList' => Eskul::punyaTabel() ? Eskul::where('is_active', true)->orderBy('nama')->get(['id', 'kode', 'nama']) : collect(),
         ]);
     }
 
@@ -279,6 +286,7 @@ class MapelController extends Controller
             'kode' => ['required', 'string', 'max:30', Rule::unique('mapel', 'kode')->ignore($ignoreId)],
             'nama' => 'required|string|max:255',
             'jurusan_id' => 'nullable|exists:jurusan,id',
+            'eskul_id' => Mapel::punyaKolomEskul() && Eskul::punyaTabel() ? 'nullable|exists:eskul,id' : 'nullable',
             'jurusan_ids' => 'nullable|array',
             'jurusan_ids.*' => 'exists:jurusan,id',
             'kelas_ids' => 'nullable|array',
@@ -288,9 +296,15 @@ class MapelController extends Controller
             'guru_ids.*' => [Rule::exists('users', 'id')->where('role', User::ROLE_GURU)],
         ], [], [
             'kode' => 'Kode mapel', 'nama' => 'Nama mapel',
-            'jurusan_id' => 'Jurusan', 'jurusan_ids' => 'Jurusan',
+            'jurusan_id' => 'Jurusan', 'eskul_id' => 'Eskul terkait', 'jurusan_ids' => 'Jurusan',
             'kelas_ids' => 'Kelas', 'guru_ids' => 'Guru pengampu',
         ]);
+
+        if (! Mapel::punyaKolomEskul()) {
+            unset($data['eskul_id']);
+        } else {
+            $data['eskul_id'] = ! empty($data['eskul_id']) ? (int) $data['eskul_id'] : null;
+        }
 
         $jurusanIds = array_map('intval', $data['jurusan_ids'] ?? []);
         if (! empty($data['jurusan_id']) && ! in_array((int) $data['jurusan_id'], $jurusanIds, true)) {

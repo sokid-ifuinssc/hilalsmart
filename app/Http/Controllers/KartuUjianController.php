@@ -29,12 +29,34 @@ class KartuUjianController extends Controller
         $kelasIdsUjian = [];
 
         if ($paket) {
+            $ujianPaketIds = $paket->ujian()->pluck('id');
             $kelasIdsUjian = $paket->ujian()->with('kelas')->get()->flatMap(fn ($u) => $u->kelas->pluck('id'))->unique()->values()->all();
+            $pesertaEskulIds = Ujian::punyaTabelEskul()
+                ? DB::table('ujian_eskul')
+                    ->join('eskul_siswa', 'eskul_siswa.eskul_id', '=', 'ujian_eskul.eskul_id')
+                    ->whereIn('ujian_eskul.ujian_id', $ujianPaketIds)
+                    ->pluck('eskul_siswa.user_id')->all()
+                : [];
+            $pesertaPeroranganIds = Ujian::punyaTabelUjianSiswa()
+                ? DB::table('ujian_siswa')->whereIn('ujian_id', $ujianPaketIds)->pluck('user_id')->all()
+                : [];
+            $pesertaKhususIds = array_values(array_unique(array_merge($pesertaEskulIds, $pesertaPeroranganIds)));
 
             $siswaList = User::siswa()
                 ->with(['kelas.jurusan'])
                 ->where('is_active', true)
-                ->when(! $request->boolean('semua_kelas'), fn ($q) => $q->whereIn('kelas_id', $kelasIdsUjian))
+                ->when(! $request->boolean('semua_kelas'), function ($q) use ($kelasIdsUjian, $pesertaKhususIds) {
+                    $q->where(function ($w) use ($kelasIdsUjian, $pesertaKhususIds) {
+                        if (! empty($kelasIdsUjian)) {
+                            $w->whereIn('kelas_id', $kelasIdsUjian);
+                        } else {
+                            $w->whereRaw('1 = 0');
+                        }
+                        if (! empty($pesertaKhususIds)) {
+                            $w->orWhereIn('id', $pesertaKhususIds);
+                        }
+                    });
+                })
                 ->when($request->filled('user_id'), fn ($q) => $q->where('id', (int) $request->input('user_id')))
                 ->when($request->filled('kelas_id'), fn ($q) => $q->where('kelas_id', (int) $request->input('kelas_id')))
                 ->when($request->filled('ruang_id'), fn ($q) => $q->whereIn('id', DB::table('ruang_ujian_siswa')
@@ -64,16 +86,32 @@ class KartuUjianController extends Controller
         ]);
     }
 
-    /** Kartu & jadwal cadangan milik siswa sendiri. */
+    /** Kartu & jadwal cadangan milik siswa sendiri (tetap 1 kartu login untuk semua mapel kelas/eskul/perorangan). */
     public function siswa(Request $request)
     {
         if ($belumMigrasi = $this->belumMigrasi()) {
             return $belumMigrasi;
         }
         $user = $request->user()->load('kelas.jurusan');
+        $punyaEskul = Ujian::punyaTabelEskul();
+        $punyaSiswa = Ujian::punyaTabelUjianSiswa();
 
-        $paketList = PaketUjian::whereHas('ujian.kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id))
-            ->orderByDesc('id')->get();
+        $paketList = PaketUjian::whereHas('ujian', function ($q) use ($user, $punyaEskul, $punyaSiswa) {
+            $q->where(function ($w) use ($user, $punyaEskul, $punyaSiswa) {
+                if ($user->kelas_id) {
+                    $w->whereHas('kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id));
+                } else {
+                    $w->whereRaw('1 = 0');
+                }
+                if ($punyaSiswa) {
+                    $w->orWhereHas('siswaPeserta', fn ($s) => $s->where('users.id', $user->id));
+                }
+                if ($punyaEskul) {
+                    $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.id', $user->id));
+                }
+            });
+        })->orderByDesc('id')->get();
+
         $paket = $paketList->firstWhere('id', (int) $request->input('paket_id')) ?? $paketList->first();
 
         return view('siswa.kartu-ujian', [
@@ -84,15 +122,32 @@ class KartuUjianController extends Controller
         ]);
     }
 
-    /** Cetak jadwal paket ujian untuk kelas siswa sendiri. */
+    /** Cetak jadwal paket ujian terpadu untuk siswa sendiri (mencakup kelas, eskul, dan peserta perorangan). */
     public function jadwalSiswa(Request $request, PaketUjian $paket)
     {
         $user = $request->user()->load('kelas.jurusan');
-        abort_unless($paket->ujian()->whereHas('kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id))->exists(), 404);
+        $punyaEskul = Ujian::punyaTabelEskul();
+        $punyaSiswa = Ujian::punyaTabelUjianSiswa();
+
+        $terdaftar = $paket->ujian()->where(function ($w) use ($user, $punyaEskul, $punyaSiswa) {
+            if ($user->kelas_id) {
+                $w->whereHas('kelas', fn ($k) => $k->where('kelas.id', $user->kelas_id));
+            } else {
+                $w->whereRaw('1 = 0');
+            }
+            if ($punyaSiswa) {
+                $w->orWhereHas('siswaPeserta', fn ($s) => $s->where('users.id', $user->id));
+            }
+            if ($punyaEskul) {
+                $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.id', $user->id));
+            }
+        })->exists();
+
+        abort_unless($terdaftar, 404);
 
         return view('paket-ujian.cetak-jadwal', [
             'paket' => $paket,
-            'matriks' => $paket->jadwalMatriksPerHari($user->kelas_id),
+            'matriks' => $paket->jadwalMatriksPerHari($user->kelas_id, $user),
             'kelas' => $user->kelas,
         ]);
     }

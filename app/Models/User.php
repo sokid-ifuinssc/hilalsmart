@@ -65,6 +65,16 @@ class User extends Authenticatable
         return $this->belongsToMany(Mapel::class, 'mapel_guru')->orderBy('mapel.nama');
     }
 
+    public function eskul(): BelongsToMany
+    {
+        return $this->belongsToMany(Eskul::class, 'eskul_siswa')->orderBy('eskul.nama');
+    }
+
+    public function ujianKhusus(): BelongsToMany
+    {
+        return $this->belongsToMany(Ujian::class, 'ujian_siswa');
+    }
+
     public function pembatasanUjian(): HasMany
     {
         return $this->hasMany(UjianPembatasan::class);
@@ -272,6 +282,29 @@ class User extends Authenticatable
         }
 
         return null;
+    }
+
+    /**
+     * Nama Fungsi: generatePasswordSiswa
+     * Algoritma:
+     * 1. Hitung rentang bilangan bulat acak sesuai panjang digit (`100000`–`999999` untuk 6 digit; tidak diawali nol).
+     * 2. Ulangi pengacakan lewat `random_int` bila hasil masih ada dalam daftar `$hindari` agar unik tiap siswa.
+     */
+    public static function generatePasswordSiswa(int $length = 6, array $hindari = []): string
+    {
+        $length = max(4, min(6, $length));
+        $min = 10 ** ($length - 1);
+        $max = (10 ** $length) - 1;
+        $terpakai = array_flip(array_map('strval', $hindari));
+
+        for ($percobaan = 0; $percobaan < 50; $percobaan++) {
+            $kode = (string) random_int($min, $max);
+            if (! isset($terpakai[$kode])) {
+                return $kode;
+            }
+        }
+
+        return (string) random_int($min, $max);
     }
 
     /** Buat password acak unik yang mudah dibaca (tanpa karakter membingungkan 0/O/1/I/L). */

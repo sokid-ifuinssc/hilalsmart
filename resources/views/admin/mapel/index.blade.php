@@ -80,6 +80,7 @@
                             'kode' => $m->kode,
                             'nama' => $m->nama,
                             'jurusan_id' => $m->jurusan_id,
+                            'eskul_id' => \App\Models\Mapel::punyaKolomEskul() ? $m->eskul_id : null,
                             'jurusan_ids' => array_values($jurIds),
                             'kelas_ids' => $m->kelas->pluck('id')->all(),
                             'deskripsi' => $m->deskripsi,
@@ -98,10 +99,15 @@
                         </td>
                         <td>
                             <div class="flex gap-1 wrap">
+                                @if(\App\Models\Mapel::punyaKolomEskul() && \App\Models\Eskul::punyaTabel() && $m->eskul)
+                                    <span class="badge badge-blue"><i class="ri-medal-line"></i> Eskul: {{ $m->eskul->nama }}</span>
+                                @endif
                                 @forelse($kodesJur as $kj)
                                     <span class="badge badge-green">{{ $kj }}</span>
                                 @empty
-                                    <span class="badge">Umum (Semua Jurusan)</span>
+                                    @unless(\App\Models\Mapel::punyaKolomEskul() && \App\Models\Eskul::punyaTabel() && $m->eskul)
+                                        <span class="badge">Umum (Semua Jurusan)</span>
+                                    @endunless
                                 @endforelse
                             </div>
                             @if($m->kelas->isNotEmpty())
@@ -192,6 +198,17 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label" for="m_eskul">Grup Eskul Terkait (Opsional)</label>
+                    <select id="m_eskul" name="eskul_id" class="form-select">
+                        <option value="">— Bukan Mapel Eskul / Umum —</option>
+                        @foreach(($eskulList ?? collect()) as $es)
+                            <option value="{{ $es->id }}">{{ $es->nama }} ({{ $es->kode }})</option>
+                        @endforeach
+                    </select>
+                    <div class="form-hint">Jika dipilih, saat menambah ujian atau memasukkan mapel ke Paket Ujian, peserta eskul lintas kelas otomatis ikut tertaut.</div>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label" for="m_desc">Deskripsi Singkat</label>
                     <textarea id="m_desc" name="deskripsi" class="form-control" rows="2" placeholder="Pokok bahasan / kompetensi mata pelajaran (opsional)"></textarea>
                 </div>
@@ -259,6 +276,7 @@
         document.getElementById('mapelModalTitle').innerHTML = '<i class="ri-book-read-line"></i> Tambah Mata Pelajaran';
         document.getElementById('m_kode').value = '';
         document.getElementById('m_nama').value = '';
+        document.getElementById('m_eskul').value = '';
         document.getElementById('m_desc').value = '';
         document.querySelectorAll('.jurusan-check').forEach(c => c.checked = false);
         document.querySelectorAll('.kelas-check').forEach(c => c.checked = false);
@@ -272,6 +290,7 @@
         document.getElementById('mapelModalTitle').innerHTML = '<i class="ri-edit-line"></i> Edit Mata Pelajaran';
         document.getElementById('m_kode').value = m.kode || '';
         document.getElementById('m_nama').value = m.nama || '';
+        document.getElementById('m_eskul').value = m.eskul_id || '';
         document.getElementById('m_desc').value = m.deskripsi || '';
         const jurIds = (m.jurusan_ids || []).map(Number);
         document.querySelectorAll('.jurusan-check').forEach(c => c.checked = jurIds.includes(Number(c.value)));

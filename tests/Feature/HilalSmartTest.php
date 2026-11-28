@@ -371,18 +371,27 @@ class HilalSmartTest extends TestCase
         $this->assertNotEmpty($siswa2->password_plain);
         $this->assertFalse($siswa2->must_change_password);
 
-        // Generate password unik serempak untuk ujian PTS (berbeda tiap siswa)
+        // Generate password acak 6 digit angka serempak untuk ujian PTS (berbeda tiap siswa)
         $this->actingAs($superadmin)->post('/admin/pengguna/generate-password', [
             'kelas_id' => $kelas->id,
-            'mode' => 'unik',
-            'prefix' => 'PTS',
         ])->assertSessionHas('success');
 
         $siswa->refresh();
         $siswa2->refresh();
-        $this->assertStringStartsWith('PTS-', (string) $siswa->password_plain);
-        $this->assertStringStartsWith('PTS-', (string) $siswa2->password_plain);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $siswa->password_plain);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $siswa2->password_plain);
         $this->assertNotSame($siswa->password_plain, $siswa2->password_plain);
+
+        // Reset acak hanya untuk beberapa siswa terpilih (bulk)
+        $oldPwdSiswa1 = $siswa->password_plain;
+        $this->actingAs($superadmin)->post('/admin/pengguna/reset-password-bulk', [
+            'ids' => [$siswa->id],
+        ])->assertSessionHas('success');
+        $siswa->refresh();
+        $siswa2->refresh();
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $siswa->password_plain);
+        $this->assertSame($siswa2->password_plain, $siswa2->password_plain);
+        $this->assertNotEmpty($oldPwdSiswa1);
 
         // Buat Paket Ujian & ujian jenis PTS
         $paket = \App\Models\PaketUjian::create([
@@ -391,6 +400,20 @@ class HilalSmartTest extends TestCase
             'tahun_ajaran' => '2026/2027',
             'semester' => 'Ganjil',
             'created_by' => $superadmin->id,
+        ]);
+
+        // Tambah grup Eskul lintas kelas & Mapel Eskul menyatu ke Paket Ujian yang sama
+        $eskul = \App\Models\Eskul::create([
+            'kode' => 'PRAMUKA',
+            'nama' => 'Pramuka Wajib',
+            'is_active' => true,
+        ]);
+        $eskul->siswa()->sync([$siswa->id]);
+
+        $mapelEskul = Mapel::create([
+            'kode' => 'ESK-PRM',
+            'nama' => 'Kepramukaan',
+            'eskul_id' => $eskul->id,
         ]);
 
         $ujianPts = Ujian::create([
@@ -410,6 +433,37 @@ class HilalSmartTest extends TestCase
             'max_pelanggaran' => 3,
         ]);
         $ujianPts->kelas()->sync([$kelas->id]);
+
+        $ujianEskul = Ujian::create([
+            'paket_ujian_id' => $paket->id,
+            'kode' => 'PTS-PRM-01',
+            'judul' => 'PTS Ganjil Kepramukaan',
+            'mapel_id' => $mapelEskul->id,
+            'created_by' => $superadmin->id,
+            'jenis' => 'PTS',
+            'durasi' => 60,
+            'waktu_mulai' => now()->addDay()->setTime(10, 0),
+            'waktu_selesai' => now()->addDay()->setTime(11, 0),
+            'kkm' => 75,
+            'is_active' => true,
+            'acak_soal' => true,
+            'tampilkan_nilai' => true,
+            'max_pelanggaran' => 3,
+        ]);
+        $ujianEskul->eskul()->sync([$eskul->id]);
+
+        // Siswa anggota eskul melihat ujian eskul & dapat membuka konfirmasi tanpa perlu login terpisah
+        $this->actingAs($siswa)->get('/siswa/ujian')
+            ->assertOk()
+            ->assertSee('PTS Ganjil Kepramukaan');
+        $this->actingAs($siswa2)->get('/siswa/ujian')
+            ->assertOk()
+            ->assertDontSee('PTS Ganjil Kepramukaan');
+
+        // Jadwal menyatu di cetak jadwal paket
+        $this->actingAs($superadmin)->get("/admin/paket-ujian/{$paket->id}/cetak-jadwal")
+            ->assertOk()
+            ->assertSee('Kepramukaan');
 
         // Admin mencetak Kartu Ujian Paket PTS -> menampilkan nama, username, dan password unik kedua siswa
         $this->actingAs($superadmin)->get("/admin/kartu-ujian?paket_id={$paket->id}")

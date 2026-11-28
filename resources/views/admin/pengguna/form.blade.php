@@ -84,10 +84,10 @@
                             <div class="flex items-center justify-between mb-1">
                                 <label class="form-label mb-0" for="password">Kata sandi {{ $edit ? '(kosongkan bila tidak diganti)' : '' }}</label>
                                 <button type="button" class="btn btn-soft btn-sm" style="padding: .15rem .5rem; font-size: .72rem;" onclick="acakPassword()">
-                                    <i class="ri-key-2-line"></i> Acak Password Unik
+                                    <i class="ri-key-2-line"></i> Acak Password
                                 </button>
                             </div>
-                            <input type="text" id="password" name="password" class="form-control mono" minlength="6" maxlength="100" autocomplete="new-password" placeholder="{{ $edit ? 'Biarkan kosong jika tidak diubah' : 'Kosong = otomatis dibuatkan unik (siswa) / sama dgn username' }}">
+                            <input type="text" id="password" name="password" class="form-control mono" maxlength="100" autocomplete="new-password" placeholder="{{ $edit ? 'Biarkan kosong jika tidak diubah' : 'Kosong = otomatis 6 digit angka (siswa) / sama dgn username' }}">
                             @if($edit)
                                 @if($user->password_plain)
                                     <div class="form-hint">Kata sandi terbaru: <code class="mono fw-700 text-blue">{{ $user->password_plain }}</code></div>
@@ -95,7 +95,7 @@
                                     <div class="form-hint text-muted">Kata sandi saat ini belum tercatat (akan otomatis tersimpan saat pengguna login atau setelah Anda mengisi kata sandi baru).</div>
                                 @endif
                             @endif
-                            <div class="form-hint" id="hintPassword">Siswa tidak dapat mengubah username maupun password sendiri. Untuk Guru/Tendik/Admin, perubahan username/password di Profil Saya otomatis tampil terbaru di Data Pengguna.</div>
+                            <div class="form-hint" id="hintPassword">Untuk siswa, kata sandi hanya boleh angka maksimal 6 digit (otomatis dibuatkan 6 digit acak bila kosong). Siswa tidak dapat mengubah username maupun password sendiri.</div>
                         </div>
 
                         @unless($self)
@@ -137,6 +137,10 @@
 
 @push('scripts')
 <script>
+    /**
+     * Nama Fungsi: onRoleChange
+     * Algoritma: Menyesuaikan field form & batasan password (maksimal 6 digit angka untuk role siswa) saat peran pengguna diubah.
+     */
     function onRoleChange() {
         const r = (document.querySelector('input[name=role]:checked') || document.querySelector('input[name=role][type=hidden]')).value;
         document.getElementById('boxKelas').classList.toggle('hidden', r !== 'siswa');
@@ -145,8 +149,33 @@
         const adm = document.getElementById('boxAdmin');
         if (adm) adm.classList.toggle('hidden', !(r === 'guru' || r === 'tendik'));
         document.getElementById('lblUsername').textContent = r === 'siswa' ? 'Username Login' : (r === 'superadmin' ? 'Username' : 'NIP / NUPTK / Username');
+
+        const pwd = document.getElementById('password');
+        if (pwd) {
+            if (r === 'siswa') {
+                pwd.maxLength = 6;
+                pwd.removeAttribute('minlength');
+                pwd.inputMode = 'numeric';
+                pwd.setAttribute('pattern', '[0-9]{1,6}');
+            } else {
+                pwd.maxLength = 100;
+                pwd.minLength = 6;
+                pwd.inputMode = 'text';
+                pwd.removeAttribute('pattern');
+            }
+        }
     }
+
+    /**
+     * Nama Fungsi: acakPassword
+     * Algoritma: Membuat password acak 6 digit angka (100000-999999) untuk role siswa atau 6 karakter alfanumerik untuk role lain.
+     */
     function acakPassword() {
+        const r = (document.querySelector('input[name=role]:checked') || document.querySelector('input[name=role][type=hidden]')).value;
+        if (r === 'siswa') {
+            document.getElementById('password').value = String(Math.floor(100000 + Math.random() * 900000));
+            return;
+        }
         const chars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
         let code = '';
         for (let i = 0; i < 6; i++) {

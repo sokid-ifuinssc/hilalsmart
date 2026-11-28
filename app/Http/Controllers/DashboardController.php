@@ -81,7 +81,7 @@ class DashboardController extends Controller
             ->where('user_id', $user->id)->get()->keyBy('ujian_id');
 
         $ujianKelas = Ujian::with('mapel')->withCount('soal')
-            ->untukKelas($user->kelas_id)
+            ->untukSiswa($user)
             ->where('waktu_selesai', '>=', now()->subDay())
             ->orderBy('waktu_mulai')->get();
 

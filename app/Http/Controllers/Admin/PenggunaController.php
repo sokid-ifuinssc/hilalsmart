@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Eskul;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\User;
@@ -56,6 +57,7 @@ class PenggunaController extends Controller
         return view('admin.pengguna.index', [
             'users' => $this->filtered($request)->paginate(15)->withQueryString(),
             'kelasList' => Kelas::orderBy('nama')->get(),
+            'eskulList' => Eskul::punyaTabel() ? Eskul::where('is_active', true)->orderBy('nama')->get(['id', 'nama']) : collect(),
             'counts' => $counts,
         ]);
     }
@@ -75,7 +77,7 @@ class PenggunaController extends Controller
 
         $plainPwd = ! empty($data['password'])
             ? $data['password']
-            : ($data['role'] === User::ROLE_SISWA ? User::generateUniquePassword() : $data['username']);
+            : ($data['role'] === User::ROLE_SISWA ? User::generatePasswordSiswa() : $data['username']);
 
         $data['password'] = $plainPwd;
         $data['password_plain'] = $plainPwd;
@@ -154,13 +156,24 @@ class PenggunaController extends Controller
         return back()->with('success', "$n pengguna dihapus." . (count($ids) > $n ? ' Sebagian dilewati (akun sendiri / superadmin terakhir).' : ''));
     }
 
+    /**
+     * Nama Fungsi: resetPassword
+     * Algoritma:
+     * 1. Otorisasi target pengguna (`authorizeTarget`).
+     * 2. Untuk role siswa, selalu buat kata sandi acak 6 digit angka (`generatePasswordSiswa`).
+     * 3. Untuk non-siswa, ikuti mode (`unik` atau `username`) dan perbarui `password` serta `password_plain`.
+     */
     public function resetPassword(Request $request, User $pengguna)
     {
         $this->authorizeTarget($pengguna);
-        $mode = $request->input('mode', $pengguna->isSiswa() ? 'unik' : 'username');
-        $newPlain = $mode === 'unik'
-            ? User::generateUniquePassword((string) $request->input('prefix', ''))
-            : $pengguna->username;
+        if ($pengguna->isSiswa()) {
+            $newPlain = User::generatePasswordSiswa();
+        } else {
+            $mode = $request->input('mode', 'username');
+            $newPlain = $mode === 'unik'
+                ? User::generateUniquePassword((string) $request->input('prefix', ''))
+                : $pengguna->username;
+        }
 
         $pengguna->forceFill([
             'password' => $newPlain,
@@ -171,30 +184,76 @@ class PenggunaController extends Controller
         return back()->with('success', "Kata sandi {$pengguna->name} ({$pengguna->username}) berhasil diatur menjadi: {$newPlain}");
     }
 
-    /** Generate password unik berbeda-beda secara serempak untuk siswa (per kelas / semua kelas). */
-    public function generatePasswordMassal(Request $request)
+    /**
+     * Nama Fungsi: resetPasswordTerpilih
+     * Algoritma:
+     * 1. Validasi daftar `ids[]` yang dicentang pada tabel Data Pengguna.
+     * 2. Saring hanya pengguna ber-role `siswa`, lalu dalam transaksi database buat kata sandi acak 6 digit angka yang berbeda tiap siswa (`generatePasswordSiswa`).
+     * 3. Perbarui `password` dan `password_plain` lalu kembalikan pesan sukses berisi jumlah siswa yang direset.
+     */
+    public function resetPasswordTerpilih(Request $request)
     {
         $data = $request->validate([
-            'kelas_id' => 'nullable|exists:kelas,id',
-            'mode' => 'required|in:unik,username',
-            'prefix' => 'nullable|string|max:10',
-        ]);
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ], [], ['ids' => 'Siswa terpilih']);
 
-        $query = User::siswa()->when($data['kelas_id'] ?? null, fn ($q, $k) => $q->where('kelas_id', $k));
+        $siswaList = User::siswa()->whereIn('id', array_map('intval', $data['ids']))->get();
+        if ($siswaList->isEmpty()) {
+            return back()->with('error', 'Pilih minimal 1 akun siswa yang ingin direset kata sandinya.');
+        }
+
+        $count = 0;
+        $dipakai = [];
+        DB::transaction(function () use ($siswaList, &$count, &$dipakai) {
+            foreach ($siswaList as $s) {
+                $plain = User::generatePasswordSiswa(6, $dipakai);
+                $dipakai[] = $plain;
+                $s->forceFill([
+                    'password' => $plain,
+                    'password_plain' => $plain,
+                    'must_change_password' => false,
+                ])->save();
+                $count++;
+            }
+        });
+
+        return back()->with('success', "Kata sandi acak 6 digit angka berhasil dibuat untuk {$count} siswa terpilih.");
+    }
+
+    /**
+     * Nama Fungsi: generatePasswordMassal
+     * Algoritma:
+     * 1. Validasi filter opsional `kelas_id` dan `eskul_id`.
+     * 2. Ambil daftar siswa sesuai filter (semua siswa bila keduanya kosong).
+     * 3. Dalam transaksi database, buat kata sandi acak 6 digit angka yang berbeda untuk setiap siswa dan perbarui `password` + `password_plain`.
+     */
+    public function generatePasswordMassal(Request $request)
+    {
+        $rules = [
+            'kelas_id' => 'nullable|exists:kelas,id',
+        ];
+        if (Eskul::punyaTabel()) {
+            $rules['eskul_id'] = 'nullable|exists:eskul,id';
+        }
+        $data = $request->validate($rules);
+
+        $query = User::siswa()
+            ->when($data['kelas_id'] ?? null, fn ($q, $k) => $q->where('kelas_id', $k))
+            ->when(($data['eskul_id'] ?? null) && Eskul::punyaTabel(), fn ($q, $e) => $q->whereHas('eskul', fn ($w) => $w->where('eskul.id', $e)));
         $siswaList = $query->get();
 
         if ($siswaList->isEmpty()) {
             return back()->with('error', 'Tidak ada data siswa pada filter yang dipilih.');
         }
 
-        $prefix = trim((string) ($data['prefix'] ?? ''));
         $count = 0;
+        $dipakai = [];
 
-        DB::transaction(function () use ($siswaList, $data, $prefix, &$count) {
+        DB::transaction(function () use ($siswaList, &$count, &$dipakai) {
             foreach ($siswaList as $s) {
-                $plain = $data['mode'] === 'unik'
-                    ? User::generateUniquePassword($prefix, 6)
-                    : $s->username;
+                $plain = User::generatePasswordSiswa(6, $dipakai);
+                $dipakai[] = $plain;
 
                 $s->forceFill([
                     'password' => $plain,
@@ -205,11 +264,7 @@ class PenggunaController extends Controller
             }
         });
 
-        $ket = $data['mode'] === 'unik'
-            ? 'password acak unik berbeda-beda' . ($prefix !== '' ? " (prefix {$prefix})" : '')
-            : 'sama dengan NIS/username masing-masing';
-
-        return back()->with('success', "Berhasil meng-generate {$ket} untuk {$count} siswa. Siap dicetak pada Kartu Ujian.");
+        return back()->with('success', "Berhasil mereset kata sandi acak 6 digit angka untuk {$count} siswa. Password terbaru siap dilihat & dicetak pada Kartu Ujian.");
     }
 
     public function toggleAktif(User $pengguna)
@@ -254,7 +309,7 @@ class PenggunaController extends Controller
                 ['username', 'nisn', 'nama', 'kelas', 'jenis_kelamin', 'email', 'no_hp', 'password'],
                 [['ahmadfauzi', '0081234567', 'Ahmad Fauzi', $contohKelas, 'L', 'ahmad@smkalhilal.sch.id', '08123456789', '']],
                 'Siswa',
-                ['Template impor siswa. username = akun login; nisn = NISN/NIS (tampil di kartu ujian). Kelas harus sudah terdaftar (nama persis). Password dikosongkan = dibuatkan unik otomatis.']
+                ['Template impor siswa. username = akun login; nisn = NISN/NIS (tampil di kartu ujian). Kelas harus sudah terdaftar (nama persis). Password maksimal 6 digit angka (dikosongkan = dibuatkan 6 digit acak otomatis).']
             );
         }
 
@@ -355,6 +410,11 @@ class PenggunaController extends Controller
                 }
 
                 $pwd = ExcelService::pick($r, ['password', 'kata_sandi']);
+                if ($jenis === 'siswa' && $pwd !== '' && ! preg_match('/^[0-9]{1,6}$/', $pwd)) {
+                    $gagal[] = "Baris $baris ($username): password siswa harus berupa angka maksimal 6 digit";
+
+                    continue;
+                }
                 $user = User::where('username', $username)->first();
                 if ($user) {
                     if ($user->role !== $jenis) {
@@ -372,7 +432,7 @@ class PenggunaController extends Controller
                 } else {
                     $plainInit = $pwd !== ''
                         ? $pwd
-                        : ($jenis === User::ROLE_SISWA ? User::generateUniquePassword() : $username);
+                        : ($jenis === User::ROLE_SISWA ? User::generatePasswordSiswa() : $username);
                     $user = User::create($attrs + [
                         'username' => $username,
                         'role' => $jenis,
@@ -463,6 +523,10 @@ class PenggunaController extends Controller
             ? ['superadmin', 'guru', 'tendik', 'siswa'] : ['guru', 'tendik', 'siswa'];
         $role = $request->input('role');
 
+        $passwordRule = $role === User::ROLE_SISWA
+            ? ['nullable', 'string', 'regex:/^[0-9]{1,6}$/']
+            : ['nullable', 'string', 'max:100', Password::min(6)];
+
         $data = $request->validate([
             'role' => ['required', Rule::in($allowedRoles)],
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-]+$/', Rule::unique('users', 'username')->ignore($user?->id)],
@@ -472,14 +536,15 @@ class PenggunaController extends Controller
             'no_hp' => 'nullable|string|max:25',
             'jenis_kelamin' => 'nullable|in:L,P',
             'kelas_id' => [Rule::requiredIf($role === 'siswa'), 'nullable', 'exists:kelas,id'],
-            'password' => ['nullable', 'string', 'max:100', Password::min(6)],
+            'password' => $passwordRule,
             'mapel_ids' => 'nullable|array',
             'mapel_ids.*' => 'exists:mapel,id',
         ], [
             'username.regex' => 'Username hanya boleh huruf, angka, titik, strip, dan garis bawah.',
+            'password.regex' => 'Kata sandi siswa hanya boleh kombinasi angka maksimal 6 digit (contoh: 482915).',
         ], [
             'role' => 'Peran', 'username' => 'Username', 'nisn' => 'NISN / NIS', 'name' => 'Nama',
-            'kelas_id' => 'Kelas', 'jenis_kelamin' => 'Jenis kelamin', 'no_hp' => 'No. HP',
+            'kelas_id' => 'Kelas', 'jenis_kelamin' => 'Jenis kelamin', 'no_hp' => 'No. HP', 'password' => 'Kata sandi',
         ]);
 
         if ($user && $user->isSuperadmin() && ! auth()->user()->isSuperadmin()) {

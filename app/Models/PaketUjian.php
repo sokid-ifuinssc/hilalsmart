@@ -55,35 +55,48 @@ class PaketUjian extends Model
     /**
      * Nama Fungsi: jadwalMatriksPerHari
      * Algoritma:
-     * 1. Muat seluruh ujian milik paket ini beserta relasi mapel dan kelas+jurusan.
-     * 2. Delegasikan penyusunan matriks jadwal ke `bangunMatriksJadwal()` bersama daftar jam istirahat paket.
+     * 1. Muat seluruh ujian milik paket ini beserta relasi mapel, kelas+jurusan, serta eskul/siswa perorangan (jika tabel tersedia).
+     * 2. Delegasikan penyusunan matriks jadwal terpadu ke `bangunMatriksJadwal()` bersama daftar jam istirahat paket.
      */
-    public function jadwalMatriksPerHari(?int $kelasId = null): array
+    public function jadwalMatriksPerHari(?int $kelasId = null, ?User $siswa = null): array
     {
+        $with = ['mapel', 'kelas.jurusan'];
+        if (Ujian::punyaTabelEskul()) {
+            $with[] = 'eskul.siswa.kelas.jurusan';
+        }
+        if (Ujian::punyaTabelUjianSiswa()) {
+            $with[] = 'siswaPeserta.kelas.jurusan';
+        }
+
         return self::bangunMatriksJadwal(
-            $this->ujian()->with(['mapel', 'kelas.jurusan'])->get(),
+            $this->ujian()->with($with)->get(),
             (array) $this->istirahat,
-            $kelasId
+            $kelasId,
+            $siswa
         );
     }
 
     /**
      * Nama Fungsi: bangunMatriksJadwal
      * Algoritma:
-     * 1. Saring koleksi ujian yang memiliki `waktu_mulai` & `waktu_selesai` serta kelas sesuai filter `$kelasId` bila diisi.
-     * 2. Bangun struktur header tingkat (`X`, `XI`, `XII`) dan kolom jurusan per tingkat berdasarkan kelas peserta (fallback ke seluruh kelas bila kosong).
+     * 1. Saring koleksi ujian yang memiliki `waktu_mulai` & `waktu_selesai`, serta cocok dengan `$siswa` atau `$kelasId` bila diisi (termasuk peserta kelas, eskul, & perorangan).
+     * 2. Bangun struktur header tingkat (`X`, `XI`, `XII`) dan kolom jurusan per tingkat berdasarkan kelas efektif peserta (fallback ke seluruh kelas bila kosong).
      * 3. Kelompokkan ujian berdasarkan tanggal; pada tiap hari gabungkan slot ujian dan jam istirahat secara kronologis serta hapus istirahat di awal/akhir hari.
      * 4. Penomoran `jam` urut mulai 1, format waktu `H.i - H.i`, dan gabungkan sel mapel berurutan yang identik (`colspan`) melalui `gabungSelBerurutan()`.
      */
-    public static function bangunMatriksJadwal(Collection $ujianSemua, array $istirahat = [], ?int $kelasId = null): array
+    public static function bangunMatriksJadwal(Collection $ujianSemua, array $istirahat = [], ?int $kelasId = null, ?User $siswa = null): array
     {
         $ujianValid = $ujianSemua
             ->filter(fn ($u) => $u->waktu_mulai !== null && $u->waktu_selesai !== null)
             ->values();
 
-        $ujianTerfilter = $kelasId
-            ? $ujianValid->filter(fn ($u) => $u->kelas->contains('id', $kelasId))->values()
-            : $ujianValid;
+        if ($siswa) {
+            $ujianTerfilter = $ujianValid->filter(fn (Ujian $u) => $u->bolehDiikutiOleh($siswa))->values();
+        } elseif ($kelasId) {
+            $ujianTerfilter = $ujianValid->filter(fn (Ujian $u) => $u->kelasEfektif()->contains('id', $kelasId))->values();
+        } else {
+            $ujianTerfilter = $ujianValid;
+        }
 
         $daftarJurusan = Jurusan::orderBy('id')->pluck('nama')->map(fn ($n) => mb_strtoupper($n))->all();
 
@@ -101,7 +114,7 @@ class PaketUjian extends Model
                 ]],
             ];
         } else {
-            $kelasSumber = $ujianTerfilter->flatMap(fn ($u) => $u->kelas)->unique('id')->values();
+            $kelasSumber = $ujianTerfilter->flatMap(fn (Ujian $u) => $u->kelasEfektif())->unique('id')->values();
             if ($kelasSumber->isEmpty()) {
                 $kelasSumber = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
             }
@@ -199,7 +212,7 @@ class PaketUjian extends Model
                         foreach ($g['kolom'] as $kol) {
                             $namaMapel = [];
                             foreach ($slot['ujian'] as $u) {
-                                $cocok = $u->kelas->contains(function ($k) use ($g, $kol, $kelasId) {
+                                $cocok = $u->kelasEfektif()->contains(function ($k) use ($g, $kol, $kelasId) {
                                     if ($kelasId) {
                                         return (int) $k->id === (int) $kelasId;
                                     }

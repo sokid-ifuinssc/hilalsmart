@@ -173,11 +173,20 @@
                                     </td>
                                     <td>
                                         <div class="flex gap-1 wrap">
-                                            @forelse($u->kelas as $k)
+                                            @foreach($u->kelas as $k)
                                                 <span class="badge badge-green" style="font-size: .7rem;">{{ $k->nama }}</span>
-                                            @empty
-                                                <span class="text-xs text-red">Belum ada kelas</span>
-                                            @endforelse
+                                            @endforeach
+                                            @if(\App\Models\Ujian::punyaTabelEskul())
+                                                @foreach($u->eskul as $es)
+                                                    <span class="badge badge-blue" style="font-size: .7rem;"><i class="ri-medal-line"></i> {{ $es->nama }}</span>
+                                                @endforeach
+                                            @endif
+                                            @if(\App\Models\Ujian::punyaTabelUjianSiswa() && ($u->siswa_peserta_count ?? 0) > 0)
+                                                <span class="badge badge-yellow" style="font-size: .7rem;">+{{ $u->siswa_peserta_count }} siswa</span>
+                                            @endif
+                                            @if($u->kelas->isEmpty() && (! \App\Models\Ujian::punyaTabelEskul() || $u->eskul->isEmpty()) && (! \App\Models\Ujian::punyaTabelUjianSiswa() || ($u->siswa_peserta_count ?? 0) === 0))
+                                                <span class="text-xs text-red">Belum ada peserta</span>
+                                            @endif
                                         </div>
                                     </td>
                                     @if($bisaAtur)
@@ -313,11 +322,22 @@
                                 <div class="text-xs text-muted">{{ $u->mapel?->nama ?? '-' }} &middot; KKM {{ $u->kkm }}</div>
                             </td>
                             <td>
-                                @forelse($u->kelas as $k)
-                                    <span class="badge badge-green" style="margin: 1px;">{{ $k->nama }}</span>
-                                @empty
-                                    <span class="text-xs text-red">Belum dipilih</span>
-                                @endforelse
+                                <div class="flex gap-1 wrap">
+                                    @foreach($u->kelas as $k)
+                                        <span class="badge badge-green" style="margin: 1px;">{{ $k->nama }}</span>
+                                    @endforeach
+                                    @if(\App\Models\Ujian::punyaTabelEskul())
+                                        @foreach($u->eskul as $es)
+                                            <span class="badge badge-blue" style="margin: 1px;"><i class="ri-medal-line"></i> {{ $es->nama }}</span>
+                                        @endforeach
+                                    @endif
+                                    @if(\App\Models\Ujian::punyaTabelUjianSiswa() && ($u->siswa_peserta_count ?? 0) > 0)
+                                        <span class="badge badge-yellow" style="margin: 1px;">+{{ $u->siswa_peserta_count }} siswa</span>
+                                    @endif
+                                    @if($u->kelas->isEmpty() && (! \App\Models\Ujian::punyaTabelEskul() || $u->eskul->isEmpty()) && (! \App\Models\Ujian::punyaTabelUjianSiswa() || ($u->siswa_peserta_count ?? 0) === 0))
+                                        <span class="text-xs text-red">Belum dipilih</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="nowrap text-sm">
                                 <div>{{ $u->waktu_mulai->translatedFormat('d M Y, H:i') }}</div>

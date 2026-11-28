@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Eskul;
 use App\Models\Jawaban;
 use App\Models\Kelas;
 use App\Models\Mapel;
@@ -68,12 +69,32 @@ class UjianController extends Controller
         $totalSemua = array_sum($jenisCounts);
 
         $relasi = $punyaPaket ? ['mapel', 'kelas', 'pembuat', 'paket'] : ['mapel', 'kelas', 'pembuat'];
+        $punyaEskul = Ujian::punyaTabelEskul();
+        $punyaUjianSiswa = Ujian::punyaTabelUjianSiswa();
+        if ($punyaEskul) {
+            $relasi[] = 'eskul';
+        }
+        $counts = ['soal', 'peserta'];
+        if ($punyaUjianSiswa) {
+            $counts[] = 'siswaPeserta';
+        }
 
         $query = Ujian::with($relasi)
-            ->withCount(['soal', 'peserta'])
+            ->withCount($counts)
             ->dapatDikelola($user)
             ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', (int) $v))
-            ->when($request->kelas, fn ($q, $v) => $q->whereHas('kelas', fn ($k) => $k->where('kelas.id', (int) $v)))
+            ->when($request->kelas, function ($q, $v) use ($punyaEskul, $punyaUjianSiswa) {
+                $kid = (int) $v;
+                $q->where(function ($w) use ($kid, $punyaEskul, $punyaUjianSiswa) {
+                    $w->whereHas('kelas', fn ($k) => $k->where('kelas.id', $kid));
+                    if ($punyaUjianSiswa) {
+                        $w->orWhereHas('siswaPeserta', fn ($s) => $s->where('users.kelas_id', $kid));
+                    }
+                    if ($punyaEskul) {
+                        $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.kelas_id', $kid));
+                    }
+                });
+            })
             ->when($request->jenis, fn ($q, $v) => $q->where('jenis', $v))
             ->when($punyaPaket && $request->paket, fn ($q, $v) => $q->where('paket_ujian_id', (int) $v))
             ->when($request->q, fn ($q, $v) => $q->where(fn ($w) => $w->where('judul', 'like', "%$v%")->orWhere('kode', 'like', "%$v%")))
@@ -129,7 +150,11 @@ class UjianController extends Controller
             'jenisOptions' => $jenisOptions,
             'jurusanList' => \App\Models\Jurusan::orderBy('kode')->get(),
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'eskulList' => Eskul::punyaTabel() ? Eskul::where('is_active', true)->withCount('siswa')->orderBy('nama')->get() : collect(),
+            'siswaList' => User::siswa()->with('kelas')->where('is_active', true)->orderBy('kelas_id')->orderBy('name')->get(['id', 'name', 'username', 'kelas_id']),
             'kelasTerpilih' => [],
+            'eskulTerpilih' => [],
+            'siswaTerpilih' => [],
             'mapelTerpilih' => $defaultMapelId ? [$defaultMapelId] : [],
         ]);
     }
@@ -157,14 +182,19 @@ class UjianController extends Controller
             'waktu_selesai' => 'required|date|after:waktu_mulai',
             'kkm' => 'required|integer|min:0|max:100',
             'max_pelanggaran' => 'required|integer|min:1|max:10',
-            'kelas_ids' => 'required|array|min:1',
+            'kelas_ids' => 'nullable|array',
             'kelas_ids.*' => 'exists:kelas,id',
+            'eskul_ids' => Ujian::punyaTabelEskul() ? 'nullable|array' : 'nullable',
+            'eskul_ids.*' => 'exists:eskul,id',
+            'siswa_ids' => Ujian::punyaTabelUjianSiswa() ? 'nullable|array' : 'nullable',
+            'siswa_ids.*' => 'exists:users,id',
             'keterangan' => 'nullable|string|max:2000',
         ];
 
         $data = $request->validate($baseRules, [], [
             'kode' => 'Kode ujian', 'mapel_ids' => 'Mata pelajaran',
-            'waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai', 'kelas_ids' => 'Kelas tujuan',
+            'waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai',
+            'kelas_ids' => 'Kelas tujuan', 'eskul_ids' => 'Eskul tujuan', 'siswa_ids' => 'Siswa peserta',
             'max_pelanggaran' => 'Batas pelanggaran', 'kkm' => 'KKM',
         ]);
 
@@ -172,14 +202,33 @@ class UjianController extends Controller
             $this->authorizeMapel((int) $mId);
         }
 
-        $kelasIds = array_map('intval', $data['kelas_ids']);
+        $kelasIds = array_values(array_unique(array_filter(array_map('intval', $data['kelas_ids'] ?? []))));
+        $eskulIds = array_values(array_unique(array_filter(array_map('intval', $data['eskul_ids'] ?? []))));
+        $siswaIds = array_values(array_unique(array_filter(array_map('intval', $data['siswa_ids'] ?? []))));
+
+        $mapels = Mapel::with(['jurusanList', 'kelas'])->whereIn('id', $mapelIds)->orderBy('nama')->get();
+        $punyaEskulMapel = Mapel::punyaKolomEskul() && Ujian::punyaTabelEskul();
+
+        $adaMapelTanpaTarget = $mapels->contains(function (Mapel $m) use ($kelasIds, $eskulIds, $siswaIds, $punyaEskulMapel) {
+            return empty($kelasIds) && empty($eskulIds) && empty($siswaIds) && (! $punyaEskulMapel || empty($m->eskul_id));
+        });
+        if ($adaMapelTanpaTarget) {
+            return back()->withInput()->withErrors([
+                'kelas_ids' => 'Pilih minimal 1 target peserta (Kelas, Eskul, atau Siswa Perorangan).',
+            ]);
+        }
+
         $acakSoal = $request->boolean('acak_soal');
         $acakOpsi = $request->boolean('acak_opsi');
         $tampilkanNilai = $request->boolean('tampilkan_nilai');
 
         // Jika hanya 1 mapel dipilih, alur langsung ke pemilihan soal ujian tersebut
         if (count($mapelIds) === 1) {
-            $singleMapelId = $mapelIds[0];
+            $singleMapel = $mapels->first();
+            $targetEskul = $eskulIds;
+            if ($punyaEskulMapel && $singleMapel && $singleMapel->eskul_id && empty($targetEskul) && empty($kelasIds) && empty($siswaIds)) {
+                $targetEskul[] = (int) $singleMapel->eskul_id;
+            }
             $kode = filled($data['kode'] ?? null)
                 ? strtoupper(trim($data['kode']))
                 : $this->kodeBaru($data['jenis']);
@@ -187,7 +236,7 @@ class UjianController extends Controller
             $ujian = Ujian::create([
                 'kode' => $kode,
                 'judul' => $data['judul'],
-                'mapel_id' => $singleMapelId,
+                'mapel_id' => $mapelIds[0],
                 'created_by' => auth()->id(),
                 'jenis' => $data['jenis'],
                 'durasi' => $data['durasi'],
@@ -200,28 +249,32 @@ class UjianController extends Controller
                 'acak_opsi' => $acakOpsi,
                 'tampilkan_nilai' => $tampilkanNilai,
             ]);
-            $ujian->kelas()->sync($kelasIds);
+            $this->sinkronPesertaUjian($ujian, $kelasIds, $targetEskul, $siswaIds);
 
             return redirect()->route('ujian.soal', $ujian)
                 ->with('success', 'Ujian dibuat. Silakan pilih / generate soal dari bank soal.');
         }
 
         // Jika banyak mapel dipilih (serempak, misal PTS / PAS untuk banyak pelajaran sekaligus)
-        $mapels = Mapel::with(['jurusanList', 'kelas'])->whereIn('id', $mapelIds)->orderBy('nama')->get();
         $kelasModels = Kelas::whereIn('id', $kelasIds)->get();
         $sesuaikanKelas = $request->boolean('sesuaikan_kelas_mapel', true);
         $createdCount = 0;
 
-        DB::transaction(function () use ($mapels, $data, $kelasIds, $kelasModels, $sesuaikanKelas, $acakSoal, $acakOpsi, $tampilkanNilai, &$createdCount) {
+        DB::transaction(function () use ($mapels, $data, $kelasIds, $eskulIds, $siswaIds, $kelasModels, $sesuaikanKelas, $punyaEskulMapel, $acakSoal, $acakOpsi, $tampilkanNilai, &$createdCount) {
             foreach ($mapels as $m) {
                 $judulDasar = trim($data['judul']);
                 $judulUjian = Str::contains(mb_strtolower($judulDasar), mb_strtolower($m->nama))
                     ? $judulDasar
-                    : "{$judulDasar} â€” {$m->nama}";
+                    : "{$judulDasar} — {$m->nama}";
+
+                $targetEskul = $eskulIds;
+                if ($punyaEskulMapel && $m->eskul_id && ! in_array((int) $m->eskul_id, $targetEskul, true)) {
+                    $targetEskul[] = (int) $m->eskul_id;
+                }
 
                 // Tentukan kelas tujuan untuk mapel ini
                 $targetKelasIds = $kelasIds;
-                if ($sesuaikanKelas) {
+                if ($sesuaikanKelas && ! empty($kelasIds)) {
                     $mapelKelasIds = $m->kelas->pluck('id')->all();
                     $mapelJurusanIds = array_values(array_unique(array_filter(array_merge(
                         $m->jurusan_id ? [(int) $m->jurusan_id] : [],
@@ -257,7 +310,7 @@ class UjianController extends Controller
                     'acak_opsi' => $acakOpsi,
                     'tampilkan_nilai' => $tampilkanNilai,
                 ]);
-                $u->kelas()->sync($targetKelasIds);
+                $this->sinkronPesertaUjian($u, $targetKelasIds, $targetEskul, $siswaIds);
                 $createdCount++;
             }
         });
@@ -275,7 +328,11 @@ class UjianController extends Controller
             'jenisOptions' => Ujian::jenisTersediaUntuk(auth()->user()),
             'jurusanList' => \App\Models\Jurusan::orderBy('kode')->get(),
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'eskulList' => Eskul::punyaTabel() ? Eskul::where('is_active', true)->withCount('siswa')->orderBy('nama')->get() : collect(),
+            'siswaList' => User::siswa()->with('kelas')->where('is_active', true)->orderBy('kelas_id')->orderBy('name')->get(['id', 'name', 'username', 'kelas_id']),
             'kelasTerpilih' => $ujian->kelas()->pluck('kelas.id')->all(),
+            'eskulTerpilih' => Ujian::punyaTabelEskul() ? $ujian->eskul()->pluck('eskul.id')->all() : [],
+            'siswaTerpilih' => Ujian::punyaTabelUjianSiswa() ? $ujian->siswaPeserta()->pluck('users.id')->all() : [],
             'mapelTerpilih' => [$ujian->mapel_id],
         ]);
     }
@@ -286,10 +343,12 @@ class UjianController extends Controller
         $data = $this->validated($request, $ujian->id);
         $this->authorizeMapel((int) $data['mapel_id']);
         $kelasIds = $data['kelas_ids'];
-        unset($data['kelas_ids']);
+        $eskulIds = $data['eskul_ids'];
+        $siswaIds = $data['siswa_ids'];
+        unset($data['kelas_ids'], $data['eskul_ids'], $data['siswa_ids']);
 
         $ujian->update($data);
-        $ujian->kelas()->sync($kelasIds);
+        $this->sinkronPesertaUjian($ujian, $kelasIds, $eskulIds, $siswaIds);
 
         return redirect()->route('ujian.index')->with('success', 'Ujian diperbarui.');
     }
@@ -345,8 +404,8 @@ class UjianController extends Controller
             if ($ujian->soal()->count() === 0) {
                 return back()->with('error', 'Ujian belum memiliki soal. Tambahkan soal sebelum mengaktifkan.');
             }
-            if ($ujian->kelas()->count() === 0) {
-                return back()->with('error', 'Ujian belum memiliki kelas tujuan.');
+            if (! $ujian->punyaTargetPeserta()) {
+                return back()->with('error', 'Ujian belum memiliki target peserta (kelas, eskul, atau siswa perorangan).');
             }
         }
         $ujian->update(['is_active' => ! $ujian->is_active]);
@@ -368,15 +427,33 @@ class UjianController extends Controller
             'waktu_selesai' => 'required|date|after:waktu_mulai',
             'kkm' => 'required|integer|min:0|max:100',
             'max_pelanggaran' => 'required|integer|min:1|max:10',
-            'kelas_ids' => 'required|array|min:1',
+            'kelas_ids' => 'nullable|array',
             'kelas_ids.*' => 'exists:kelas,id',
+            'eskul_ids' => Ujian::punyaTabelEskul() ? 'nullable|array' : 'nullable',
+            'eskul_ids.*' => 'exists:eskul,id',
+            'siswa_ids' => Ujian::punyaTabelUjianSiswa() ? 'nullable|array' : 'nullable',
+            'siswa_ids.*' => 'exists:users,id',
             'keterangan' => 'nullable|string|max:2000',
         ], [], [
             'kode' => 'Kode ujian', 'mapel_id' => 'Mata pelajaran',
-            'waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai', 'kelas_ids' => 'Kelas tujuan',
+            'waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai',
+            'kelas_ids' => 'Kelas tujuan', 'eskul_ids' => 'Eskul tujuan', 'siswa_ids' => 'Siswa peserta',
             'max_pelanggaran' => 'Batas pelanggaran', 'kkm' => 'KKM',
         ]);
 
+        $kelasIds = array_values(array_unique(array_filter(array_map('intval', $data['kelas_ids'] ?? []))));
+        $eskulIds = array_values(array_unique(array_filter(array_map('intval', $data['eskul_ids'] ?? []))));
+        $siswaIds = array_values(array_unique(array_filter(array_map('intval', $data['siswa_ids'] ?? []))));
+
+        if (empty($kelasIds) && empty($eskulIds) && empty($siswaIds)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'kelas_ids' => 'Pilih minimal 1 target peserta (Kelas, Eskul, atau Siswa Perorangan).',
+            ]);
+        }
+
+        $data['kelas_ids'] = $kelasIds;
+        $data['eskul_ids'] = $eskulIds;
+        $data['siswa_ids'] = $siswaIds;
         $data['kode'] = filled($data['kode'] ?? null)
             ? strtoupper(trim($data['kode']))
             : $this->kodeBaru($data['jenis']);
@@ -385,6 +462,24 @@ class UjianController extends Controller
         $data['tampilkan_nilai'] = $request->boolean('tampilkan_nilai');
 
         return $data;
+    }
+
+    /**
+     * Nama Fungsi: sinkronPesertaUjian
+     * Algoritma: Menyinkronkan relasi target peserta ujian ke tabel `ujian_kelas`, `ujian_eskul` (jika tersedia), dan `ujian_siswa` (jika tersedia).
+     */
+    private function sinkronPesertaUjian(Ujian $ujian, array $kelasIds, array $eskulIds, array $siswaIds): void
+    {
+        $ujian->kelas()->sync($kelasIds);
+
+        if (Ujian::punyaTabelEskul()) {
+            $ujian->eskul()->sync($eskulIds);
+        }
+
+        if (Ujian::punyaTabelUjianSiswa()) {
+            $validSiswa = empty($siswaIds) ? [] : User::siswa()->whereIn('id', $siswaIds)->pluck('id')->all();
+            $ujian->siswaPeserta()->sync($validSiswa);
+        }
     }
 
     private function kodeBaru(string $jenis): string

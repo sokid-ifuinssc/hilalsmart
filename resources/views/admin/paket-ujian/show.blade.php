@@ -23,19 +23,28 @@
                     @forelse($mapelList as $m)
                         <label class="check text-sm" @if(in_array($m->id, $mapelTerpakai)) style="opacity:.5" @endif>
                             <input type="checkbox" name="mapel_ids[]" value="{{ $m->id }}" @disabled(in_array($m->id, $mapelTerpakai))>
-                            <span>{{ $m->nama }}@if($m->jurusan) <span class="text-xs text-muted">({{ $m->jurusan->kode }})</span>@endif @if(in_array($m->id, $mapelTerpakai)) <em class="text-xs">· sudah ada</em>@endif</span>
+                            <span>{{ $m->nama }}@if(\App\Models\Mapel::punyaKolomEskul() && $m->eskul) <span class="text-xs text-blue">(Eskul: {{ $m->eskul->nama }})</span>@elseif($m->jurusan) <span class="text-xs text-muted">({{ $m->jurusan->kode }})</span>@endif @if(in_array($m->id, $mapelTerpakai)) <em class="text-xs">· sudah ada</em>@endif</span>
                         </label>
                     @empty
                         <div class="text-muted text-sm">Belum ada data mapel. Tambahkan di menu <a href="{{ route('admin.mapel.index') }}">Data Mapel</a>.</div>
                     @endforelse
                 </div>
 
-                <div class="text-sm fw-700 mb-1">Kelas peserta</div>
+                <div class="text-sm fw-700 mb-1">Kelas peserta <span class="text-xs text-muted">(atau kosongkan jika khusus Eskul)</span></div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.35rem;margin-bottom:1rem;">
                     @foreach($kelasList as $k)
                         <label class="check text-sm"><input type="checkbox" name="kelas_ids[]" value="{{ $k->id }}"><span>{{ $k->nama }}</span></label>
                     @endforeach
                 </div>
+
+                @if(($eskulList ?? collect())->isNotEmpty())
+                    <div class="text-sm fw-700 mb-1">Eskul peserta <span class="text-xs text-muted">(opsional &mdash; peserta lintas kelas, jadwal &amp; kartu tetap menyatu)</span></div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.35rem;margin-bottom:1rem;">
+                        @foreach($eskulList as $es)
+                            <label class="check text-sm"><input type="checkbox" name="eskul_ids[]" value="{{ $es->id }}"><span>{{ $es->nama }} <small class="text-muted">({{ $es->siswa_count }} siswa)</small></span></label>
+                        @endforeach
+                    </div>
+                @endif
 
                 <div class="filters" style="gap:.75rem;flex-wrap:wrap;align-items:center;">
                     <label class="text-xs">Tanggal<br><input type="date" name="tanggal" class="form-control" required></label>
@@ -69,12 +78,30 @@
                                 <div class="text-xs text-muted">{{ $u->judul }}</div>
                                 <div class="text-xs row-save-status mt-1"></div>
                             </td>
-                            <td class="text-xs">{{ $u->kelas->pluck('nama')->implode(', ') ?: '-' }}</td>
+                            <td class="text-xs">
+                                <div class="flex gap-1 wrap">
+                                    @foreach($u->kelas as $k)
+                                        <span class="badge badge-green" style="font-size:.68rem;">{{ $k->nama }}</span>
+                                    @endforeach
+                                    @if(\App\Models\Ujian::punyaTabelEskul())
+                                        @foreach($u->eskul as $es)
+                                            <span class="badge badge-blue" style="font-size:.68rem;"><i class="ri-medal-line"></i> {{ $es->nama }}</span>
+                                        @endforeach
+                                    @endif
+                                    @if(\App\Models\Ujian::punyaTabelUjianSiswa() && $u->siswaPeserta->isNotEmpty())
+                                        <span class="badge badge-yellow" style="font-size:.68rem;">+{{ $u->siswaPeserta->count() }} siswa</span>
+                                    @endif
+                                    @if($u->kelas->isEmpty() && (! \App\Models\Ujian::punyaTabelEskul() || $u->eskul->isEmpty()) && (! \App\Models\Ujian::punyaTabelUjianSiswa() || $u->siswaPeserta->isEmpty()))
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </div>
+                            </td>
                             <td><input type="date" class="form-control jadwal-input" name="jadwal[{{ $u->id }}][tanggal]" value="{{ $u->waktu_mulai->toDateString() }}" onchange="tandaiBarisDiubah(this)" required></td>
                             <td><input type="time" class="form-control jadwal-input" name="jadwal[{{ $u->id }}][mulai]" value="{{ $u->waktu_mulai->format('H:i') }}" onchange="tandaiBarisDiubah(this)" required></td>
                             <td><input type="time" class="form-control jadwal-input" name="jadwal[{{ $u->id }}][selesai]" value="{{ $u->waktu_selesai->format('H:i') }}" onchange="tandaiBarisDiubah(this)" required></td>
                             <td class="text-right" style="white-space:nowrap;">
                                 <div class="actions">
+                                    <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Peserta / Pengaturan Ujian"><i class="ri-user-settings-line"></i></a>
                                     <button type="button" class="btn btn-soft btn-sm btn-simpan-baris" onclick="simpanJadwalSatuBaris(this)" title="Simpan jadwal mapel ini saja">
                                         <i class="ri-save-line"></i> Simpan
                                     </button>

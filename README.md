@@ -12,8 +12,11 @@ Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) dan manajemen pelak
 - **Data Pengguna** (`/admin/pengguna`):
   - Filter per kategori (**Semua**, **Guru**, **Tendik**, **Siswa**, **Admin**), kelas, atau status akun; penunjukan Guru/Tendik menjadi **Admin** (`is_admin`).
   - Menampilkan **username dan password terbaru** seluruh pengguna (termasuk saat pengguna non-siswa mengganti sendiri atau saat login).
-  - *Buat Password Otomatis* massal per kelas/semua siswa, reset kata sandi, hapus massal, serta impor & ekspor Excel (`.xlsx`).
+  - Password **Siswa** maksimal **6 digit angka** (`0-9`); tersedia 3 mode reset acak otomatis (1 siswa, beberapa siswa terpilih lewat checkbox, maupun reset massal seluruh siswa / per kelas / per eskul).
   - Fitur Superadmin **Coba Tampilan Pengguna** (lihat sebagai Admin/Guru/Tendik/Siswa atau masuk langsung sebagai akun tertentu).
+- **Kelola Eskul & Peserta Ujian Perorangan** (`/admin/eskul`):
+  - Mengelola grup ekstrakurikuler dan mendaftarkan anggota siswa dari **berbagai kelas**; mapel juga dapat ditautkan ke eskul terkait.
+  - Pada form ujian & Paket Ujian, target peserta mendukung **Per Kelas**, **Per Eskul (lintas kelas)**, maupun **Perorangan (Pilih Siswa)**. Mapel eskul tetap tergabung dalam Paket Ujian yang sama, memakai **1 Kartu Login Siswa**, dan **Cetak Jadwal menyatu**.
 - **Paket Ujian, Jadwal, Ruangan & Pengawas** (`/admin/paket-ujian`, `/admin/ruang-ujian`):
   - Membuat paket ujian (PTS/PAS/PAT/Tryout/dll.), edit maupun hapus paket (menghapus paket otomatis membersihkan jadwal ujian terkait tanpa menghapus Bank Soal).
   - Menambahkan banyak mapel sekaligus ke paket dan **Simpan** jadwal per baris mapel (lengkap dengan penanda *Belum disimpan / Tersimpan*), serta mengatur jam istirahat.

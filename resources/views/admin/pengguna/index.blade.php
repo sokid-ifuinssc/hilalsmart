@@ -40,7 +40,7 @@
             </form>
             <div class="actions">
                 <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-soft btn-sm"><i class="ri-id-card-line"></i> <span class="hide-sm">Cetak Kartu Ujian</span></a>
-                <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenPassword')"><i class="ri-key-2-line"></i> <span class="hide-sm">Buat Password Otomatis</span></button>
+                <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenPassword')"><i class="ri-key-2-line"></i> <span class="hide-sm">Reset Password Otomatis</span></button>
                 <a href="{{ route('admin.pengguna.export', request()->query()) }}" class="btn btn-outline btn-sm"><i class="ri-file-excel-2-line"></i> <span class="hide-sm">Ekspor</span></a>
                 <button type="button" class="btn btn-outline btn-sm" onclick="openModal('modalImport')"><i class="ri-upload-2-line"></i> <span class="hide-sm">Impor</span></button>
                 <a href="{{ route('admin.pengguna.create', ['role' => $tambahRole]) }}" class="btn btn-primary btn-sm"><i class="ri-user-add-line"></i> Tambah {{ $role && $role !== 'admin' ? ucfirst($role) : 'Pengguna' }}</a>
@@ -49,10 +49,17 @@
 
         <form id="bulkForm" action="{{ route('admin.pengguna.bulk-destroy') }}" method="POST" onsubmit="return confirm('Hapus pengguna terpilih beserta riwayat ujiannya?')">
             @csrf @method('DELETE')
-            <div id="bulkBar" class="alert alert-info hidden" style="margin: 0 1.25rem 0; margin-top: 1rem;">
+            <div id="bulkBar" class="alert alert-info hidden" style="margin: 0 1.25rem 0; margin-top: 1rem; flex-wrap:wrap; gap:.5rem;">
                 <i class="ri-checkbox-multiple-line"></i><div><strong data-count>0</strong> pengguna dipilih.</div>
-                <button class="btn btn-danger btn-sm ml-auto"><i class="ri-delete-bin-line"></i> Hapus terpilih</button>
+                <div class="flex items-center gap-1 ml-auto wrap">
+                    <button type="button" class="btn btn-yellow btn-sm" onclick="resetPasswordSiswaTerpilih()"><i class="ri-key-2-line"></i> Reset Acak Siswa Terpilih</button>
+                    <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i> Hapus terpilih</button>
+                </div>
             </div>
+        </form>
+        <form id="bulkResetForm" action="{{ route('admin.pengguna.reset-password-bulk') }}" method="POST" class="hidden">
+            @csrf
+            <div id="bulkResetIds"></div>
         </form>
 
         <div class="table-wrap">
@@ -68,7 +75,7 @@
                     <tr>
                         <td class="sel">
                             @if($u->id !== auth()->id() && ! $u->isSuperadmin())
-                                <input type="checkbox" class="row-check" name="ids[]" value="{{ $u->id }}" form="bulkForm" aria-label="Pilih {{ $u->name }}">
+                                <input type="checkbox" class="row-check" data-role="{{ $u->role }}" name="ids[]" value="{{ $u->id }}" form="bulkForm" aria-label="Pilih {{ $u->name }}">
                             @endif
                         </td>
                         <td>
@@ -168,7 +175,7 @@
                     <a href="{{ route('admin.pengguna.template', 'guru') }}">Guru</a> ·
                     <a href="{{ route('admin.pengguna.template', 'tendik') }}">Tendik</a>
                 </div>
-                <div class="form-hint">Kolom siswa: <span class="code-tags" style="display: inline-flex;"><code>username</code><code>nisn</code><code>nama</code><code>kelas</code><code>jenis_kelamin</code><code>password</code></span>. Data dengan username yang sudah ada akan diperbarui otomatis. Password kosong untuk siswa dibuatkan unik otomatis; untuk guru/tendik disamakan dengan username.</div>
+                <div class="form-hint">Kolom siswa: <span class="code-tags" style="display: inline-flex;"><code>username</code><code>nisn</code><code>nama</code><code>kelas</code><code>jenis_kelamin</code><code>password</code></span>. Data dengan username yang sudah ada akan diperbarui otomatis. Password siswa harus angka maks. 6 digit (dikosongkan = dibuatkan 6 digit acak otomatis); guru/tendik disamakan dengan username.</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="this.closest('dialog').close()">Batal</button>
@@ -176,19 +183,19 @@
             </div>
         </form>
     </dialog>
-    {{-- Modal Buat Password Siswa Otomatis --}}
+    {{-- Modal Reset Password Siswa Otomatis --}}
     <dialog class="modal" id="modalGenPassword">
         <form action="{{ route('admin.pengguna.generate-password') }}" method="POST">
             @csrf
             <div class="modal-header">
-                <h3><i class="ri-key-2-line"></i> Buat Password Siswa Otomatis</h3>
+                <h3><i class="ri-key-2-line"></i> Reset Password Siswa Otomatis (6 Digit Angka)</h3>
                 <button type="button" class="btn-icon" onclick="this.closest('dialog').close()" aria-label="Tutup">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-info mb-3">
                     <i class="ri-shield-keyhole-line"></i>
                     <div class="text-xs">
-                        Membuat password baru yang <strong>berbeda-beda untuk setiap siswa</strong> sekaligus. Password langsung tampil pada <strong>Kartu Peserta Ujian</strong> dan hanya dapat dilihat oleh Admin/Superadmin.
+                        Membuat password baru berupa <strong>6 digit angka acak</strong> (contoh: <code>482915</code>, <code>739104</code>) yang berbeda untuk tiap siswa. Untuk reset beberapa siswa tertentu saja, centang siswa di tabel lalu klik <strong>Reset Acak Siswa Terpilih</strong>.
                     </div>
                 </div>
                 <div class="form-group">
@@ -200,24 +207,57 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Format Password</label>
-                    <div class="seg">
-                        <label><input type="radio" name="mode" value="unik" checked><span>Acak Berbeda Tiap Siswa</span></label>
-                        <label><input type="radio" name="mode" value="username"><span>Samakan dengan NIS</span></label>
+                @if(($eskulList ?? collect())->isNotEmpty())
+                    <div class="form-group mb-0">
+                        <label class="form-label" for="gp_eskul">Filter Eskul (Opsional)</label>
+                        <select id="gp_eskul" name="eskul_id" class="form-select">
+                            <option value="">Semua Eskul / Tidak difilter</option>
+                            @foreach($eskulList as $es)
+                                <option value="{{ $es->id }}">{{ $es->nama }}</option>
+                            @endforeach
+                        </select>
                     </div>
-                </div>
-                <div class="form-group mb-0">
-                    <label class="form-label" for="gp_prefix">Awalan Kode Password (Opsional)</label>
-                    <input type="text" id="gp_prefix" name="prefix" class="form-control mono" placeholder="Contoh: PTS, PAS, PAT (opsional)" maxlength="10">
-                    <div class="form-hint">Contoh jika diisi <code>PTS</code>: siswa mendapat password seperti <code>PTS-7K4M9P</code>, <code>PTS-3R8W2N</code>, dst.</div>
-                </div>
+                @endif
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="this.closest('dialog').close()">Batal</button>
-                <button type="submit" class="btn btn-primary"><i class="ri-key-2-line"></i> Buat Password Sekarang</button>
+                <button type="submit" class="btn btn-primary"><i class="ri-key-2-line"></i> Reset Acak Sekarang</button>
             </div>
         </form>
     </dialog>
 @endsection
+
+@push('scripts')
+<script>
+    /**
+     * Nama Fungsi: resetPasswordSiswaTerpilih
+     * Algoritma:
+     * 1. Ambil seluruh checkbox `.row-check:checked` khusus akun ber-role `siswa`.
+     * 2. Jika kosong tampilkan peringatan; jika ada, minta konfirmasi reset acak 6 digit angka.
+     * 3. Isi `#bulkResetIds` dan submit `#bulkResetForm`.
+     */
+    function resetPasswordSiswaTerpilih() {
+        const siswaIds = Array.from(document.querySelectorAll('.row-check:checked'))
+            .filter(c => c.dataset.role === 'siswa')
+            .map(c => c.value);
+
+        if (!siswaIds.length) {
+            alert('Centang minimal 1 akun siswa yang ingin direset kata sandinya.');
+            return;
+        }
+        if (!confirm(`Reset acak kata sandi (6 digit angka) untuk ${siswaIds.length} siswa terpilih?`)) return;
+
+        const box = document.getElementById('bulkResetIds');
+        box.innerHTML = '';
+        siswaIds.forEach(id => {
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'ids[]';
+            inp.value = id;
+            box.appendChild(inp);
+        });
+        document.getElementById('bulkResetForm').submit();
+    }
+</script>
+@endpush
 

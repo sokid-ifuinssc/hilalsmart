@@ -7,16 +7,41 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Mapel extends Model
 {
     protected $table = 'mapel';
 
-    protected $fillable = ['kode', 'nama', 'jurusan_id', 'deskripsi'];
+    protected $fillable = ['kode', 'nama', 'jurusan_id', 'eskul_id', 'deskripsi'];
+
+    private static ?bool $cachePunyaKolomEskul = null;
+
+    /**
+     * Nama Fungsi: punyaKolomEskul
+     * Algoritma: Cek ketersediaan kolom `eskul_id` pada tabel `mapel` agar aman sebelum migrasi dijalankan.
+     */
+    public static function punyaKolomEskul(): bool
+    {
+        if (self::$cachePunyaKolomEskul !== null) {
+            return self::$cachePunyaKolomEskul;
+        }
+
+        try {
+            return self::$cachePunyaKolomEskul = Schema::hasColumn('mapel', 'eskul_id');
+        } catch (\Throwable) {
+            return self::$cachePunyaKolomEskul = false;
+        }
+    }
 
     public function jurusan(): BelongsTo
     {
         return $this->belongsTo(Jurusan::class);
+    }
+
+    public function eskul(): BelongsTo
+    {
+        return $this->belongsTo(Eskul::class);
     }
 
     /** Sebuah mapel dapat berlaku di beberapa jurusan sekaligus (misal Matematika X untuk TKJ, AKL, TO). */

@@ -17,6 +17,7 @@
             ['Data Jurusan', 'ri-git-branch-line', 'admin.jurusan.index', 'admin.jurusan.*'],
             ['Data Kelas', 'ri-community-line', 'admin.kelas.index', 'admin.kelas.*'],
             ['Data Mapel', 'ri-book-read-line', 'admin.mapel.index', 'admin.mapel.*'],
+            ['Kelola Eskul', 'ri-medal-line', 'admin.eskul.index', 'admin.eskul.*'],
             ['Pengaturan Sekolah', 'ri-settings-3-line', 'admin.pengaturan.index', 'admin.pengaturan.*'],
         ]];
         $menu[] = ['label' => 'Monitoring & Keamanan', 'items' => [
