@@ -42,8 +42,9 @@ Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) dan manajemen pelak
 - Mengelola akun sendiri di **Profil Saya** (termasuk username & kata sandi), dapat ditunjuk sebagai pengawas, serta bila diberi hak **Admin** oleh Superadmin memperoleh akses kepanitiaan penuh.
 
 ### 4. Siswa
-- **Akun Terkunci**: username & kata sandi diatur penuh oleh Admin/Superadmin; siswa tidak dapat mengubahnya sendiri.
-- **Jadwal, Kartu Cadangan, Ujian CBT & Riwayat Nilai** (`/siswa/ujian`, `/siswa/jadwal`, `/siswa/kartu-ujian`, `/siswa/nilai`):
+- **Akun Terkunci**: username & kata sandi (angka maks. 6 digit) diatur penuh oleh Admin/Superadmin; siswa tidak dapat mengubahnya sendiri.
+- **Mata Pelajaran Saya, Jadwal, Kartu Cadangan, Ujian CBT & Riwayat Nilai** (`/siswa/mapel`, `/siswa/ujian`, `/siswa/jadwal`, `/siswa/kartu-ujian`, `/siswa/nilai`):
+  - Menu *Mata Pelajaran* otomatis disaring khusus sesuai kelas, eskul, dan ujian yang diikuti siswa.
   - Melihat jadwal dan mencetak ulang kartu peserta cadangan.
   - Mengerjakan ujian CBT dengan *countdown* sinkron server, *autosave*, dukungan **banyak soal dalam satu halaman** sesuai pengaturan guru, penanda *Ragu-ragu*, dan deteksi perpindahan tab/jendela.
 

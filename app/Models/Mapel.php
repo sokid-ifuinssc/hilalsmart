@@ -128,12 +128,52 @@ class Mapel extends Model
                 });
             }
 
-            // Mapel umum (tidak dikhususkan ke jurusan/kelas tertentu) masuk ke semua kelas
+            // Mapel umum (tidak dikhususkan ke jurusan/kelas/eskul tertentu) masuk ke semua kelas
             $w->orWhere(function (Builder $u) {
                 $u->whereNull('mapel.jurusan_id')
                     ->whereDoesntHave('jurusanList')
                     ->whereDoesntHave('kelas');
+                if (self::punyaKolomEskul()) {
+                    $u->whereNull('mapel.eskul_id');
+                }
             });
+        });
+    }
+
+    /**
+     * Nama Fungsi: scopeUntukSiswa
+     * Algoritma:
+     * 1. Untuk Superadmin asli tanpa kelas terikat (mode simulasi umum), tampilkan seluruh mapel.
+     * 2. Untuk siswa, batasi hanya mapel yang diajarkan di kelasnya (`untukKelas`), mapel eskul yang diikutinya (`eskul.siswa`), atau mapel yang memiliki ujian aktif/khusus untuk dirinya (`ujian.siswaPeserta` / `ujian.eskul.siswa`).
+     */
+    public function scopeUntukSiswa(Builder $q, User $user): Builder
+    {
+        if ($user->isRealSuperadmin() && ! $user->kelas) {
+            return $q;
+        }
+
+        $punyaEskulMapel = self::punyaKolomEskul() && Eskul::punyaTabel();
+        $punyaUjianSiswa = Ujian::punyaTabelUjianSiswa();
+        $punyaUjianEskul = Ujian::punyaTabelEskul();
+
+        return $q->where(function (Builder $w) use ($user, $punyaEskulMapel, $punyaUjianSiswa, $punyaUjianEskul) {
+            if ($user->kelas) {
+                $w->where(fn (Builder $k) => $k->untukKelas($user->kelas));
+            } else {
+                $w->whereRaw('1 = 0');
+            }
+
+            if ($punyaEskulMapel) {
+                $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.id', $user->id));
+            }
+
+            if ($punyaUjianSiswa) {
+                $w->orWhereHas('ujian.siswaPeserta', fn ($s) => $s->where('users.id', $user->id));
+            }
+
+            if ($punyaUjianEskul) {
+                $w->orWhereHas('ujian.eskul.siswa', fn ($s) => $s->where('users.id', $user->id));
+            }
         });
     }
 

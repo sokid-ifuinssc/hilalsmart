@@ -231,10 +231,13 @@ class HilalSmartTest extends TestCase
     {
         $siswa = User::where('username', '261001')->firstOrFail();
         $ujian = Ujian::where('kode', 'UH-ASJ-01')->firstOrFail();
+        $akl = Jurusan::create(['kode' => 'AKL', 'nama' => 'Akuntansi']);
+        Mapel::create(['kode' => 'AKD-AKL', 'nama' => 'Akuntansi Dasar Khusus', 'jurusan_id' => $akl->id]);
 
         $this->actingAs($siswa)->get('/siswa/mapel')->assertOk()
             ->assertSee('Administrasi Sistem Jaringan')
-            ->assertSee('Matematika');
+            ->assertSee('Matematika')
+            ->assertDontSee('Akuntansi Dasar Khusus');
 
         $this->actingAs($siswa)->get('/siswa/ujian')->assertOk()->assertSee($ujian->judul);
         $this->actingAs($siswa)->get("/siswa/ujian/{$ujian->id}")->assertOk();

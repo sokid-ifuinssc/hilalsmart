@@ -141,6 +141,7 @@
             <summary>Siswa</summary>
             <ul class="text-sm">
                 <li>Masuk memakai username &amp; password (angka maks. 6 digit) pada kartu ujian. Satu kartu &amp; satu akun dipakai untuk semua mapel (baik mapel kelas maupun mapel Eskul/khusus). Username dan kata sandi siswa diatur oleh Admin/panitia dan tidak bisa diubah sendiri.</li>
+                <li>Menu <em>Mata Pelajaran</em> menampilkan khusus mata pelajaran kelas, eskul, dan ujian yang Anda ikuti.</li>
                 <li>Pada menu <em>Ujian</em>, tekan <em>Mulai</em> saat jadwal berlangsung, pastikan koneksi internet stabil dan jangan berpindah tab/aplikasi.</li>
                 <li>Apabila guru mengelompokkan beberapa soal dalam satu halaman, seluruh soal pada halaman tersebut dapat dijawab langsung sebelum menekan <em>Selanjutnya</em>.</li>
                 <li>Jawaban tersimpan otomatis; tekan <em>Selesai</em> setelah yakin semua soal sudah terjawab.</li>
@@ -176,6 +177,7 @@
     <div class="card card-accent mb-3"><div class="card-body">
         <h3><i class="ri-history-line"></i> Riwayat Pembaruan</h3>
         <ul class="text-sm">
+            <li><strong>29 Nov 2026</strong> &mdash; Menyaring menu <strong>Mata Pelajaran</strong> siswa agar otomatis hanya menampilkan mapel kelas, eskul, dan ujian yang diikutinya (tidak lagi menampilkan mapel kelas/jurusan lain).</li>
             <li><strong>29 Nov 2026</strong> &mdash; Penambahan menu <strong>Kelola Eskul</strong> (anggota lintas kelas), dukungan peserta ujian <strong>Per Kelas, Per Eskul, dan Perorangan (Pilih Siswa)</strong> yang tetap menyatu pada <em>Paket Ujian</em>, 1 <em>Kartu Login</em>, dan <em>Cetak Jadwal</em> terpadu; serta aturan password <strong>Siswa maksimal 6 digit angka</strong> lengkap dengan 3 mode reset acak (1 siswa, beberapa siswa terpilih lewat checkbox, dan reset massal semua/per kelas/per eskul).</li>
             <li><strong>28 Nov 2026</strong> &mdash; Pembersihan kode &amp; aset lama tidak terpakai (penghapusan rute lama yang tak dipakai, gambar tidak terpakai, serta cabang kode mati), perbaikan pengaman relasi kosong pada <em>Berita Acara</em> dan <em>Mapel Siswa</em>, pembaruan cakupan log notifikasi, pembaruan skenario pengujian, serta penyelarasan menyeluruh seluruh isi halaman petunjuk <em>Tentang Aplikasi</em> mengikuti alur sistem terbaru.</li>
             <li><strong>28 Nov 2026</strong> &mdash; Data Pengguna untuk Admin &amp; Superadmin kini selalu menampilkan <strong>username dan password terbaru</strong> setiap pengguna (baik saat diubah oleh Admin/Superadmin, diubah sendiri oleh Guru/Tendik/Admin di <em>Profil Saya</em>, maupun tersinkron otomatis saat login), sedangkan akun <strong>Siswa</strong> tetap terkunci dan tidak dapat mengubah username maupun password sendiri.</li>

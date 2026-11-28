@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Mata Pelajaran')
-@section('page-title', 'Semua Mata Pelajaran')
-@section('page-subtitle', 'SMK Plus Al Hilal')
+@section('title', 'Mata Pelajaran Saya')
+@section('page-title', 'Mata Pelajaran Saya')
+@section('page-subtitle', $user->kelas ? 'Kelas ' . $user->kelas->nama . ($user->kelas->jurusan ? ' · ' . $user->kelas->jurusan->nama : '') : 'SMK Plus Al Hilal')
 
 @section('content')
     <div class="card card-accent">
@@ -10,30 +10,10 @@
             <form method="GET" class="filters">
                 <div class="search">
                     <i class="ri-search-line"></i>
-                    <input type="search" name="q" class="form-control" placeholder="Cari mata pelajaran…" value="{{ request('q') }}">
+                    <input type="search" name="q" class="form-control" placeholder="Cari mata pelajaran saya…" value="{{ request('q') }}">
                 </div>
-                <select name="kelas" class="form-select" onchange="this.form.submit()">
-                    <option value="">Semua kelas</option>
-                    @foreach($kelasList as $k)
-                        <option value="{{ $k->id }}" @selected((string) request('kelas') === (string) $k->id)>
-                            Kelas {{ $k->nama }}{{ $k->jurusan ? ' (' . $k->jurusan->kode . ')' : '' }}
-                        </option>
-                    @endforeach
-                </select>
-                <select name="jurusan" class="form-select" onchange="this.form.submit()">
-                    <option value="">Semua kelompok mapel</option>
-                    <option value="umum" @selected(request('jurusan') === 'umum')>Muatan Umum</option>
-                    @foreach($jurusanList as $j)
-                        <option value="{{ $j->id }}" @selected((string) request('jurusan') === (string) $j->id)>{{ $j->kode }} — {{ $j->nama }}</option>
-                    @endforeach
-                </select>
-                <button class="btn btn-soft btn-sm"><i class="ri-filter-3-line"></i> Filter</button>
-                @if($user->kelas && (string) request('kelas') !== (string) $user->kelas_id)
-                    <a href="{{ route('siswa.mapel', ['kelas' => $user->kelas_id]) }}" class="btn btn-outline btn-sm">
-                        <i class="ri-community-line"></i> Mapel Kelas Saya ({{ $user->kelas->nama }})
-                    </a>
-                @endif
-                @if(request()->hasAny(['q', 'jurusan', 'kelas']))
+                <button class="btn btn-soft btn-sm"><i class="ri-search-line"></i> Cari</button>
+                @if(request()->filled('q'))
                     <a href="{{ route('siswa.mapel') }}" class="btn btn-ghost btn-sm">Reset</a>
                 @endif
             </form>
@@ -50,10 +30,14 @@
                         <div class="mapel-ico"><i class="ri-book-2-line"></i></div>
                         <div>
                             <div class="title">{{ $m->nama }}</div>
-                            <div class="mk"><span class="mono">{{ $m->kode }}</span> &middot; {{ $m->jurusan_label }}</div>
+                            <div class="mk"><span class="mono">{{ $m->kode }}</span> &middot; {{ \App\Models\Mapel::punyaKolomEskul() && \App\Models\Eskul::punyaTabel() && $m->eskul ? 'Eskul: ' . $m->eskul->nama : $m->jurusan_label }}</div>
                         </div>
                     </div>
-                    <span class="badge {{ $m->daftar_kode_jurusan ? 'badge-green' : 'badge-blue' }}">{{ $m->jurusan_label }}</span>
+                    @if(\App\Models\Mapel::punyaKolomEskul() && \App\Models\Eskul::punyaTabel() && $m->eskul)
+                        <span class="badge badge-blue"><i class="ri-medal-line"></i> Eskul: {{ $m->eskul->nama }}</span>
+                    @else
+                        <span class="badge {{ $m->daftar_kode_jurusan ? 'badge-green' : 'badge-blue' }}">{{ $m->jurusan_label }}</span>
+                    @endif
                 </div>
 
                 @if($m->kelas->isNotEmpty())
@@ -70,14 +54,14 @@
                 </div>
 
                 <div class="flex items-center justify-between" style="margin-top: auto; padding-top: .5rem; border-top: 1px solid var(--gray-100);">
-                    <span class="text-xs text-muted">{{ $jmlUjian }} ujian kelas kamu</span>
+                    <span class="text-xs text-muted">{{ $jmlUjian }} ujian aktif</span>
                     @if($jmlUjian > 0)
                         <a href="{{ route('siswa.ujian.index', ['mapel' => $m->id]) }}" class="btn btn-soft btn-sm"><i class="ri-edit-box-line"></i> Lihat Ujian</a>
                     @endif
                 </div>
             </div>
         @empty
-            <div class="card span-2"><div class="card-body"><div class="empty-state"><i class="ri-book-read-line"></i>Tidak ada mata pelajaran ditemukan.</div></div></div>
+            <div class="card span-2"><div class="card-body"><div class="empty-state"><i class="ri-book-read-line"></i>Belum ada mata pelajaran untuk kelas atau eskul Anda.</div></div></div>
         @endforelse
     </div>
 @endsection
