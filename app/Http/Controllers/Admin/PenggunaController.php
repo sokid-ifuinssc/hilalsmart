@@ -240,7 +240,7 @@ class PenggunaController extends Controller
 
         $query = User::siswa()
             ->when($data['kelas_id'] ?? null, fn ($q, $k) => $q->where('kelas_id', $k))
-            ->when(($data['eskul_id'] ?? null) && Eskul::punyaTabel(), fn ($q, $e) => $q->whereHas('eskul', fn ($w) => $w->where('eskul.id', $e)));
+            ->when(($data['eskul_id'] ?? null) && Eskul::punyaTabel(), fn ($q) => $q->whereHas('eskul', fn ($w) => $w->where('eskul.id', (int) $data['eskul_id'])));
         $siswaList = $query->get();
 
         if ($siswaList->isEmpty()) {

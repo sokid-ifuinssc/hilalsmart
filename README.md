@@ -17,9 +17,9 @@ Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) dan manajemen pelak
 - **Kelola Eskul & Peserta Ujian Perorangan** (`/admin/eskul`):
   - Mengelola grup ekstrakurikuler dan mendaftarkan anggota siswa dari **berbagai kelas**; mapel juga dapat ditautkan ke eskul terkait.
   - Pada form ujian & Paket Ujian, target peserta mendukung **Per Kelas**, **Per Eskul (lintas kelas)**, maupun **Perorangan (Pilih Siswa)**. Mapel eskul tetap tergabung dalam Paket Ujian yang sama, memakai **1 Kartu Login Siswa**, dan **Cetak Jadwal menyatu**.
-- **Paket Ujian, Jadwal, Ruangan & Pengawas** (`/admin/paket-ujian`, `/admin/ruang-ujian`, `/ujian`):
-  - Membuat paket ujian (PTS/PAS/PAT/Tryout/dll.), edit maupun hapus paket (menghapus paket otomatis membersihkan jadwal ujian terkait tanpa menghapus Bank Soal).
-  - Menambahkan banyak mapel sekaligus ke paket dan **Simpan** jadwal per baris mapel (lengkap dengan penanda *Belum disimpan / Tersimpan*), mengatur jam istirahat, serta **Aktifkan Semua / Aktifkan Terpilih / Nonaktifkan Terpilih** di *Kelola Ujian*.
+- **Paket Ujian, Ruangan, Pengawas & Kelola Ujian** (`/admin/paket-ujian`, `/admin/ruang-ujian`, `/ujian`):
+  - **Paket Ujian** berfokus pada pembuatan paket kegiatan (PTS/PAS/PAT/Simulasi/dll.), pengaturan jam istirahat, penempatan ruang, jadwal pengawas, dan cetak dokumen (menghapus paket otomatis membersihkan jadwal ujian terkait tanpa menghapus Bank Soal).
+  - **Kelola Ujian** menjadi satu tempat utama untuk membuat/mengatur ujian mapel (termasuk memilih masuk ke Paket Ujian mana), mengatur peserta (Kelas/Eskul/Perorangan), mengelola soal, serta **Aktifkan Semua / Aktifkan Terpilih / Nonaktifkan Terpilih**.
   - Mengelola ruangan ujian, penempatan kursi siswa, jadwal pengawas per hari, dan mencetak **Berita Acara** harian.
 - **Cetak Kartu Ujian & Cetak Jadwal Ujian** (`/admin/kartu-ujian`, `/admin/cetak-jadwal`):
   - Satu kartu peserta per siswa untuk semua mapel dalam paket (ber-TTD dinamis **Panitia &lt;Jenis Ujian&gt; &lt;Semester&gt; &lt;Tahun Ajaran&gt;**).

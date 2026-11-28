@@ -495,10 +495,15 @@ class HilalSmartTest extends TestCase
         $mAsj = Mapel::where('kode', 'ASJ-TKJ')->firstOrFail();
         $mMtk = Mapel::where('kode', 'MTK-UM')->firstOrFail();
 
-        // 1. Buat ujian PTS serempak untuk banyak mapel sekaligus
+        // 1. Buat Paket Ujian ke-2 / ke-3 (pastikan filter ?paket=ID bekerja tepat meski ID > 1) dan buat ujian serempak masuk paket
+        $paketExtra1 = \App\Models\PaketUjian::create(['nama' => 'Paket Dummy 1', 'jenis' => 'UH', 'created_by' => $superadmin->id]);
+        $paketExtra2 = \App\Models\PaketUjian::create(['nama' => 'PTS Semester Ganjil', 'jenis' => 'PTS', 'created_by' => $superadmin->id]);
+        $this->assertGreaterThan(1, $paketExtra2->id);
+
         $this->actingAs($superadmin)->post('/ujian', [
             'judul' => 'PTS Semester Ganjil',
             'jenis' => 'PTS',
+            'paket_ujian_id' => $paketExtra2->id,
             'mapel_ids' => [$mAsj->id, $mMtk->id],
             'kelas_ids' => [$kelas->id],
             'durasi' => 60,
@@ -510,6 +515,11 @@ class HilalSmartTest extends TestCase
 
         $ujianAsj = Ujian::where('mapel_id', $mAsj->id)->where('jenis', 'PTS')->latest()->firstOrFail();
         $ujianMtk = Ujian::where('mapel_id', $mMtk->id)->where('jenis', 'PTS')->latest()->firstOrFail();
+
+        $this->actingAs($superadmin)->get("/ujian?paket={$paketExtra2->id}")
+            ->assertOk()
+            ->assertSee($ujianAsj->kode)
+            ->assertSee($ujianMtk->kode);
 
         // 2. Edit jadwal melalui mode Pengaturan Jadwal pada Kelola Ujian
         $this->actingAs($superadmin)->get('/ujian?mode=jadwal&jenis=PTS')

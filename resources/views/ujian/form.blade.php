@@ -50,6 +50,21 @@
                         </div>
                     </div>
 
+                    @if($isAdminUser && ($paketList ?? collect())->isNotEmpty())
+                        <div class="form-group">
+                            <label class="form-label" for="paket_ujian_id">Masukkan ke Paket Ujian (Opsional)</label>
+                            <select id="paket_ujian_id" name="paket_ujian_id" class="form-select" onchange="onPaketChange(this)">
+                                <option value="">— Tidak masuk Paket Ujian (Ujian terpisah) —</option>
+                                @foreach($paketList as $pk)
+                                    <option value="{{ $pk->id }}" data-jenis="{{ $pk->jenis }}" data-nama="{{ $pk->nama }}" @selected((string) old('paket_ujian_id', $ujian->paket_ujian_id) === (string) $pk->id)>
+                                        {{ $pk->nama }} ({{ $pk->jenis }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="form-hint">Pilih paket jika ujian ini bagian dari kegiatan resmi/terpaket agar otomatis masuk ke Cetak Jadwal &amp; Kartu Ujian paket tersebut.</div>
+                        </div>
+                    @endif
+
                     <div class="form-group">
                         <label class="form-label" for="judul">Judul Ujian <span class="req">*</span></label>
                         <input type="text" id="judul" name="judul" class="form-control" value="{{ old('judul', $ujian->judul ?: ($isAdminUser ? 'Penilaian Tengah Semester (PTS) Ganjil' : 'Ulangan Harian')) }}" placeholder="{{ $isAdminUser ? 'Contoh: Penilaian Tengah Semester (PTS) Ganjil 2026/2027' : 'Contoh: Ulangan Harian Bab 1' }}" required maxlength="255">
@@ -288,6 +303,27 @@
             if (labelMap[val]) {
                 judulEl.value = labelMap[val];
             }
+        }
+    }
+
+    /**
+     * Nama Fungsi: onPaketChange
+     * Algoritma: Saat Admin memilih Paket Ujian, otomatis sesuaikan dropdown Jenis Ujian dan (pada pembuatan baru) isi awal Judul Ujian mengikuti nama paket.
+     */
+    function onPaketChange(sel) {
+        const opt = sel?.options?.[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+
+        const jenis = opt.dataset.jenis;
+        const nama = opt.dataset.nama;
+        const jenisEl = document.getElementById('jenis');
+        if (jenisEl && jenis) {
+            jenisEl.value = jenis;
+        }
+        const judulEl = document.getElementById('judul');
+        const isEdit = {{ $edit ? 'true' : 'false' }};
+        if (judulEl && nama && !isEdit) {
+            judulEl.value = nama;
         }
     }
     /**

@@ -101,7 +101,7 @@
                 <button type="button" class="btn btn-green btn-sm" onclick="kirimStatusSemuaUjian('aktifkan_semua')" title="Aktifkan seluruh ujian pada filter saat ini">
                     <i class="ri-play-circle-line"></i> Aktifkan Semua
                 </button>
-                <a href="{{ route('ujian.create', array_filter(['mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
+                <a href="{{ route('ujian.create', array_filter(['paket' => request('paket'), 'mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
                     <i class="ri-add-line"></i> Buat Ujian
                 </a>
             </div>
@@ -131,7 +131,7 @@
                         <i class="ri-calendar-line"></i>
                         <div class="fw-700">Belum ada ujian yang cocok dengan filter</div>
                         <p class="text-sm text-muted">Buat ujian baru terlebih dahulu atau ubah filter di atas.</p>
-                        <a href="{{ route('ujian.create', array_filter(['jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm mt-2">
+                        <a href="{{ route('ujian.create', array_filter(['paket' => request('paket'), 'mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm mt-2">
                             <i class="ri-add-line"></i> Buat Ujian Baru
                         </a>
                     </div>

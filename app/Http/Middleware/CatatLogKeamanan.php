@@ -189,7 +189,6 @@ class CatatLogKeamanan
             'admin.paket-ujian.store' => ['buat_paket', 'perubahan_data', 'perubahan', 'Paket Ujian Dibuat', 'Membuat paket ujian baru'],
             'admin.paket-ujian.update' => ['ubah_paket', 'perubahan_data', 'perubahan', 'Pengaturan Paket Diubah', 'Memperbarui pengaturan paket & jam istirahat'],
             'admin.paket-ujian.destroy' => ['hapus_paket', 'perubahan_data', 'perubahan', 'Paket Ujian Dihapus', 'Menghapus paket ujian'],
-            'admin.paket-ujian.mapel.tambah' => ['tambah_mapel_paket', 'perubahan_data', 'perubahan', 'Mapel Paket Ditambahkan', 'Menambahkan mapel baru ke paket ujian'],
             'admin.paket-ujian.jadwal' => ['ubah_jadwal_paket', 'perubahan_data', 'perubahan', 'Jadwal Paket Diperbarui', 'Mengubah jadwal mapel dalam paket ujian'],
             'admin.paket-ujian.jadwal.satu' => ['ubah_jadwal_paket_satu', 'perubahan_data', 'perubahan', 'Jadwal Mapel Paket Disimpan', 'Menyimpan perubahan jadwal satu mata pelajaran pada paket ujian'],
             'admin.paket-ujian.ruang.store' => ['tambah_ruang', 'perubahan_data', 'perubahan', 'Ruang Ujian Ditambahkan', 'Menambahkan ruang ujian baru'],

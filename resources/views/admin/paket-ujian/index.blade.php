@@ -2,7 +2,7 @@
 
 @section('title', 'Paket Ujian')
 @section('page-title', 'Paket Ujian')
-@section('page-subtitle', 'PTS / PAS / PAT: banyak mapel dalam satu kegiatan')
+@section('page-subtitle', 'Buat & atur paket kegiatan ujian (PTS / PAS / PAT / Simulasi), ruang, pengawas & cetak')
 
 @section('content')
     <div class="card card-accent mb-3">
@@ -54,11 +54,12 @@
                         <td class="num">{{ $p->ruang_count }}</td>
                         <td class="text-right" style="white-space:nowrap;">
                             <div class="actions">
-                                <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.show', $p) }}">Mapel &amp; Jadwal</a>
+                                <a class="btn btn-primary btn-sm" href="{{ route('ujian.index', ['paket' => $p->id]) }}" title="Kelola ujian dalam paket ini"><i class="ri-file-list-3-line"></i> Kelola Ujian</a>
+                                <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.show', $p) }}" title="Pengaturan paket &amp; jam istirahat">Pengaturan</a>
                                 <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.ruang.index', $p) }}">Ruang</a>
                                 <a class="btn btn-soft btn-sm" href="{{ route('admin.paket-ujian.pengawas.index', $p) }}">Pengawas</a>
                                 <a class="btn btn-outline btn-sm" href="{{ route('admin.paket-ujian.cetak-jadwal', $p) }}" target="_blank"><i class="ri-calendar-event-line"></i> Cetak Jadwal</a>
-                                <a class="btn btn-primary btn-sm" href="{{ route('admin.kartu-ujian.index', ['paket_id' => $p->id]) }}">Kartu</a>
+                                <a class="btn btn-yellow btn-sm" href="{{ route('admin.kartu-ujian.index', ['paket_id' => $p->id]) }}">Kartu</a>
                                 <button type="button" class="btn-icon" title="Edit Paket Ujian" onclick='bukaModalEditPaket(@json($editPaket))'>
                                     <i class="ri-edit-line"></i>
                                 </button>
