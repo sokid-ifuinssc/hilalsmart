@@ -101,6 +101,9 @@
                 <button type="button" class="btn btn-green btn-sm" onclick="kirimStatusSemuaUjian('aktifkan_semua')" title="Aktifkan seluruh ujian pada filter saat ini">
                     <i class="ri-play-circle-line"></i> Aktifkan Semua
                 </button>
+                <button type="button" class="btn btn-yellow btn-sm" onclick="kirimStatusSemuaUjian('nonaktifkan_semua')" title="Nonaktifkan seluruh ujian pada filter saat ini">
+                    <i class="ri-pause-circle-line"></i> Nonaktifkan Semua
+                </button>
                 <a href="{{ route('ujian.create', array_filter(['paket' => request('paket'), 'mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
                     <i class="ri-add-line"></i> Buat Ujian
                 </a>
@@ -121,7 +124,7 @@
             <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: var(--gray-50); border-bottom: 1px solid var(--gray-200);">
                 <div class="text-xs text-muted">
                     <i class="ri-information-line text-blue"></i>
-                    Ubah waktu mulai, waktu selesai, durasi, atau status aktif untuk banyak ujian sekaligus di bawah ini, lalu klik <strong>Simpan Semua Jadwal</strong>.
+                    Centang kotak kiri untuk langsung <strong>Aktifkan / Nonaktifkan Terpilih</strong>, klik ikon jeda/putar di kolom <strong>Aksi</strong> untuk 1 mapel, atau ubah waktu/durasi/status aktif lalu klik <strong>Simpan Semua Jadwal</strong>.
                 </div>
             </div>
 
@@ -138,6 +141,14 @@
                 </div>
             @else
                 @php $jumlahBisaDiatur = $ujian->filter(fn ($item) => $item->bolehDiaturOleh($currentUser))->count(); @endphp
+                <div id="bulkBar" class="alert alert-info hidden" style="margin: 1rem 1.25rem 0; flex-wrap: wrap; gap: .5rem;">
+                    <i class="ri-checkbox-multiple-line"></i>
+                    <div><strong data-count>0</strong> mapel ujian dipilih.</div>
+                    <div class="flex items-center gap-1 ml-auto wrap">
+                        <button type="button" class="btn btn-green btn-sm" onclick="kirimStatusUjianTerpilih('aktifkan_terpilih')"><i class="ri-play-circle-line"></i> Aktifkan Terpilih</button>
+                        <button type="button" class="btn btn-yellow btn-sm" onclick="kirimStatusUjianTerpilih('nonaktifkan_terpilih')"><i class="ri-pause-circle-line"></i> Nonaktifkan Terpilih</button>
+                    </div>
+                </div>
                 <form action="{{ route('ujian.jadwal-serempak.update') }}" method="POST">
                     @csrf
                     @method('PUT')
@@ -145,6 +156,7 @@
                         <table class="table">
                             <thead>
                                 <tr>
+                                    <th class="sel"><input type="checkbox" data-check-all=".row-check" aria-label="Pilih semua mapel ujian"></th>
                                     <th style="width: 35px;">No</th>
                                     <th>Mata Pelajaran &amp; Judul Ujian</th>
                                     <th>Kelas Tujuan</th>
@@ -156,13 +168,18 @@
                                             <input type="checkbox" onclick="document.querySelectorAll('.jadwal-aktif-check').forEach(c=>c.checked=this.checked)"> Aktif
                                         </label>
                                     </th>
-                                    <th class="text-right" style="min-width: 150px;">Aksi</th>
+                                    <th class="text-right" style="min-width: 175px;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                             @foreach($ujian as $idx => $u)
                                 @php $bisaAtur = $u->bolehDiaturOleh($currentUser); @endphp
                                 <tr>
+                                    <td class="sel">
+                                        @if($bisaAtur)
+                                            <input type="checkbox" class="row-check" value="{{ $u->id }}" aria-label="Pilih {{ $u->judul }}">
+                                        @endif
+                                    </td>
                                     <td class="text-muted">{{ $idx + 1 }}</td>
                                     <td>
                                         <div class="flex items-center gap-1 wrap">
@@ -232,6 +249,14 @@
                                         </td>
                                         <td class="text-right">
                                             <div class="actions">
+                                                <button type="button"
+                                                        class="btn-icon {{ $u->is_active ? '' : 'ok' }}"
+                                                        @if($u->is_active) style="color:#b45309;border-color:#fcd34d;background:#fffbeb;" @endif
+                                                        data-toggle-url="{{ route('ujian.toggle', $u) }}"
+                                                        onclick="toggleSatuUjian(this)"
+                                                        title="{{ $u->is_active ? 'Nonaktifkan mapel ujian ini' : 'Aktifkan mapel ujian ini' }}">
+                                                    <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
+                                                </button>
                                                 <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Pratinjau Soal"><i class="ri-eye-line"></i></a>
                                                 <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal"><i class="ri-list-check-2"></i></a>
                                                 <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Lengkap"><i class="ri-edit-line"></i></a>
@@ -294,11 +319,6 @@
                         <button type="submit" class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i> Hapus Terpilih</button>
                     </div>
                 </div>
-            </form>
-            <form id="bulkStatusForm" action="{{ route('ujian.bulk-status') }}" method="POST" class="hidden">
-                @csrf
-                <input type="hidden" name="aksi" id="bulkStatusAksi">
-                <div id="bulkStatusIds"></div>
             </form>
 
             <div class="table-wrap">
@@ -376,7 +396,9 @@
                                     @if($bisaAtur)
                                         <form action="{{ route('ujian.toggle', $u) }}" method="POST">
                                             @csrf @method('PATCH')
-                                            <button class="btn-icon {{ $u->is_active ? '' : 'ok' }}" title="{{ $u->is_active ? 'Nonaktifkan ujian' : 'Aktifkan ujian' }}">
+                                            <button class="btn-icon {{ $u->is_active ? '' : 'ok' }}"
+                                                    @if($u->is_active) style="color:#b45309;border-color:#fcd34d;background:#fffbeb;" @endif
+                                                    title="{{ $u->is_active ? 'Nonaktifkan mapel ujian ini' : 'Aktifkan mapel ujian ini' }}">
                                                 <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
                                             </button>
                                         </form>
@@ -415,6 +437,17 @@
         @endif
     </div>
 
+    <form id="bulkStatusForm" action="{{ route('ujian.bulk-status') }}" method="POST" class="hidden">
+        @csrf
+        <input type="hidden" name="aksi" id="bulkStatusAksi">
+        <div id="bulkStatusIds"></div>
+    </form>
+
+    <form id="formToggleSatuUjian" method="POST" class="hidden">
+        @csrf
+        @method('PATCH')
+    </form>
+
     <form id="formStatusSemuaUjian" action="{{ route('ujian.bulk-status') }}" method="POST" class="hidden">
         @csrf
         <input type="hidden" name="aksi" id="semuaStatusAksi">
@@ -428,6 +461,18 @@
 
 @push('scripts')
 <script>
+    /**
+     * Nama Fungsi: toggleSatuUjian
+     * Algoritma: Mengambil URL toggle dari atribut `data-toggle-url` tombol baris terkait, menerapkannya ke form tersembunyi `#formToggleSatuUjian`, lalu mengirimkan permintaan PATCH tanpa membuat form bersarang.
+     */
+    function toggleSatuUjian(btn) {
+        const url = btn?.dataset?.toggleUrl;
+        if (!url) return;
+        const form = document.getElementById('formToggleSatuUjian');
+        form.action = url;
+        form.submit();
+    }
+
     /**
      * Nama Fungsi: kirimStatusUjianTerpilih
      * Algoritma:
