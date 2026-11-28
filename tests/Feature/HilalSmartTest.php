@@ -540,16 +540,33 @@ class HilalSmartTest extends TestCase
         $ujianAsj->refresh();
         $this->assertEquals(75, $ujianAsj->durasi);
 
-        // 3. Cetak Jadwal Ujian (Admin & Siswa)
-        $this->actingAs($superadmin)->get('/admin/cetak-jadwal?jenis=PTS')
-            ->assertOk()
-            ->assertSee('PENILAIAN TENGAH SEMESTER')
-            ->assertSee($mAsj->nama)
-            ->assertSee($mMtk->nama);
+        // 3. Uji fitur Aktifkan Terpilih & Aktifkan Semua pada Kelola Ujian + tampil di Jadwal Siswa
+        $ujianAsj->update(['is_active' => false]);
+        $this->actingAs($superadmin)->post('/ujian/bulk-status', [
+            'aksi' => 'aktifkan_terpilih',
+            'ids' => [$ujianAsj->id],
+        ])->assertSessionHas('success');
+        $this->assertTrue($ujianAsj->fresh()->is_active);
 
+        $ujianMtk->update(['is_active' => false]);
+        // Meskipun belum diaktifkan, ujian yang sudah dijadwalkan tetap tampil di Jadwal Siswa
         $this->actingAs($siswa)->get('/siswa/jadwal?jenis=PTS')
             ->assertOk()
             ->assertSee('Jadwal PTS')
+            ->assertSee($mAsj->nama)
+            ->assertSee($mMtk->nama);
+
+        // Aktifkan semua ujian PTS sekaligus
+        $this->actingAs($superadmin)->post('/ujian/bulk-status', [
+            'aksi' => 'aktifkan_semua',
+            'jenis' => 'PTS',
+        ])->assertSessionHas('success');
+        $this->assertTrue($ujianMtk->fresh()->is_active);
+
+        // 4. Cetak Jadwal Ujian (Admin)
+        $this->actingAs($superadmin)->get('/admin/cetak-jadwal?jenis=PTS')
+            ->assertOk()
+            ->assertSee('PENILAIAN TENGAH SEMESTER')
             ->assertSee($mAsj->nama)
             ->assertSee($mMtk->nama);
 

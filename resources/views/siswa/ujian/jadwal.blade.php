@@ -133,6 +133,8 @@
                                 <td class="no-print text-right">
                                     @if($dibatasi)
                                         <span class="badge badge-red" title="{{ $dibatasi }}">Dibatasi</span>
+                                    @elseif(! $u->is_active)
+                                        <span class="badge" title="Ujian dijadwalkan, menunggu diaktifkan oleh Panitia/Guru">Menunggu Aktif</span>
                                     @elseif($u->bisaDikerjakan())
                                         <a href="{{ route('siswa.ujian.konfirmasi', $u) }}" class="btn btn-green btn-sm">
                                             <i class="ri-play-circle-line"></i> Kerjakan

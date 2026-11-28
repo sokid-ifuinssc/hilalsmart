@@ -201,6 +201,7 @@ class CatatLogKeamanan
             'ujian.update' => ['ubah_ujian', 'ujian', 'ujian', 'Ujian Diperbarui', 'Mengubah pengaturan ujian'],
             'ujian.destroy' => ['hapus_ujian', 'ujian', 'ujian', 'Ujian Dihapus', 'Menghapus ujian'],
             'ujian.bulk-destroy' => ['hapus_ujian_massal', 'ujian', 'ujian', 'Ujian Dihapus Massal', 'Menghapus beberapa jadwal ujian sekaligus'],
+            'ujian.bulk-status' => ['status_ujian_massal', 'ujian', 'ujian', 'Aktivasi Ujian Massal', 'Mengaktifkan atau menonaktifkan banyak/semua ujian sekaligus'],
             'ujian.toggle' => ['toggle_ujian', 'ujian', 'ujian', 'Status Aktif Ujian Diubah', 'Mengaktifkan/menonaktifkan ujian'],
             'ujian.jadwal-serempak.update' => ['ubah_jadwal_serempak', 'ujian', 'ujian', 'Pengaturan Jadwal Diperbarui', 'Mengubah pengaturan jadwal ujian'],
             'ujian.soal.import' => ['impor_soal_ujian', 'ujian', 'ujian', 'Soal Ujian Diimpor', 'Mengimpor soal dari file Excel langsung ke ujian'],

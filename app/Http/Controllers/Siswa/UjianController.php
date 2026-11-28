@@ -282,7 +282,7 @@ class UjianController extends Controller
     {
         $user = auth()->user()->load('kelas.jurusan');
         $semuaUjian = Ujian::with('mapel')
-            ->untukSiswa($user)
+            ->terjadwalUntukSiswa($user)
             ->orderBy('waktu_mulai')
             ->get();
 

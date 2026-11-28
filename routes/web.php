@@ -139,6 +139,7 @@ Route::middleware(['auth', 'account'])->group(function () {
 
         // Ujian (daftar lengkap + pengaturan jadwal terpadu)
         Route::put('ujian/jadwal-serempak', [UjianController::class, 'updateJadwalSerempak'])->name('ujian.jadwal-serempak.update');
+        Route::post('ujian/bulk-status', [UjianController::class, 'bulkStatus'])->name('ujian.bulk-status');
         Route::delete('ujian/bulk', [UjianController::class, 'bulkDestroy'])->name('ujian.bulk-destroy');
         Route::patch('ujian/{ujian}/toggle', [UjianController::class, 'toggle'])->name('ujian.toggle');
         Route::get('ujian/{ujian}/preview', [UjianController::class, 'preview'])->name('ujian.preview');

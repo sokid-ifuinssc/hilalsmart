@@ -397,20 +397,122 @@ class UjianController extends Controller
         return back()->with('success', "{$deleted} ujian berhasil dihapus beserta hasilnya (soal di Bank Soal tetap aman).");
     }
 
+    /**
+     * Nama Fungsi: toggle
+     * Algoritma:
+     * 1. Pastikan pengguna berhak mengatur ujian (`authorizeKelolaJadwal`).
+     * 2. Saat mengaktifkan, pastikan ujian memiliki target peserta (`punyaTargetPeserta`).
+     * 3. Ubah status `is_active` dan sertakan catatan pengingat bila soal masih kosong.
+     */
     public function toggle(Ujian $ujian)
     {
         $this->authorizeKelolaJadwal($ujian);
-        if (! $ujian->is_active) {
-            if ($ujian->soal()->count() === 0) {
-                return back()->with('error', 'Ujian belum memiliki soal. Tambahkan soal sebelum mengaktifkan.');
-            }
-            if (! $ujian->punyaTargetPeserta()) {
-                return back()->with('error', 'Ujian belum memiliki target peserta (kelas, eskul, atau siswa perorangan).');
-            }
+        if (! $ujian->is_active && ! $ujian->punyaTargetPeserta()) {
+            return back()->with('error', 'Ujian belum memiliki target peserta (kelas, eskul, atau siswa perorangan).');
         }
-        $ujian->update(['is_active' => ! $ujian->is_active]);
 
-        return back()->with('success', 'Ujian ' . ($ujian->is_active ? 'diaktifkan' : 'dinonaktifkan') . '.');
+        $ujian->update(['is_active' => ! $ujian->is_active]);
+        $catatan = $ujian->is_active && $ujian->soal()->count() === 0
+            ? ' (Catatan: soal masih 0 — siswa baru dapat mengerjakan setelah soal dipasang).'
+            : '';
+
+        return back()->with('success', 'Ujian ' . ($ujian->is_active ? 'diaktifkan' : 'dinonaktifkan') . '.' . $catatan);
+    }
+
+    /**
+     * Nama Fungsi: bulkStatus
+     * Algoritma:
+     * 1. Validasi `aksi` (`aktifkan_terpilih`, `nonaktifkan_terpilih`, `aktifkan_semua`, `nonaktifkan_semua`) serta filter/IDs.
+     * 2. Untuk aksi `*_terpilih`, ambil ujian tercentang sesuai `ids[]`; untuk aksi `*_semua`, ambil seluruh ujian yang cocok dengan filter aktif pada Kelola Ujian.
+     * 3. Saring berdasarkan `bolehDiaturOleh()`, lewati ujian tanpa target peserta saat aktivasi, lalu perbarui status `is_active` dalam transaksi database.
+     */
+    public function bulkStatus(Request $request)
+    {
+        $user = auth()->user();
+        $data = $request->validate([
+            'aksi' => ['required', Rule::in(['aktifkan_terpilih', 'nonaktifkan_terpilih', 'aktifkan_semua', 'nonaktifkan_semua'])],
+            'ids' => ['nullable', 'array'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $aktifkan = str_starts_with($data['aksi'], 'aktifkan');
+        $semua = str_ends_with($data['aksi'], '_semua');
+        $punyaPaket = Schema::hasTable('paket_ujian') && Schema::hasColumn('ujian', 'paket_ujian_id');
+
+        if ($semua) {
+            $punyaEskul = Ujian::punyaTabelEskul();
+            $punyaUjianSiswa = Ujian::punyaTabelUjianSiswa();
+            $candidates = Ujian::with('pembuat')
+                ->withCount('soal')
+                ->dapatDikelola($user)
+                ->when($request->mapel, fn ($q, $v) => $q->where('mapel_id', (int) $v))
+                ->when($request->kelas, function ($q, $v) use ($punyaEskul, $punyaUjianSiswa) {
+                    $kid = (int) $v;
+                    $q->where(function ($w) use ($kid, $punyaEskul, $punyaUjianSiswa) {
+                        $w->whereHas('kelas', fn ($k) => $k->where('kelas.id', $kid));
+                        if ($punyaUjianSiswa) {
+                            $w->orWhereHas('siswaPeserta', fn ($s) => $s->where('users.kelas_id', $kid));
+                        }
+                        if ($punyaEskul) {
+                            $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.kelas_id', $kid));
+                        }
+                    });
+                })
+                ->when($request->jenis, fn ($q, $v) => $q->where('jenis', $v))
+                ->when($punyaPaket && $request->paket, fn ($q, $v) => $q->where('paket_ujian_id', (int) $v))
+                ->when($request->q, fn ($q, $v) => $q->where(fn ($w) => $w->where('judul', 'like', "%$v%")->orWhere('kode', 'like', "%$v%")))
+                ->get();
+        } else {
+            $ids = array_values(array_unique(array_filter(array_map('intval', $data['ids'] ?? []))));
+            if (empty($ids)) {
+                return back()->with('error', 'Pilih minimal 1 mata pelajaran / ujian terlebih dahulu.');
+            }
+            $candidates = Ujian::with('pembuat')
+                ->withCount('soal')
+                ->dapatDikelola($user)
+                ->whereIn('id', $ids)
+                ->get();
+        }
+
+        $targets = $candidates->filter(fn (Ujian $u) => $u->bolehDiaturOleh($user));
+        if ($targets->isEmpty()) {
+            return back()->with('error', 'Tidak ada ujian yang dapat diubah statusnya pada pilihan tersebut.');
+        }
+
+        $updated = 0;
+        $tanpaPeserta = 0;
+        $tanpaSoal = 0;
+
+        DB::transaction(function () use ($targets, $aktifkan, &$updated, &$tanpaPeserta, &$tanpaSoal) {
+            foreach ($targets as $u) {
+                if ($aktifkan && ! $u->punyaTargetPeserta()) {
+                    $tanpaPeserta++;
+
+                    continue;
+                }
+                if ($u->is_active !== $aktifkan) {
+                    $u->update(['is_active' => $aktifkan]);
+                }
+                $updated++;
+                if ($aktifkan && (int) ($u->soal_count ?? 0) === 0) {
+                    $tanpaSoal++;
+                }
+            }
+        });
+
+        if ($updated === 0 && $tanpaPeserta > 0) {
+            return back()->with('error', 'Ujian tidak dapat diaktifkan karena belum memiliki target peserta (kelas/eskul/siswa).');
+        }
+
+        $pesan = $updated . ' ujian berhasil ' . ($aktifkan ? 'diaktifkan' : 'dinonaktifkan') . '.';
+        if ($tanpaPeserta > 0) {
+            $pesan .= " {$tanpaPeserta} dilewati karena belum ada target peserta.";
+        }
+        if ($tanpaSoal > 0) {
+            $pesan .= " ({$tanpaSoal} ujian masih 0 soal — segera pasang soal sebelum dimulai.)";
+        }
+
+        return back()->with('success', $pesan);
     }
 
     private function validated(Request $request, ?int $ignoreId = null): array

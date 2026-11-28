@@ -98,6 +98,9 @@
                         <i class="ri-id-card-line"></i> Kartu Ujian
                     </a>
                 @endif
+                <button type="button" class="btn btn-green btn-sm" onclick="kirimStatusSemuaUjian('aktifkan_semua')" title="Aktifkan seluruh ujian pada filter saat ini">
+                    <i class="ri-play-circle-line"></i> Aktifkan Semua
+                </button>
                 <a href="{{ route('ujian.create', array_filter(['mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
                     <i class="ri-add-line"></i> Buat Ujian
                 </a>
@@ -148,7 +151,11 @@
                                     <th style="min-width: 190px;">Waktu Mulai <span class="req">*</span></th>
                                     <th style="min-width: 190px;">Waktu Selesai <span class="req">*</span></th>
                                     <th style="width: 95px;">Durasi (Mnt)</th>
-                                    <th style="width: 75px; text-align: center;">Aktif</th>
+                                    <th style="width: 95px; text-align: center;">
+                                        <label class="check" style="justify-content:center;gap:.3rem;font-weight:700;" title="Pilih aktif semua / nonaktif semua">
+                                            <input type="checkbox" onclick="document.querySelectorAll('.jadwal-aktif-check').forEach(c=>c.checked=this.checked)"> Aktif
+                                        </label>
+                                    </th>
                                     <th class="text-right" style="min-width: 150px;">Aksi</th>
                                 </tr>
                             </thead>
@@ -217,6 +224,7 @@
                                         <td class="text-center">
                                             <label class="check" style="justify-content: center;">
                                                 <input type="checkbox"
+                                                       class="jadwal-aktif-check"
                                                        name="jadwal[{{ $u->id }}][is_active]"
                                                        value="1"
                                                        @checked(old('jadwal.' . $u->id . '.is_active', $u->is_active))>
@@ -277,11 +285,20 @@
             {{-- MODE DAFTAR LENGKAP --}}
             <form id="bulkForm" action="{{ route('ujian.bulk-destroy') }}" method="POST" onsubmit="return confirm('Hapus ujian yang dipilih beserta seluruh hasilnya? (Soal di Bank Soal tetap aman)')">
                 @csrf @method('DELETE')
-                <div id="bulkBar" class="alert alert-info hidden" style="margin: 1rem 1.25rem 0;">
+                <div id="bulkBar" class="alert alert-info hidden" style="margin: 1rem 1.25rem 0; flex-wrap: wrap; gap: .5rem;">
                     <i class="ri-checkbox-multiple-line"></i>
                     <div><strong data-count>0</strong> ujian dipilih.</div>
-                    <button type="submit" class="btn btn-danger btn-sm ml-auto"><i class="ri-delete-bin-line"></i> Hapus Terpilih</button>
+                    <div class="flex items-center gap-1 ml-auto wrap">
+                        <button type="button" class="btn btn-green btn-sm" onclick="kirimStatusUjianTerpilih('aktifkan_terpilih')"><i class="ri-play-circle-line"></i> Aktifkan Terpilih</button>
+                        <button type="button" class="btn btn-yellow btn-sm" onclick="kirimStatusUjianTerpilih('nonaktifkan_terpilih')"><i class="ri-pause-circle-line"></i> Nonaktifkan Terpilih</button>
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i> Hapus Terpilih</button>
+                    </div>
                 </div>
+            </form>
+            <form id="bulkStatusForm" action="{{ route('ujian.bulk-status') }}" method="POST" class="hidden">
+                @csrf
+                <input type="hidden" name="aksi" id="bulkStatusAksi">
+                <div id="bulkStatusIds"></div>
             </form>
 
             <div class="table-wrap">
@@ -397,4 +414,58 @@
             {{ $ujian->links() }}
         @endif
     </div>
+
+    <form id="formStatusSemuaUjian" action="{{ route('ujian.bulk-status') }}" method="POST" class="hidden">
+        @csrf
+        <input type="hidden" name="aksi" id="semuaStatusAksi">
+        @if(request('jenis'))<input type="hidden" name="jenis" value="{{ request('jenis') }}">@endif
+        @if(request('kelas'))<input type="hidden" name="kelas" value="{{ request('kelas') }}">@endif
+        @if(request('mapel'))<input type="hidden" name="mapel" value="{{ request('mapel') }}">@endif
+        @if(request('paket'))<input type="hidden" name="paket" value="{{ request('paket') }}">@endif
+        @if(request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
+    </form>
 @endsection
+
+@push('scripts')
+<script>
+    /**
+     * Nama Fungsi: kirimStatusUjianTerpilih
+     * Algoritma:
+     * 1. Kumpulkan seluruh checkbox `.row-check:checked`; tampilkan peringatan bila kosong.
+     * 2. Minta konfirmasi pengaktifan/penonaktifan sesuai nilai `aksi`.
+     * 3. Isi input `ids[]` ke `#bulkStatusForm` dan kirim permintaan.
+     */
+    function kirimStatusUjianTerpilih(aksi) {
+        const ids = Array.from(document.querySelectorAll('.row-check:checked')).map(c => c.value);
+        if (!ids.length) {
+            alert('Centang minimal 1 mata pelajaran / ujian terlebih dahulu.');
+            return;
+        }
+        const label = aksi === 'aktifkan_terpilih' ? 'mengaktifkan' : 'menonaktifkan';
+        if (!confirm(`Yakin ingin ${label} ${ids.length} ujian yang dipilih?`)) return;
+
+        const box = document.getElementById('bulkStatusIds');
+        box.innerHTML = '';
+        ids.forEach(id => {
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'ids[]';
+            inp.value = id;
+            box.appendChild(inp);
+        });
+        document.getElementById('bulkStatusAksi').value = aksi;
+        document.getElementById('bulkStatusForm').submit();
+    }
+
+    /**
+     * Nama Fungsi: kirimStatusSemuaUjian
+     * Algoritma: Meminta konfirmasi pengguna lalu mengirim form `#formStatusSemuaUjian` untuk mengaktifkan/menonaktifkan seluruh ujian pada filter aktif.
+     */
+    function kirimStatusSemuaUjian(aksi) {
+        const label = aksi === 'aktifkan_semua' ? 'mengaktifkan SEMUA' : 'menonaktifkan SEMUA';
+        if (!confirm(`Yakin ingin ${label} ujian yang sesuai filter saat ini?`)) return;
+        document.getElementById('semuaStatusAksi').value = aksi;
+        document.getElementById('formStatusSemuaUjian').submit();
+    }
+</script>
+@endpush

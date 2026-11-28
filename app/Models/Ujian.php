@@ -169,16 +169,13 @@ class Ujian extends Model
     }
 
     /**
-     * Nama Fungsi: scopeUntukSiswa
+     * Nama Fungsi: scopeTerjadwalUntukSiswa
      * Algoritma:
-     * 1. Saring hanya ujian yang berstatus aktif (`is_active = true`).
-     * 2. Jika akun merupakan Superadmin asli (sedang melihat keseluruhan), izinkan semua ujian aktif.
-     * 3. Selain itu, tampilkan ujian yang ditujukan ke kelas siswa (`ujian_kelas`), ke eskul anggota siswa (`ujian_eskul -> eskul_siswa`), atau khusus perorangan (`ujian_siswa`).
+     * 1. Untuk Superadmin asli tanpa kelas terikat, tampilkan seluruh ujian.
+     * 2. Selain itu, saring ujian yang menargetkan `$user` via `ujian_kelas`, `ujian_siswa`, atau `ujian_eskul -> eskul_siswa` tanpa membatasi `is_active` agar tetap terlihat di Jadwal Ujian siswa.
      */
-    public function scopeUntukSiswa(Builder $q, User $user): Builder
+    public function scopeTerjadwalUntukSiswa(Builder $q, User $user): Builder
     {
-        $q->where('is_active', true);
-
         if ($user->isRealSuperadmin() && $user->kelas_id === null) {
             return $q;
         }
@@ -201,6 +198,15 @@ class Ujian extends Model
                 $w->orWhereHas('eskul.siswa', fn ($s) => $s->where('users.id', $user->id));
             }
         });
+    }
+
+    /**
+     * Nama Fungsi: scopeUntukSiswa
+     * Algoritma: Batasi `terjadwalUntukSiswa()` hanya untuk ujian yang sudah diaktifkan (`is_active = true`).
+     */
+    public function scopeUntukSiswa(Builder $q, User $user): Builder
+    {
+        return $q->where('is_active', true)->terjadwalUntukSiswa($user);
     }
 
     /**
