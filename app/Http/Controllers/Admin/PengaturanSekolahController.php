@@ -14,7 +14,7 @@ class PengaturanSekolahController extends Controller
      * Algoritma:
      * 1. Cek ketersediaan tabel `pengaturan_sekolah`; bila belum dimigrasi, redirect ke dashboard dengan pesan jelas.
      * 2. Muat seluruh pengaturan aktif melalui `PengaturanSekolah::semua()`.
-     * 3. Render halaman pengaturan Tahun Ajaran, Semester Ganjil/Genap, dan Kepala Sekolah.
+     * 3. Render halaman pengaturan Tahun Ajaran, Semester Ganjil/Genap, dan Panitia Ujian.
      */
     public function index()
     {

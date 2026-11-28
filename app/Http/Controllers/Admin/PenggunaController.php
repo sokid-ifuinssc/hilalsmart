@@ -267,20 +267,11 @@ class PenggunaController extends Controller
             );
         }
 
-        if ($jenis === 'tendik') {
-            return $excel->download('template_tendik.xlsx',
-                ['username', 'nama', 'jenis_kelamin', 'email', 'no_hp', 'admin', 'password'],
-                [['198702022012011002', 'Budi Santoso', 'L', 'budi@smkalhilal.sch.id', '08123456789', 'tidak', '']],
-                'Tendik',
-                ['Template impor tendik. username = NIP/NUPTK. Kolom admin: ya/tidak. Password dikosongkan = sama dengan username.']
-            );
-        }
-
-        return $excel->download("template_{$jenis}.xlsx",
+        return $excel->download('template_tendik.xlsx',
             ['username', 'nama', 'jenis_kelamin', 'email', 'no_hp', 'admin', 'password'],
-            [['198501012010011001', 'Budi Santoso', 'L', 'budi@smkalhilal.sch.id', '08123456789', 'tidak', '']],
-            ucfirst($jenis),
-            ["Template impor {$jenis}. username = NIP/NUPTK. Kolom admin: ya/tidak. Password dikosongkan = sama dengan username."]
+            [['198702022012011002', 'Budi Santoso', 'L', 'budi@smkalhilal.sch.id', '08123456789', 'tidak', '']],
+            'Tendik',
+            ['Template impor tendik. username = NIP/NUPTK. Kolom admin: ya/tidak. Password dikosongkan = sama dengan username.']
         );
     }
 

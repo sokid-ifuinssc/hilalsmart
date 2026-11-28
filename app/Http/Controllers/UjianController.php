@@ -47,7 +47,7 @@ class UjianController extends Controller
     }
 
     /**
-     * Nama Fungsi: index (Kelola Ujian Terpadu: Daftar Lengkap & Atur Jadwal Serempak)
+     * Nama Fungsi: index (Kelola Ujian Terpadu: Daftar Lengkap & Pengaturan Jadwal)
      * Algoritma:
      * 1. Tentukan mode tampilan (`daftar` atau `jadwal`) dan cek ketersediaan tabel `paket_ujian`.
      * 2. Hitung jumlah ujian per jenis yang dapat dikelola pengguna untuk tab filter atas (`jenisCounts`).

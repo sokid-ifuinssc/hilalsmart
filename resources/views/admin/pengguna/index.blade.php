@@ -168,7 +168,7 @@
                     <a href="{{ route('admin.pengguna.template', 'guru') }}">Guru</a> ·
                     <a href="{{ route('admin.pengguna.template', 'tendik') }}">Tendik</a>
                 </div>
-                <div class="form-hint">Kolom siswa: <span class="code-tags" style="display: inline-flex;"><code>username</code><code>nisn</code><code>nama</code><code>kelas</code><code>jenis_kelamin</code><code>password</code></span>. Data dengan username yang sudah ada akan diperbarui otomatis. Password kosong disamakan dengan username.</div>
+                <div class="form-hint">Kolom siswa: <span class="code-tags" style="display: inline-flex;"><code>username</code><code>nisn</code><code>nama</code><code>kelas</code><code>jenis_kelamin</code><code>password</code></span>. Data dengan username yang sudah ada akan diperbarui otomatis. Password kosong untuk siswa dibuatkan unik otomatis; untuk guru/tendik disamakan dengan username.</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="this.closest('dialog').close()">Batal</button>

@@ -176,13 +176,13 @@ class HilalSmartTest extends TestCase
         $ujian = Ujian::where('kode', 'UH-ASJ-01')->firstOrFail();
         $this->actingAs($guru1)->get("/ujian/{$ujian->id}/preview")
             ->assertOk()
-            ->assertSee('MODE PREVIEW')
+            ->assertSee('PRATINJAU UJIAN')
             ->assertSee('Port standar HTTP adalah')
             ->assertSee('Jelaskan fungsi utama DNS!');
 
         $this->actingAs($superadmin)->get("/ujian/{$ujian->id}/preview?mode=all")
             ->assertOk()
-            ->assertSee('MODE PREVIEW');
+            ->assertSee('PRATINJAU UJIAN');
     }
 
     public function test_guru_hanya_kelola_mapel_yang_ditugaskan_dan_lihat_histori_nilai(): void
@@ -344,7 +344,14 @@ class HilalSmartTest extends TestCase
         $kelas = Kelas::where('nama', 'X TKJ 1')->firstOrFail();
         $mAsj = Mapel::where('kode', 'ASJ-TKJ')->firstOrFail();
 
-        // Siswa tidak diizinkan mengubah kata sandi sendiri
+        // Siswa tidak diizinkan mengubah username maupun kata sandi sendiri
+        $this->actingAs($siswa)->put('/profil', [
+            'name' => $siswa->name,
+            'username' => 'siswa_ganti',
+        ])->assertSessionHas('success');
+        $siswa->refresh();
+        $this->assertSame('261001', $siswa->username);
+
         $this->actingAs($siswa)->put('/profil/password', [
             'password_lama' => 'password123',
             'password' => 'PasswordBaru123',
@@ -377,8 +384,17 @@ class HilalSmartTest extends TestCase
         $this->assertStringStartsWith('PTS-', (string) $siswa2->password_plain);
         $this->assertNotSame($siswa->password_plain, $siswa2->password_plain);
 
-        // Buat ujian jenis PTS
+        // Buat Paket Ujian & ujian jenis PTS
+        $paket = \App\Models\PaketUjian::create([
+            'nama' => 'PTS Ganjil 2026/2027',
+            'jenis' => 'PTS',
+            'tahun_ajaran' => '2026/2027',
+            'semester' => 'Ganjil',
+            'created_by' => $superadmin->id,
+        ]);
+
         $ujianPts = Ujian::create([
+            'paket_ujian_id' => $paket->id,
             'kode' => 'PTS-ASJ-01',
             'judul' => 'PTS Ganjil Administrasi Sistem Jaringan',
             'mapel_id' => $mAsj->id,
@@ -395,20 +411,21 @@ class HilalSmartTest extends TestCase
         ]);
         $ujianPts->kelas()->sync([$kelas->id]);
 
-        // Admin mencetak Kartu Ujian PTS -> menampilkan nama, NIS, dan password unik kedua siswa
-        $this->actingAs($superadmin)->get('/admin/kartu-ujian?jenis=PTS')
+        // Admin mencetak Kartu Ujian Paket PTS -> menampilkan nama, username, dan password unik kedua siswa
+        $this->actingAs($superadmin)->get("/admin/kartu-ujian?paket_id={$paket->id}")
             ->assertOk()
-            ->assertSee('KARTU PESERTA UJIAN PTS')
+            ->assertSee('KARTU PESERTA')
             ->assertSee('PENILAIAN TENGAH SEMESTER')
             ->assertSee($siswa->name)
+            ->assertSee($siswa->username)
             ->assertSee($siswa->password_plain)
             ->assertSee($siswa2->name)
             ->assertSee($siswa2->password_plain);
 
         // Siswa juga dapat melihat kartu ujian cadangannya sendiri
-        $this->actingAs($siswa)->get('/siswa/kartu-ujian?jenis=PTS')
+        $this->actingAs($siswa)->get("/siswa/kartu-ujian?paket_id={$paket->id}")
             ->assertOk()
-            ->assertSee('KARTU PESERTA UJIAN PTS')
+            ->assertSee('KARTU PESERTA')
             ->assertSee($siswa->username)
             ->assertSee($siswa->password_plain);
     }
@@ -437,8 +454,8 @@ class HilalSmartTest extends TestCase
         $ujianAsj = Ujian::where('mapel_id', $mAsj->id)->where('jenis', 'PTS')->latest()->firstOrFail();
         $ujianMtk = Ujian::where('mapel_id', $mMtk->id)->where('jenis', 'PTS')->latest()->firstOrFail();
 
-        // 2. Edit jadwal serempak melalui UjianController@jadwalSerempak & updateJadwalSerempak
-        $this->actingAs($superadmin)->get('/ujian/jadwal-serempak?jenis=PTS')
+        // 2. Edit jadwal melalui mode Pengaturan Jadwal pada Kelola Ujian
+        $this->actingAs($superadmin)->get('/ujian?mode=jadwal&jenis=PTS')
             ->assertOk()
             ->assertSee($ujianAsj->mapel->nama)
             ->assertSee($ujianMtk->mapel->nama);
@@ -467,9 +484,9 @@ class HilalSmartTest extends TestCase
         $this->assertEquals(75, $ujianAsj->durasi);
 
         // 3. Cetak Jadwal Ujian (Admin & Siswa)
-        $this->actingAs($superadmin)->get('/ujian/cetak-jadwal?jenis=PTS')
+        $this->actingAs($superadmin)->get('/admin/cetak-jadwal?jenis=PTS')
             ->assertOk()
-            ->assertSee('JADWAL PELAKSANAAN PENILAIAN TENGAH SEMESTER (PTS)')
+            ->assertSee('PENILAIAN TENGAH SEMESTER')
             ->assertSee($mAsj->nama)
             ->assertSee($mMtk->nama);
 

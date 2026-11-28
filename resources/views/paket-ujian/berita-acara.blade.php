@@ -4,11 +4,16 @@
 @section('toolbar-title', 'Berita Acara ' . $paket->nama . ' — ' . \Carbon\Carbon::parse($tanggal)->translatedFormat('d F Y'))
 
 @section('body')
+    @php
+        $cfg = \App\Models\PengaturanSekolah::semua();
+        $labelPanitia = \App\Models\PengaturanSekolah::labelPanitiaUjian($paket->jenis, $cfg['semester'], $cfg['tahun_ajaran'], $paket->nama);
+    @endphp
     @forelse($jadwal as $j)
         @php
             $ba = $acara[$j->ruang_ujian_id] ?? null;
-            $total = $j->ruang->siswa->count();
-            $kelasRuang = $j->ruang->siswa->pluck('kelas_id')->unique();
+            $siswaRuang = $j->ruang?->siswa ?? collect();
+            $total = $siswaRuang->count();
+            $kelasRuang = $siswaRuang->pluck('kelas_id')->unique();
             $mapelRuang = $ujianHari->filter(fn ($u) => $u->kelas->pluck('id')->intersect($kelasRuang)->isNotEmpty())->sortBy('waktu_mulai');
             $tidakHadir = $ba?->jumlah_tidak_hadir ?? 0;
         @endphp
@@ -19,8 +24,8 @@
             </div>
 
             <table class="noborder" style="margin-bottom: 10px;">
-                <tr><td style="width: 170px;">Ruang</td><td style="width: 10px;">:</td><td><strong>{{ $j->ruang->nama }}</strong></td></tr>
-                <tr><td>Pengawas</td><td>:</td><td><strong>{{ $j->pengawas->name }}</strong>
+                <tr><td style="width: 170px;">Ruang</td><td style="width: 10px;">:</td><td><strong>{{ $j->ruang?->nama ?? '-' }}</strong></td></tr>
+                <tr><td>Pengawas</td><td>:</td><td><strong>{{ $j->pengawas?->name ?? '-' }}</strong>
                     @if($j->pengawasSemula) <em>(menggantikan {{ $j->pengawasSemula->name }})</em> @endif</td></tr>
                 <tr><td>Status Kehadiran Pengawas</td><td>:</td><td>{{ \App\Models\PengawasJadwal::STATUS[$j->status] ?? $j->status }}{{ $j->absen_at ? ' (' . $j->absen_at->format('H:i') . ')' : '' }}</td></tr>
                 <tr><td>Jumlah Peserta</td><td>:</td><td>{{ $total }} siswa</td></tr>
@@ -34,7 +39,7 @@
                 @forelse($mapelRuang->values() as $i => $u)
                     <tr>
                         <td style="text-align: center;">{{ $i + 1 }}</td>
-                        <td style="text-align: center;">{{ $u->waktu_mulai->format('H:i') }} – {{ $u->waktu_selesai->format('H:i') }}</td>
+                        <td style="text-align: center;">{{ $u->waktu_mulai?->format('H:i') ?? '-' }} – {{ $u->waktu_selesai?->format('H:i') ?? '-' }}</td>
                         <td>{{ $u->mapel?->nama ?? $u->judul }}</td>
                     </tr>
                 @empty
@@ -50,14 +55,17 @@
 
             <div class="sign-row">
                 <div class="sign-box">
-                    <div>&nbsp;</div><div>Panitia Ujian</div>
+                    <div>&nbsp;</div><div>{{ $labelPanitia }}</div>
                     <div class="sign-space"></div>
-                    <div class="sign-line">(........................)</div>
+                    <div class="sign-line">{{ $cfg['nama_panitia'] }}</div>
+                    @if(! empty($cfg['nip_panitia']))
+                        <div style="font-size: 9pt;">NIP. {{ $cfg['nip_panitia'] }}</div>
+                    @endif
                 </div>
                 <div class="sign-box">
-                    <div>Arjawinangun, {{ \Carbon\Carbon::parse($tanggal)->translatedFormat('d F Y') }}</div><div>Pengawas</div>
+                    <div>{{ $cfg['kota_surat'] }}, {{ \Carbon\Carbon::parse($tanggal)->translatedFormat('d F Y') }}</div><div>Pengawas</div>
                     <div class="sign-space"></div>
-                    <div class="sign-line">{{ $j->pengawas->name }}</div>
+                    <div class="sign-line">{{ $j->pengawas?->name ?? '-' }}</div>
                 </div>
             </div>
         </div>

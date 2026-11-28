@@ -93,7 +93,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('log-keamanan/export', [Admin\LogKeamananController::class, 'export'])->name('log-keamanan.export');
         Route::delete('log-keamanan/bersihkan', [Admin\LogKeamananController::class, 'bersihkan'])->name('log-keamanan.bersihkan');
 
-        // Pengaturan Tahun Ajaran, Semester & Kepala Sekolah
+        // Pengaturan Tahun Ajaran, Semester & Panitia Ujian
         Route::get('pengaturan', [Admin\PengaturanSekolahController::class, 'index'])->name('pengaturan.index');
         Route::put('pengaturan', [Admin\PengaturanSekolahController::class, 'update'])->name('pengaturan.update');
 
@@ -131,7 +131,6 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::resource('soal', SoalController::class)->except(['show']);
 
         // Ujian (daftar lengkap + pengaturan jadwal terpadu)
-        Route::get('ujian/jadwal-serempak', fn (\Illuminate\Http\Request $r) => redirect()->route('ujian.index', array_merge($r->query(), ['mode' => 'jadwal'])))->name('ujian.jadwal-serempak');
         Route::put('ujian/jadwal-serempak', [UjianController::class, 'updateJadwalSerempak'])->name('ujian.jadwal-serempak.update');
         Route::delete('ujian/bulk', [UjianController::class, 'bulkDestroy'])->name('ujian.bulk-destroy');
         Route::patch('ujian/{ujian}/toggle', [UjianController::class, 'toggle'])->name('ujian.toggle');

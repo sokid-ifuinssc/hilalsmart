@@ -20,7 +20,7 @@ class PengaturanSekolah extends Model
 
     /**
      * Nama Fungsi: defaults
-     * Algoritma: Mengembalikan nilai bawaan tahun ajaran (berdasarkan bulan berjalan), semester (Ganjil/Genap), kepala sekolah, NIP, dan kota surat.
+     * Algoritma: Mengembalikan nilai bawaan tahun ajaran (berdasarkan bulan berjalan), semester (Ganjil/Genap), nama & NIP penandatangan panitia, dan kota surat.
      */
     public static function defaults(): array
     {

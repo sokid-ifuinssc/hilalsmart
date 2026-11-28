@@ -1,6 +1,6 @@
-# HilalSmart — Platform LMS Ujian SMK Plus Al Hilal
+# HilalSmart — Platform LMS & Ujian Online SMK Plus Al Hilal
 
-Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) untuk **SMK Plus Al Hilal Arjawinangun**, dibangun dengan **Laravel 12** dan database MySQL (`db_hilalsmart`).
+Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) dan manajemen pelaksanaan ujian untuk **SMK Plus Al Hilal Arjawinangun**, dibangun dengan **Laravel 12** dan database MySQL (`db_hilalsmart`).
 
 > *"Semangat Belajar, Maksimal Mengerjakan, Aktif Berpikir, Raih Prestasi, Tawadhu."*
 
@@ -8,32 +8,41 @@ Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) untuk **SMK Plus Al
 
 ## Fitur Berdasarkan Peran Pengguna
 
-### 1. Superadmin & Admin (Guru / Tendik yang Ditunjuk Admin)
-- **Kelola Data Pengguna** (`/admin/pengguna`):
-  - Filter cepat per kategori: **Semua**, **Guru**, **Tendik**, **Siswa**, dan **Admin**.
-  - Menunjuk **Guru** atau **Tendik** menjadi **Admin** (`is_admin`).
-  - Tambah, edit, aktifkan/nonaktifkan akun, reset kata sandi, hapus massal (*bulk delete*), serta impor & ekspor Excel (`.xlsx`).
-- **Kelola Data Jurusan** (`/admin/jurusan`): Kompetensi keahlian SMK (TKJ, TKRO, AKL, dll.).
-- **Kelola Data Kelas** (`/admin/kelas`): Tingkat `X`, `XI`, `XII`, terhubung ke jurusan & tahun ajaran.
-- **Kelola Data Mata Pelajaran** (`/admin/mapel`): Mapel muatan umum maupun kejuruan beserta penugasan **Guru Pengampu**.
-- **Kelola Data Ujian & Bank Soal** (`/ujian`, `/soal`, `/nilai`): Jadwal ujian, bank soal PG (A–E) & Essay ber-kata kunci, monitoring hasil, koreksi essay, dan histori nilai seluruh ujian.
+### 1. Superadmin & Admin (Panitia Ujian)
+- **Data Pengguna** (`/admin/pengguna`):
+  - Filter per kategori (**Semua**, **Guru**, **Tendik**, **Siswa**, **Admin**), kelas, atau status akun; penunjukan Guru/Tendik menjadi **Admin** (`is_admin`).
+  - Menampilkan **username dan password terbaru** seluruh pengguna (termasuk saat pengguna non-siswa mengganti sendiri atau saat login).
+  - *Buat Password Otomatis* massal per kelas/semua siswa, reset kata sandi, hapus massal, serta impor & ekspor Excel (`.xlsx`).
+  - Fitur Superadmin **Coba Tampilan Pengguna** (lihat sebagai Admin/Guru/Tendik/Siswa atau masuk langsung sebagai akun tertentu).
+- **Paket Ujian, Jadwal, Ruangan & Pengawas** (`/admin/paket-ujian`, `/admin/ruang-ujian`):
+  - Membuat paket ujian (PTS/PAS/PAT/Tryout/dll.), edit maupun hapus paket (menghapus paket otomatis membersihkan jadwal ujian terkait tanpa menghapus Bank Soal).
+  - Menambahkan banyak mapel sekaligus ke paket dan **Simpan** jadwal per baris mapel (lengkap dengan penanda *Belum disimpan / Tersimpan*), serta mengatur jam istirahat.
+  - Mengelola ruangan ujian, penempatan kursi siswa, jadwal pengawas per hari, dan mencetak **Berita Acara** harian.
+- **Cetak Kartu Ujian & Cetak Jadwal Ujian** (`/admin/kartu-ujian`, `/admin/cetak-jadwal`):
+  - Satu kartu peserta per siswa untuk semua mapel dalam paket (ber-TTD dinamis **Panitia &lt;Jenis Ujian&gt; &lt;Semester&gt; &lt;Tahun Ajaran&gt;**).
+  - Cetak jadwal matriks resmi sekolah per paket maupun per jenis ujian dengan tanggal surat, istirahat opsional, dan penandatangan Panitia.
+- **Pembatasan Ujian & Pengaturan Sekolah** (`/admin/pembatasan-ujian`, `/admin/pengaturan`):
+  - Pembatasan akses ujian siswa (1-klik maupun aturan khusus per jenis/mapel/tanggal).
+  - Pengaturan Tahun Ajaran aktif, Semester (Ganjil/Genap), Nama & NIP Penandatangan Panitia, dan Kota Surat.
+- **Monitoring Ruangan, Notifikasi & Log Keamanan** (`/admin/monitoring-ruangan`, `/notifikasi`, `/admin/log-keamanan`):
+  - Pantauan langsung pengawas hadir/kosong/berhalangan, progres peserta ujian, lonceng notifikasi perubahan, dan log keamanan lengkap (IP, ISP, perangkat, browser, ekspor CSV).
 
 ### 2. Guru
-- **Kelola Mapel yang Ditugaskan** (`/guru/mapel`): Melihat daftar mapel yang diampu, memperbarui deskripsi mapel, serta pintasan ke bank soal dan ujian.
-- **Kelola Bank Soal & Ujian** (`/soal`, `/ujian`): Membuat soal PG/Essay (manual maupun impor Excel), menyusun jadwal ujian, mengambil soal acak (*generate*), serta mengoreksi jawaban siswa pada mapel yang diampu.
-- **Lihat Histori Nilai** (`/nilai`): Memantau dan mengekspor riwayat nilai seluruh ujian.
+- **Mapel Saya & Tugas Pengawasan** (`/guru/mapel`, `/guru/pengawasan`): mengelola deskripsi mapel yang diampu serta absen hadir, laporan berhalangan, dan pengisian berita acara ruang saat bertugas mengawas.
+- **Kelola Ujian & Soal Ujian** (`/ujian`, `/soal`, `/nilai`):
+  - Ujian resmi dari Panitia/Admin (**PTS, PAS, PAT, Paket Ujian**) langsung tampil sesuai mapel yang diampu &mdash; Guru langsung klik **Kelola Soal**, **Pratinjau**, dan **Hasil** tanpa perlu/bisa mengubah jadwalnya.
+  - Dapat membuat & mengatur jadwal ujian mandiri (**UH, Tryout, Remedial, Lainnya**).
+  - Di **Kelola Soal Ujian**: **Impor / Ekspor Excel** langsung, pilih atau **Edit / Hapus (satuan & massal)** dari panel Bank Soal, ambil soal acak, atur **Urutan Soal** (tarik-lepas & panah atas/bawah), serta **Gabung Soal 1 Halaman** (misal No. 1 s.d. 5 tampil bersamaan).
+- **Profil Saya** (`/profil`): dapat memperbarui nama, kontak, **username**, dan **kata sandi** sendiri (otomatis tersinkron ke tampilan Data Pengguna Admin/Superadmin).
 
 ### 3. Tenaga Kependidikan (Tendik)
-- Dapat masuk ke sistem dan mengelola profil; apabila ditunjuk sebagai **Admin** oleh Superadmin, otomatis memperoleh akses penuh seperti Admin.
+- Mengelola akun sendiri di **Profil Saya** (termasuk username & kata sandi), dapat ditunjuk sebagai pengawas, serta bila diberi hak **Admin** oleh Superadmin memperoleh akses kepanitiaan penuh.
 
 ### 4. Siswa
-- **Lihat Semua Mata Pelajaran** (`/siswa/mapel`): Melihat seluruh mapel umum & jurusan beserta guru pengampu dan jumlah ujian aktif.
-- **Kerjakan Ujian CBT** (`/siswa/ujian`):
-  - Timer hitung mundur (*countdown*) tersinkronisasi server & kirim otomatis saat waktu habis.
-  - Simpan jawaban otomatis (*autosave*) setiap memilih opsi PG atau mengetik jawaban Essay.
-  - Penanda soal **Ragu-ragu** dan palet navigasi nomor soal responsif (panel samping di desktop, *bottom sheet* di HP).
-  - **Sistem Anti-Kecurangan**: Deteksi perpindahan tab/jendela (`visibilitychange`), peringatan langsung, dan penghentian ujian otomatis bila melewati batas pelanggaran.
-- **Lihat Histori Nilai Seluruh Ujian** (`/siswa/nilai`): Statistik rata-rata nilai, status ketuntasan terhadap KKM, dan riwayat nilai setiap ujian yang pernah diikuti.
+- **Akun Terkunci**: username & kata sandi diatur penuh oleh Admin/Superadmin; siswa tidak dapat mengubahnya sendiri.
+- **Jadwal, Kartu Cadangan, Ujian CBT & Riwayat Nilai** (`/siswa/ujian`, `/siswa/jadwal`, `/siswa/kartu-ujian`, `/siswa/nilai`):
+  - Melihat jadwal dan mencetak ulang kartu peserta cadangan.
+  - Mengerjakan ujian CBT dengan *countdown* sinkron server, *autosave*, dukungan **banyak soal dalam satu halaman** sesuai pengaturan guru, penanda *Ragu-ragu*, dan deteksi perpindahan tab/jendela.
 
 ---
 
@@ -45,13 +54,12 @@ Sistem Ujian Berbasis Komputer (*Computer Based Test* / CBT) untuk **SMK Plus Al
 
 ---
 
-## Menjalankan Aplikasi
+## Menjalankan & Memperbarui Aplikasi
 
 ```bash
 # Migrasi & isi data awal ke MySQL (db_hilalsmart)
-C:\xampp\php\php.exe artisan migrate:fresh --seed
+php artisan migrate:fresh --seed
 
-# Jalankan server lokal
-C:\xampp\php\php.exe artisan serve
+# Setelah tarik pembaruan di server (deploy)
+git pull origin main && php artisan migrate --force && php artisan optimize:clear
 ```
-Buka `http://127.0.0.1:8000` di peramban.

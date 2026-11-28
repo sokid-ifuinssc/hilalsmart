@@ -28,7 +28,7 @@
                     @endforeach
                 </select>
                 <button class="btn btn-soft btn-sm"><i class="ri-filter-3-line"></i> Filter</button>
-                @if($user->kelas_id && (string) request('kelas') !== (string) $user->kelas_id)
+                @if($user->kelas && (string) request('kelas') !== (string) $user->kelas_id)
                     <a href="{{ route('siswa.mapel', ['kelas' => $user->kelas_id]) }}" class="btn btn-outline btn-sm">
                         <i class="ri-community-line"></i> Mapel Kelas Saya ({{ $user->kelas->nama }})
                     </a>
