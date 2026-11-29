@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Eskul;
 use App\Models\Kelas;
 use App\Models\PaketUjian;
 use App\Models\Ujian;
@@ -81,6 +82,7 @@ class KartuUjianController extends Controller
             'paketList' => $paketList,
             'paket' => $paket,
             'kelasList' => Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get(),
+            'eskulList' => Eskul::punyaTabel() ? Eskul::where('is_active', true)->orderBy('nama')->get(['id', 'nama']) : collect(),
             'ruangList' => $paket ? $paket->ruang()->get() : collect(),
             'siswaList' => $siswaList,
             'ruangSiswa' => $ruangSiswa,

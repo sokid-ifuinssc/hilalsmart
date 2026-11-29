@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\ExcelService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -198,25 +199,12 @@ class PenggunaController extends Controller
             'ids.*' => ['integer'],
         ], [], ['ids' => 'Siswa terpilih']);
 
-        $siswaList = User::siswa()->whereIn('id', array_map('intval', $data['ids']))->get();
+        $siswaList = User::siswa()->whereIn('id', array_map('intval', $data['ids']))->get(['id']);
         if ($siswaList->isEmpty()) {
             return back()->with('error', 'Pilih minimal 1 akun siswa yang ingin direset kata sandinya.');
         }
 
-        $count = 0;
-        $dipakai = [];
-        DB::transaction(function () use ($siswaList, &$count, &$dipakai) {
-            foreach ($siswaList as $s) {
-                $plain = User::generatePasswordSiswa(6, $dipakai);
-                $dipakai[] = $plain;
-                $s->forceFill([
-                    'password' => $plain,
-                    'password_plain' => $plain,
-                    'must_change_password' => false,
-                ])->save();
-                $count++;
-            }
-        });
+        $count = $this->terapkanResetPasswordSiswa($siswaList);
 
         return back()->with('success', "Kata sandi acak 6 digit angka berhasil dibuat untuk {$count} siswa terpilih.");
     }
@@ -226,7 +214,7 @@ class PenggunaController extends Controller
      * Algoritma:
      * 1. Validasi filter opsional `kelas_id` dan `eskul_id`.
      * 2. Ambil daftar siswa sesuai filter (semua siswa bila keduanya kosong).
-     * 3. Dalam transaksi database, buat kata sandi acak 6 digit angka yang berbeda untuk setiap siswa dan perbarui `password` + `password_plain`.
+     * 3. Terapkan reset kata sandi acak 6 digit angka melalui `terapkanResetPasswordSiswa()` agar cepat dan bebas timeout saat siswa berjumlah ratusan.
      */
     public function generatePasswordMassal(Request $request)
     {
@@ -241,30 +229,55 @@ class PenggunaController extends Controller
         $query = User::siswa()
             ->when($data['kelas_id'] ?? null, fn ($q, $k) => $q->where('kelas_id', $k))
             ->when(($data['eskul_id'] ?? null) && Eskul::punyaTabel(), fn ($q) => $q->whereHas('eskul', fn ($w) => $w->where('eskul.id', (int) $data['eskul_id'])));
-        $siswaList = $query->get();
+        $siswaList = $query->get(['id']);
 
         if ($siswaList->isEmpty()) {
             return back()->with('error', 'Tidak ada data siswa pada filter yang dipilih.');
         }
 
-        $count = 0;
-        $dipakai = [];
+        $count = $this->terapkanResetPasswordSiswa($siswaList);
 
-        DB::transaction(function () use ($siswaList, &$count, &$dipakai) {
+        return back()->with('success', "Berhasil mereset kata sandi acak 6 digit angka untuk {$count} siswa. Password terbaru siap dilihat & dicetak pada Kartu Ujian.");
+    }
+
+    /**
+     * Nama Fungsi: terapkanResetPasswordSiswa
+     * Algoritma:
+     * 1. Perpanjang batas waktu eksekusi PHP (`set_time_limit`) untuk mengantisipasi ratusan akun sekaligus.
+     * 2. Hasilkan kode 6 digit angka unik tiap siswa lalu hash menggunakan `PASSWORD_BCRYPT` cost 8 agar pembaruan massal selesai cepat tanpa memicu error 500 timeout (tetap valid untuk `Hash::check()` saat login).
+     * 3. Perbarui kolom `password`, `password_plain` (jika tersedia), dan `must_change_password` dalam satu transaksi database.
+     */
+    private function terapkanResetPasswordSiswa(Collection $siswaList): int
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
+        $punyaPasswordPlain = Schema::hasColumn('users', 'password_plain');
+        $dipakai = [];
+        $count = 0;
+        $waktuSekarang = now();
+
+        DB::transaction(function () use ($siswaList, $punyaPasswordPlain, $waktuSekarang, &$count, &$dipakai) {
             foreach ($siswaList as $s) {
                 $plain = User::generatePasswordSiswa(6, $dipakai);
                 $dipakai[] = $plain;
 
-                $s->forceFill([
-                    'password' => $plain,
-                    'password_plain' => $plain,
+                $update = [
+                    'password' => password_hash($plain, PASSWORD_BCRYPT, ['cost' => 8]),
                     'must_change_password' => false,
-                ])->save();
+                    'updated_at' => $waktuSekarang,
+                ];
+                if ($punyaPasswordPlain) {
+                    $update['password_plain'] = $plain;
+                }
+
+                DB::table('users')->where('id', $s->id)->update($update);
                 $count++;
             }
         });
 
-        return back()->with('success', "Berhasil mereset kata sandi acak 6 digit angka untuk {$count} siswa. Password terbaru siap dilihat & dicetak pada Kartu Ujian.");
+        return $count;
     }
 
     public function toggleAktif(User $pengguna)
