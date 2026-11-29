@@ -288,6 +288,36 @@ class Ujian extends Model
         return $semua->unique('id')->values();
     }
 
+    /**
+     * Nama Fungsi: diikutiOlehKelompok
+     * Algoritma:
+     * 1. Cek apakah ujian menargetkan salah satu kelas di `$kelasIds` via relasi `kelas`.
+     * 2. Jika tabel tersedia, cek juga apakah salah satu siswa di `$siswaIds` terdaftar sebagai peserta perorangan atau anggota eskul ujian ini.
+     */
+    public function diikutiOlehKelompok(Collection $siswaIds, Collection $kelasIds): bool
+    {
+        if ($kelasIds->isNotEmpty() && $this->kelas->pluck('id')->intersect($kelasIds)->isNotEmpty()) {
+            return true;
+        }
+
+        if ($siswaIds->isEmpty()) {
+            return false;
+        }
+
+        if (self::punyaTabelUjianSiswa() && $this->siswaPeserta->pluck('id')->intersect($siswaIds)->isNotEmpty()) {
+            return true;
+        }
+
+        if (self::punyaTabelEskul()) {
+            $eskulSiswaIds = $this->eskul->flatMap(fn ($es) => $es->siswa->pluck('id'));
+            if ($eskulSiswaIds->intersect($siswaIds)->isNotEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getJenisLabelAttribute(): string
     {
         return self::JENIS[$this->jenis] ?? $this->jenis;

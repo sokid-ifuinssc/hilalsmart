@@ -155,6 +155,11 @@
                 <button type="button" class="btn btn-primary" onclick="window.print()">
                     <i class="ri-printer-line"></i> Cetak / Simpan PDF
                 </button>
+                @if(auth()->check() && auth()->user()->isAdmin() && \Illuminate\Support\Facades\Route::has('admin.cetak-dokumen.index'))
+                    <a href="{{ route('admin.cetak-dokumen.index', $paket ? ['paket_id' => $paket->id] : []) }}" class="btn">
+                        <i class="ri-printer-line"></i> Cetak Dokumen
+                    </a>
+                @endif
                 <a href="{{ route('dashboard') }}" class="btn">
                     <i class="ri-arrow-left-line"></i> Dashboard
                 </a>

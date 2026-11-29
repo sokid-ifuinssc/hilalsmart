@@ -58,7 +58,10 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::patch('pembatasan-ujian/{siswa}/status', [Admin\PembatasanUjianController::class, 'setStatus'])->name('pembatasan-ujian.set-status');
         Route::delete('pembatasan-ujian/{pembatasan}', [Admin\PembatasanUjianController::class, 'destroy'])->name('pembatasan-ujian.destroy');
 
-        // Cetak Kartu Peserta Ujian & Jadwal Ujian
+        // Cetak Dokumen Panitia, Kartu Peserta Ujian & Jadwal Ujian
+        Route::get('cetak-dokumen', [Admin\CetakDokumenController::class, 'index'])->name('cetak-dokumen.index');
+        Route::get('cetak-dokumen/daftar-hadir', [Admin\CetakDokumenController::class, 'daftarHadir'])->name('cetak-dokumen.daftar-hadir');
+        Route::get('cetak-dokumen/jadwal-pengawas', [Admin\CetakDokumenController::class, 'jadwalPengawas'])->name('cetak-dokumen.jadwal-pengawas');
         Route::get('kartu-ujian', [KartuUjianController::class, 'index'])->name('kartu-ujian.index');
         Route::get('cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwalUmum'])->name('cetak-jadwal.index');
 

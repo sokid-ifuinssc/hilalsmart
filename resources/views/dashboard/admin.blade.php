@@ -10,8 +10,7 @@
         <p>Kelola data sekolah, jadwal &amp; kartu ujian, ruangan, serta pantau pelaksanaan ujian dari satu tempat.</p>
         <div class="hero-actions">
             <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-yellow"><i class="ri-stack-line"></i> Paket Ujian</a>
-            <a href="{{ route('admin.cetak-jadwal.index') }}" target="_blank" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-calendar-event-line"></i> Cetak Jadwal</a>
-            <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-id-card-line"></i> Cetak Kartu</a>
+            <a href="{{ route('admin.cetak-dokumen.index') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-printer-line"></i> Cetak Dokumen</a>
             <a href="{{ route('admin.monitoring-ruangan.index') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-radar-line"></i> Monitoring Ruangan</a>
             <a href="{{ route('ujian.create') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-add-circle-line"></i> Buat Ujian</a>
             <a href="{{ route('admin.pengguna.create') }}" class="btn btn-outline" style="border-color: rgba(255,255,255,.5); background: transparent; color: #fff;"><i class="ri-user-add-line"></i> Tambah Pengguna</a>

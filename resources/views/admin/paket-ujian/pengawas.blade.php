@@ -8,8 +8,9 @@
     <div class="flex gap-2 mb-3 wrap">
         <a href="{{ route('admin.paket-ujian.show', $paket) }}" class="btn btn-ghost btn-sm"><i class="ri-arrow-left-line"></i> Paket</a>
         <a href="{{ route('admin.paket-ujian.ruang.index', $paket) }}" class="btn btn-soft btn-sm"><i class="ri-building-line"></i> Ruang</a>
+        <a href="{{ route('admin.cetak-dokumen.jadwal-pengawas', ['paket_id' => $paket->id]) }}" target="_blank" class="btn btn-outline btn-sm"><i class="ri-printer-line"></i> Cetak Jadwal Pengawas</a>
         @if($tanggal)
-            <a href="{{ route('berita-acara.cetak', [$paket, $tanggal]) }}" target="_blank" class="btn btn-outline btn-sm"><i class="ri-file-text-line"></i> Cetak Berita Acara {{ \Carbon\Carbon::parse($tanggal)->translatedFormat('d M') }}</a>
+            <a href="{{ route('berita-acara.cetak', ['paket' => $paket, 'tanggal' => $tanggal, 'semua_ruang' => 1]) }}" target="_blank" class="btn btn-outline btn-sm"><i class="ri-file-text-line"></i> Cetak Berita Acara {{ \Carbon\Carbon::parse($tanggal)->translatedFormat('d M') }}</a>
         @endif
     </div>
 

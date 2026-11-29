@@ -46,6 +46,9 @@
         <div style="font-weight: 700; font-size: 15px; color: #1e3a8a;">@yield('toolbar-title')</div>
         <div style="display: flex; gap: 8px;">
             <button type="button" class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Cetak</button>
+            @if(auth()->check() && auth()->user()->isAdmin() && \Illuminate\Support\Facades\Route::has('admin.cetak-dokumen.index'))
+                <a href="{{ route('admin.cetak-dokumen.index') }}" class="btn btn-outline"><i class="ri-arrow-left-line"></i> Cetak Dokumen</a>
+            @endif
             <button type="button" class="btn btn-outline" onclick="window.close()">Tutup</button>
         </div>
     </div>
