@@ -1,4 +1,5 @@
 <style>
+    /* ── Screen layout ── */
     .exam-cards-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
@@ -166,34 +167,191 @@
         color: #111827;
     }
 
+    /* ── Print layout: F4 (215mm × 330mm), 2 kolom × 4 baris = 8 kartu per halaman ── */
     @media print {
         @page {
-            size: A4 portrait;
-            margin: 8mm;
+            size: 215mm 330mm portrait;
+            margin: 10mm 12mm;
         }
+
         body {
             background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
         }
-        .sidebar, .topbar, .site-footer, .bottom-nav, .sim-banner, .no-print, .alert {
+
+        .sidebar, .topbar, .site-footer, .bottom-nav, .sim-banner, .no-print, .alert,
+        .card-header, .card-toolbar, .card-body, .tabs, .card.card-accent.no-print {
             display: none !important;
         }
-        .app, .main, .content {
+
+        .app, .main, .content, .siswa-kartu-wrap {
             display: block !important;
             padding: 0 !important;
             margin: 0 !important;
             width: 100% !important;
+            max-width: none !important;
         }
+
+        /* Page wrapper: each .exam-cards-page holds exactly 8 cards */
+        .exam-cards-page {
+            page-break-after: always;
+            break-after: page;
+            margin: 0;
+            padding: 0;
+        }
+
+        .exam-cards-page:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
+        /* Grid: 2 columns × 4 rows, card size 85mm × 54mm */
         .exam-cards-grid {
             display: grid !important;
-            grid-template-columns: 1fr 1fr !important;
-            gap: 6mm !important;
+            grid-template-columns: repeat(2, 85mm) !important;
+            grid-template-rows: repeat(4, 54mm) !important;
+            gap: 2mm !important;
+            justify-content: center;
+            margin: 0 !important;
+            padding: 0 !important;
         }
+
+        /* Card sizing */
         .exam-card-print {
+            width: 85mm !important;
+            height: 54mm !important;
+            min-height: 54mm !important;
+            max-height: 54mm !important;
             box-shadow: none !important;
-            border: 1.5px solid #1e3a8a !important;
+            border: 1.2pt solid #1e3a8a !important;
+            border-radius: 2mm !important;
+            padding: 1.5mm 2mm !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
+
+        /* Compact header */
+        .ec-header {
+            gap: 2mm !important;
+            padding-bottom: 1mm !important;
+            margin-bottom: 1mm !important;
+            border-bottom-width: 1.5pt !important;
+        }
+
+        .ec-logo {
+            width: 7.5mm !important;
+            height: 7.5mm !important;
+        }
+
+        .ec-header > div[aria-hidden="true"] {
+            width: 7.5mm !important;
+        }
+
+        .ec-head-text {
+            line-height: 1.1 !important;
+        }
+
+        .ec-school {
+            font-size: 5.8pt !important;
+        }
+
+        .ec-title {
+            font-size: 7pt !important;
+            margin-top: 0.3mm !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ec-sub {
+            font-size: 5.2pt !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Compact info table */
+        .ec-info-table {
+            font-size: 6.2pt !important;
+            margin-bottom: 1mm !important;
+        }
+
+        .ec-info-table td {
+            padding: 0.2mm 0 !important;
+            line-height: 1.12 !important;
+        }
+
+        .ec-info-table .lbl {
+            width: 20mm !important;
+        }
+
+        .ec-info-table .sep {
+            width: 2mm !important;
+        }
+
+        .ec-info-table .val {
+            max-width: 53mm;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Compact credential box */
+        .ec-cred-box {
+            padding: 1mm 1.5mm !important;
+            margin-bottom: 1mm !important;
+            border-width: 0.8pt !important;
+            border-radius: 1.5mm !important;
+        }
+
+        .ec-cred-title {
+            font-size: 4.8pt !important;
+            margin-bottom: 0.5mm !important;
+        }
+
+        .ec-cred-grid {
+            gap: 1.5mm !important;
+        }
+
+        .ec-cred-item {
+            padding: 0.5mm 1.2mm !important;
+            border-radius: 1mm !important;
+        }
+
+        .ec-cred-item .k {
+            font-size: 4.5pt !important;
+        }
+
+        .ec-cred-item .v {
+            font-size: 7.5pt !important;
+            line-height: 1.1 !important;
+        }
+
+        /* Compact footer */
+        .ec-footer {
+            padding-top: 0.8mm !important;
+            gap: 1.5mm !important;
+            font-size: 5pt !important;
+        }
+
+        .ec-note {
+            line-height: 1.15 !important;
+        }
+
+        .ec-sign {
+            min-width: 26mm !important;
+            line-height: 1.1 !important;
+        }
+
+        .ec-sign-space {
+            height: 3mm !important;
+        }
+
+        .ec-sign-line {
+            padding-top: 0.3mm !important;
+        }
     }
 </style>
-

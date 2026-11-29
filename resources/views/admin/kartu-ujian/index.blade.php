@@ -116,15 +116,19 @@
                 </div>
             </div>
         @else
-            <div class="exam-cards-grid">
-                @foreach($siswaList as $siswa)
-                    @include('partials.kartu-ujian-item', [
-                        'siswa' => $siswa,
-                        'paket' => $paket,
-                        'ruangSiswa' => $ruangSiswa,
-                    ])
-                @endforeach
-            </div>
+            @foreach($siswaList->chunk(8) as $chunk)
+                <div class="exam-cards-page">
+                    <div class="exam-cards-grid">
+                        @foreach($chunk as $siswa)
+                            @include('partials.kartu-ujian-item', [
+                                'siswa' => $siswa,
+                                'paket' => $paket,
+                                'ruangSiswa' => $ruangSiswa,
+                            ])
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
         @endif
 
         <dialog class="modal" id="modalGenPassword">

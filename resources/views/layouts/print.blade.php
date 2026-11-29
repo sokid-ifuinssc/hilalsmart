@@ -36,7 +36,7 @@
             body { background: #fff; padding: 0; }
             .container { box-shadow: none; padding: 0; max-width: 100%; }
             .toolbar { display: none; }
-            @page { margin: 12mm 15mm; size: A4 portrait; }
+            @page { margin: 10mm 12mm; size: 215mm 330mm portrait; }
         }
     </style>
 </head>
