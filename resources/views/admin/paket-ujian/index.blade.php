@@ -10,7 +10,7 @@
         <div class="card-body">
             <form method="POST" action="{{ route('admin.paket-ujian.store') }}" class="filters" style="gap:.75rem;flex-wrap:wrap;">
                 @csrf
-                <input type="text" name="nama" class="form-control" placeholder="Nama, mis. PTS Ganjil 2026/2027" required style="min-width:260px;">
+                <input type="text" name="nama" class="form-control" placeholder="Nama, mis. PTS Ganjil 2026/2027" required style="flex:1 1 220px; max-width:340px;">
                 <select name="jenis" class="form-select" required>
                     @foreach($jenisList as $kode => $label)
                         <option value="{{ $kode }}" @selected($kode === 'PTS')>{{ $kode }} — {{ $label }}</option>

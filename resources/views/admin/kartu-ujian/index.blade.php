@@ -65,6 +65,15 @@
                 </form>
 
                 <div class="actions">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()" @disabled($siswaList->isEmpty())>
+                        <i class="ri-printer-line"></i> Cetak Kartu ({{ $siswaList->count() }})
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-toolbar">
+                <div class="text-xs text-muted">Aksi cepat paket <strong>{{ $paket->nama }}</strong></div>
+                <div class="actions">
                     <a href="{{ route('admin.paket-ujian.cetak-jadwal', ['paket' => $paket, 'kelas_id' => request('kelas_id')]) }}" class="btn btn-outline btn-sm" target="_blank">
                         <i class="ri-calendar-event-line"></i> Cetak Jadwal {{ $paket->nama }}
                     </a>
@@ -73,9 +82,6 @@
                     </a>
                     <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenPassword')">
                         <i class="ri-key-2-line"></i> Buat Password Otomatis
-                    </button>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()" @disabled($siswaList->isEmpty())>
-                        <i class="ri-printer-line"></i> Cetak Kartu ({{ $siswaList->count() }})
                     </button>
                 </div>
             </div>

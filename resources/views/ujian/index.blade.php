@@ -78,15 +78,23 @@
             </form>
 
             <div class="actions">
-                <div class="seg" role="group" aria-label="Mode tampilan">
-                    <a href="{{ $linkMode('daftar') }}" class="btn btn-sm {{ $mode === 'daftar' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
-                        <i class="ri-list-check"></i> Daftar Lengkap
-                    </a>
-                    <a href="{{ route('ujian.index', array_filter(array_merge($qBase, ['mode' => 'jadwal']))) }}" class="btn btn-sm {{ $mode === 'jadwal' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
-                        <i class="ri-calendar-event-line"></i> Pengaturan Jadwal
-                    </a>
-                </div>
+                <a href="{{ route('ujian.create', array_filter(['paket' => request('paket'), 'mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
+                    <i class="ri-add-line"></i> Buat Ujian
+                </a>
+            </div>
+        </div>
 
+        <div class="card-toolbar">
+            <div class="seg" role="group" aria-label="Mode tampilan">
+                <a href="{{ $linkMode('daftar') }}" class="btn btn-sm {{ $mode === 'daftar' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
+                    <i class="ri-list-check"></i> Daftar Lengkap
+                </a>
+                <a href="{{ route('ujian.index', array_filter(array_merge($qBase, ['mode' => 'jadwal']))) }}" class="btn btn-sm {{ $mode === 'jadwal' ? 'btn-primary' : 'btn-ghost' }}" style="min-height:30px;">
+                    <i class="ri-calendar-event-line"></i> Pengaturan Jadwal
+                </a>
+            </div>
+
+            <div class="actions">
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-soft btn-sm">
                         <i class="ri-stack-line"></i> Paket Ujian
@@ -104,9 +112,6 @@
                 <button type="button" class="btn btn-yellow btn-sm" onclick="kirimStatusSemuaUjian('nonaktifkan_semua')" title="Nonaktifkan seluruh ujian pada filter saat ini">
                     <i class="ri-pause-circle-line"></i> Nonaktifkan Semua
                 </button>
-                <a href="{{ route('ujian.create', array_filter(['paket' => request('paket'), 'mapel' => request('mapel'), 'jenis' => request('jenis')])) }}" class="btn btn-primary btn-sm">
-                    <i class="ri-add-line"></i> Buat Ujian
-                </a>
             </div>
         </div>
 
@@ -153,22 +158,22 @@
                     @csrf
                     @method('PUT')
                     <div class="table-wrap">
-                        <table class="table">
+                        <table class="table table-compact">
                             <thead>
                                 <tr>
                                     <th class="sel"><input type="checkbox" data-check-all=".row-check" aria-label="Pilih semua mapel ujian"></th>
-                                    <th style="width: 35px;">No</th>
-                                    <th>Mata Pelajaran &amp; Judul Ujian</th>
-                                    <th>Kelas Tujuan</th>
-                                    <th style="min-width: 190px;">Waktu Mulai <span class="req">*</span></th>
-                                    <th style="min-width: 190px;">Waktu Selesai <span class="req">*</span></th>
-                                    <th style="width: 95px;">Durasi (Mnt)</th>
-                                    <th style="width: 95px; text-align: center;">
+                                    <th style="width: 36px;">No</th>
+                                    <th style="min-width: 210px;">Mata Pelajaran &amp; Judul Ujian</th>
+                                    <th style="min-width: 110px; max-width: 190px;">Kelas Tujuan</th>
+                                    <th style="width: 172px;">Waktu Mulai <span class="req">*</span></th>
+                                    <th style="width: 172px;">Waktu Selesai <span class="req">*</span></th>
+                                    <th style="width: 74px;">Durasi</th>
+                                    <th style="width: 68px; text-align: center;">
                                         <label class="check" style="justify-content:center;gap:.3rem;font-weight:700;" title="Pilih aktif semua / nonaktif semua">
                                             <input type="checkbox" onclick="document.querySelectorAll('.jadwal-aktif-check').forEach(c=>c.checked=this.checked)"> Aktif
                                         </label>
                                     </th>
-                                    <th class="text-right" style="min-width: 175px;">Aksi</th>
+                                    <th class="text-right" style="width: 152px;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -218,7 +223,7 @@
                                             <input type="datetime-local"
                                                    name="jadwal[{{ $u->id }}][waktu_mulai]"
                                                    class="form-control"
-                                                   style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                                   style="width: 168px;"
                                                    value="{{ old('jadwal.' . $u->id . '.waktu_mulai', $u->waktu_mulai->format('Y-m-d\TH:i')) }}"
                                                    required>
                                         </td>
@@ -226,7 +231,7 @@
                                             <input type="datetime-local"
                                                    name="jadwal[{{ $u->id }}][waktu_selesai]"
                                                    class="form-control"
-                                                   style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                                   style="width: 168px;"
                                                    value="{{ old('jadwal.' . $u->id . '.waktu_selesai', $u->waktu_selesai->format('Y-m-d\TH:i')) }}"
                                                    required>
                                         </td>
@@ -234,7 +239,7 @@
                                             <input type="number"
                                                    name="jadwal[{{ $u->id }}][durasi]"
                                                    class="form-control"
-                                                   style="min-height: 36px; font-size: .82rem; padding: .3rem .5rem;"
+                                                   style="width: 64px; text-align: center;"
                                                    value="{{ old('jadwal.' . $u->id . '.durasi', $u->durasi) }}"
                                                    min="1" max="600" required>
                                         </td>

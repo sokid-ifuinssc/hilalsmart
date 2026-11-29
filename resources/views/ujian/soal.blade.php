@@ -46,6 +46,9 @@
     }
     .drag-handle:hover { color: var(--blue-600); }
     .drag-handle:active { cursor: grabbing; }
+    @media (max-width: 1080px) {
+        .soal-split-grid { grid-template-columns: 1fr; }
+    }
 </style>
 @endpush
 
@@ -84,7 +87,7 @@
         </div>
     </div>
 
-    <div class="grid grid-2" style="align-items: start;">
+    <div class="grid grid-2 soal-split-grid" style="align-items: start;">
         {{-- Kiri: Soal Terpasang (Atur Urutan & Gabung Halaman) --}}
         <div class="card card-accent-green">
             <div class="card-header">

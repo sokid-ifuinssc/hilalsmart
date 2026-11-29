@@ -21,7 +21,7 @@
             <form method="POST" action="{{ route('admin.paket-ujian.update', $paket) }}">
                 @csrf @method('PUT')
                 <div class="filters" style="gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;">
-                    <input type="text" name="nama" class="form-control" value="{{ $paket->nama }}" required style="min-width:260px;">
+                    <input type="text" name="nama" class="form-control" value="{{ $paket->nama }}" required style="flex:1 1 220px; max-width:340px;">
                     <select name="jenis" class="form-select">
                         @foreach($jenisList as $kode => $label)
                             <option value="{{ $kode }}" @selected($paket->jenis === $kode)>{{ $kode }} — {{ $label }}</option>
@@ -63,8 +63,8 @@
         <form method="POST" action="{{ route('admin.paket-ujian.jadwal', $paket) }}">
             @csrf @method('PUT')
             <div class="table-wrap">
-                <table class="table">
-                    <thead><tr><th>Mapel</th><th>Peserta</th><th>Tanggal</th><th>Mulai</th><th>Selesai</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                <table class="table table-compact">
+                    <thead><tr><th>Mapel</th><th>Peserta</th><th style="width: 145px;">Tanggal</th><th style="width: 112px;">Mulai</th><th style="width: 112px;">Selesai</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
                     <tbody>
                     @forelse($paket->ujian as $u)
                         <tr data-ujian-row="{{ $u->id }}" data-save-url="{{ route('admin.paket-ujian.jadwal.satu', [$paket, $u]) }}">

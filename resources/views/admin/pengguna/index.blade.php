@@ -39,11 +39,17 @@
                 @if(request()->hasAny(['q', 'kelas', 'status']))<a href="{{ route('admin.pengguna.index', array_filter(['role' => $role])) }}" class="btn btn-ghost btn-sm">Reset</a>@endif
             </form>
             <div class="actions">
-                <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-soft btn-sm"><i class="ri-id-card-line"></i> <span class="hide-sm">Cetak Kartu Ujian</span></a>
-                <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenPassword')"><i class="ri-key-2-line"></i> <span class="hide-sm">Reset Password Otomatis</span></button>
-                <a href="{{ route('admin.pengguna.export', request()->query()) }}" class="btn btn-outline btn-sm"><i class="ri-file-excel-2-line"></i> <span class="hide-sm">Ekspor</span></a>
-                <button type="button" class="btn btn-outline btn-sm" onclick="openModal('modalImport')"><i class="ri-upload-2-line"></i> <span class="hide-sm">Impor</span></button>
                 <a href="{{ route('admin.pengguna.create', ['role' => $tambahRole]) }}" class="btn btn-primary btn-sm"><i class="ri-user-add-line"></i> Tambah {{ $role && $role !== 'admin' ? ucfirst($role) : 'Pengguna' }}</a>
+            </div>
+        </div>
+
+        <div class="card-toolbar">
+            <div class="text-xs text-muted">Menampilkan <strong>{{ $users->total() }}</strong> pengguna</div>
+            <div class="actions">
+                <a href="{{ route('admin.kartu-ujian.index') }}" class="btn btn-soft btn-sm"><i class="ri-id-card-line"></i> Cetak Kartu Ujian</a>
+                <button type="button" class="btn btn-yellow btn-sm" onclick="openModal('modalGenPassword')"><i class="ri-key-2-line"></i> Reset Password Otomatis</button>
+                <a href="{{ route('admin.pengguna.export', request()->query()) }}" class="btn btn-outline btn-sm"><i class="ri-file-excel-2-line"></i> Ekspor</a>
+                <button type="button" class="btn btn-outline btn-sm" onclick="openModal('modalImport')"><i class="ri-upload-2-line"></i> Impor</button>
             </div>
         </div>
 

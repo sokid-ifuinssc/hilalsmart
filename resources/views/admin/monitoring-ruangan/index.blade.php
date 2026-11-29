@@ -57,12 +57,15 @@
                         <option value="kosong">Ruangan Kosong (0 Siswa)</option>
                     </select>
                 </form>
+            </div>
+
+            <div class="card-toolbar">
+                <label class="check text-xs">
+                    <input type="checkbox" id="toggleLiveRefresh" checked>
+                    <span>Perbarui otomatis (15 dtk)</span>
+                </label>
 
                 <div class="actions">
-                    <label class="check text-xs" style="margin-right:.35rem;">
-                        <input type="checkbox" id="toggleLiveRefresh" checked>
-                        <span>Perbarui otomatis (15 dtk)</span>
-                    </label>
                     <button type="button" class="btn btn-soft btn-sm" onclick="ambilDataMonitoringLive()">
                         <i class="ri-refresh-line"></i> Muat Ulang (<span id="lastSyncClock">{{ $ringkasan['diperbarui_pada'] ?? '-' }}</span>)
                     </button>
