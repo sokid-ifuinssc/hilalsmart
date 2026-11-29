@@ -201,10 +201,11 @@
                     <input type="hidden" name="paket_id" value="{{ $paket->id }}">
                     <div class="grid grid-2" style="gap:.65rem;">
                         <div class="form-group mb-0">
-                            <label class="form-label" for="dh_sumber">Kelompokkan Per</label>
-                            <select id="dh_sumber" name="sumber" class="form-select" onchange="toggleSumberDaftarHadir(this.value)">
-                                <option value="ruang" @selected($ruangList->isNotEmpty())>Per Ruang Ujian ({{ $ruangList->count() }})</option>
-                                <option value="kelas" @selected($ruangList->isEmpty())>Per Kelas ({{ $kelasList->count() }})</option>
+                            <label class="form-label" for="dh_mode">Mode Cetak</label>
+                            <select id="dh_mode" name="mode" class="form-select" onchange="toggleSumberDaftarHadir(this.value)">
+                                <option value="per_ruang" @selected($ruangList->isNotEmpty())>Per Ruangan (1 Lembar/Ruang)</option>
+                                <option value="rekap_semua">Rekapan Semua Ruangan</option>
+                                <option value="per_kelas" @selected($ruangList->isEmpty())>Per Kelas ({{ $kelasList->count() }})</option>
                             </select>
                         </div>
                         <div class="form-group mb-0" id="wrapDhRuang" style="{{ $ruangList->isEmpty() ? 'display:none;' : '' }}">
@@ -230,16 +231,16 @@
                         <div class="form-group mb-0">
                             <label class="form-label" for="dh_tanggal">Hari / Tanggal</label>
                             <select id="dh_tanggal" name="tanggal" class="form-select">
-                                <option value="">Kosongkan (tulis manual)</option>
                                 @foreach($tanggalList as $tgl)
                                     <option value="{{ $tgl }}">{{ \Carbon\Carbon::parse($tgl)->translatedFormat('D, d M Y') }}</option>
                                 @endforeach
+                                <option value="kosong">Kosongkan tanggal (tulis manual)</option>
                             </select>
                         </div>
                         <div class="form-group mb-0">
                             <label class="form-label" for="dh_ujian">Mata Pelajaran</label>
                             <select id="dh_ujian" name="ujian_id" class="form-select">
-                                <option value="">Otomatis sesuai hari / tulis manual</option>
+                                <option value="">Semua Mapel Hari Tersebut (Per Kolom)</option>
                                 @foreach($ujianList as $u)
                                     <option value="{{ $u->id }}">{{ $u->waktu_mulai?->format('d/m H:i') }} — {{ $u->mapel?->nama ?? $u->judul }}</option>
                                 @endforeach
@@ -247,7 +248,7 @@
                         </div>
                     </div>
                     <div class="doc-card-foot">
-                        <a href="{{ route('admin.paket-ujian.ruang.index', $paket) }}" class="btn btn-ghost btn-sm"><i class="ri-building-2-line"></i> Atur Ruang</a>
+                        <a href="{{ route('admin.cetak-dokumen.rekap-kehadiran', ['paket_id' => $paket->id]) }}" class="btn btn-soft btn-sm"><i class="ri-table-line"></i> Rekapan Semua</a>
                         <button type="submit" class="btn btn-green btn-sm"><i class="ri-printer-line"></i> Cetak Daftar Hadir</button>
                     </div>
                 </form>
@@ -396,8 +397,8 @@
      * Nama Fungsi: toggleSumberDaftarHadir
      * Algoritma: Menampilkan dropdown Ruang saat mode `ruang` dipilih, atau dropdown Kelas saat mode `kelas` dipilih pada kartu Daftar Hadir.
      */
-    function toggleSumberDaftarHadir(sumber) {
-        const isKelas = sumber === 'kelas';
+    function toggleSumberDaftarHadir(mode) {
+        const isKelas = mode === 'per_kelas' || mode === 'kelas';
         const wrapRuang = document.getElementById('wrapDhRuang');
         const wrapKelas = document.getElementById('wrapDhKelas');
         if (wrapRuang) wrapRuang.style.display = isKelas ? 'none' : '';

@@ -4,25 +4,162 @@ namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
 use App\Models\BeritaAcara;
+use App\Models\KehadiranUjian;
+use App\Models\PengaturanSekolah;
 use App\Models\PengawasJadwal;
+use App\Services\DaftarHadirService;
 use App\Services\KeamananLogService;
 use Illuminate\Http\Request;
 
 class PengawasanController extends Controller
 {
     public function __construct(private KeamananLogService $logService) {}
-    /** Daftar tugas mengawas milik guru yang login. */
-    public function index(Request $request)
+
+    /**
+     * Nama Fungsi: index
+     * Algoritma:
+     * 1. Muat jadwal pengawasan milik guru yang login beserta ruangan dan daftar siswa di ruangan tersebut (urut nomor kursi lalu nama).
+     * 2. Hitung pantauan live peserta (hadir, mengerjakan, selesai, alfa) per kolom mapel melalui `DaftarHadirService` untuk setiap ruangan tugas.
+     * 3. Kirim data jadwal, berita acara, dan pantauan kehadiran ruangan ke view `guru.pengawasan.index`.
+     */
+    public function index(Request $request, DaftarHadirService $daftarHadirService)
     {
-        $jadwal = PengawasJadwal::with(['paket', 'ruang' => fn ($q) => $q->withCount('siswa'), 'pengawasSemula'])
+        $jadwal = PengawasJadwal::with([
+            'paket',
+            'ruang' => fn ($q) => $q->withCount('siswa')->with([
+                'siswa' => fn ($sq) => $sq->with('kelas.jurusan')
+                    ->orderByRaw('COALESCE(ruang_ujian_siswa.no_kursi, 999999)')
+                    ->orderBy('users.name'),
+            ]),
+            'pengawasSemula',
+        ])
             ->where('pengawas_id', $request->user()->id)
             ->whereDate('tanggal', '>=', now()->subDays(14)->toDateString())
-            ->orderBy('tanggal')->get();
+            ->orderBy('tanggal')
+            ->get();
 
         $acara = BeritaAcara::whereIn('ruang_ujian_id', $jadwal->pluck('ruang_ujian_id'))
             ->get()->keyBy(fn ($b) => $b->ruang_ujian_id . '|' . $b->tanggal->toDateString());
 
-        return view('guru.pengawasan.index', compact('jadwal', 'acara'));
+        $pantauan = [];
+        foreach ($jadwal as $j) {
+            if (! $j->paket || ! $j->ruang) {
+                continue;
+            }
+            $hasil = $daftarHadirService->bangunDataRuangan(
+                $j->paket,
+                $j->tanggal->toDateString(),
+                collect([$j->ruang])
+            );
+            $pantauan[$j->id] = [
+                'kolom' => $hasil['per_ruang'][0]['kolom'] ?? [],
+                'baris' => $hasil['per_ruang'][0]['baris'] ?? [],
+                'ringkasan' => $hasil['per_ruang'][0]['ringkasan'] ?? [],
+            ];
+        }
+
+        $bisaSimpanKehadiran = KehadiranUjian::punyaTabel();
+
+        return view('guru.pengawasan.index', compact('jadwal', 'acara', 'pantauan', 'bisaSimpanKehadiran'));
+    }
+
+    /**
+     * Nama Fungsi: simpanKehadiran
+     * Algoritma:
+     * 1. Pastikan jadwal pengawasan memang milik guru yang login dan tabel `kehadiran_ujian` sudah tersedia.
+     * 2. Batasi daftar siswa hanya pada peserta yang menempati ruang tugas tersebut dan daftar ujian hanya pada ujian di tanggal tugas.
+     * 3. Simpan penyesuaian status (Hadir/Sakit/Izin/Alfa atau Otomatis) melalui `DaftarHadirService::simpanStatusManual()`.
+     */
+    public function simpanKehadiran(Request $request, PengawasJadwal $jadwal, DaftarHadirService $daftarHadirService)
+    {
+        $this->milikSaya($request, $jadwal);
+
+        if (! KehadiranUjian::punyaTabel()) {
+            return back()->with('error', 'Tabel kehadiran ujian belum tersedia. Minta admin menjalankan "php artisan migrate --force".');
+        }
+
+        if ($jadwal->tanggal->isFuture() && ! $jadwal->tanggal->isToday()) {
+            return back()->with('error', 'Daftar hadir baru dapat disesuaikan pada hari pelaksanaan.');
+        }
+
+        $data = $request->validate([
+            'status' => ['nullable', 'array'],
+            'status.*' => ['nullable', 'array'],
+            'status.*.*' => ['nullable', 'in:otomatis,hadir,sakit,izin,alfa'],
+        ]);
+
+        $jadwal->loadMissing(['paket', 'ruang.siswa']);
+        $allowedUserIds = $jadwal->ruang ? $jadwal->ruang->siswa->pluck('id') : collect();
+        $ujianTanggalMap = $jadwal->paket
+            ? $jadwal->paket->ujian()->whereDate('waktu_mulai', $jadwal->tanggal->toDateString())->get()->keyBy('id')
+            : collect();
+
+        $daftarHadirService->simpanStatusManual(
+            $data['status'] ?? [],
+            $allowedUserIds,
+            $ujianTanggalMap,
+            $jadwal->paket_ujian_id,
+            $jadwal->ruang_ujian_id,
+            [],
+            $request->user()->id,
+            $jadwal->tanggal->toDateString()
+        );
+
+        return back()->with('success', 'Daftar kehadiran peserta ruangan disimpan.');
+    }
+
+    /**
+     * Nama Fungsi: cetakDaftarHadir
+     * Algoritma:
+     * 1. Pastikan jadwal pengawasan milik guru yang login agar guru hanya dapat mencetak ruangan yang diawasinya saja.
+     * 2. Susun data daftar hadir 1 lembar khusus ruangan tersebut per kolom mata pelajaran lewat `DaftarHadirService`.
+     * 3. Render view cetak `admin.cetak-dokumen.daftar-hadir` dengan `$modePengawas = true`.
+     */
+    public function cetakDaftarHadir(Request $request, PengawasJadwal $jadwal, DaftarHadirService $daftarHadirService)
+    {
+        $this->milikSaya($request, $jadwal);
+
+        $jadwal->load([
+            'paket',
+            'ruang' => fn ($q) => $q->withCount('siswa')->with([
+                'siswa' => fn ($sq) => $sq->with('kelas.jurusan')
+                    ->orderByRaw('COALESCE(ruang_ujian_siswa.no_kursi, 999999)')
+                    ->orderBy('users.name'),
+            ]),
+            'pengawas',
+            'pengawasSemula',
+        ]);
+
+        $paket = $jadwal->paket;
+        $tanggal = $jadwal->tanggal->toDateString();
+        $hasil = ($paket && $jadwal->ruang)
+            ? $daftarHadirService->bangunDataRuangan($paket, $tanggal, collect([$jadwal->ruang]))
+            : ['per_ruang' => [], 'kolom_semua' => [], 'baris_semua' => [], 'ringkasan_semua' => []];
+
+        return view('admin.cetak-dokumen.daftar-hadir', [
+            'paketList' => collect($paket ? [$paket] : []),
+            'paket' => $paket,
+            'mode' => 'per_ruang',
+            'sumber' => 'ruang',
+            'ruangId' => $jadwal->ruang_ujian_id,
+            'kelasId' => null,
+            'tanggal' => $tanggal,
+            'ujianId' => null,
+            'ujianTerpilih' => null,
+            'tanggalSurat' => $tanggal,
+            'ruangList' => collect($jadwal->ruang ? [$jadwal->ruang] : []),
+            'kelasList' => collect(),
+            'tanggalList' => [$tanggal],
+            'ujianPaket' => collect(),
+            'halamanList' => $hasil['per_ruang'] ?? [],
+            'kolomSemua' => $hasil['kolom_semua'] ?? [],
+            'barisSemua' => $hasil['baris_semua'] ?? [],
+            'ringkasanSemua' => $hasil['ringkasan_semua'] ?? [],
+            'pengaturan' => PengaturanSekolah::semua(),
+            'kompetensi' => $daftarHadirService->daftarKompetensiKeahlian(),
+            'modePengawas' => true,
+            'kembaliUrl' => route('guru.pengawasan.index'),
+        ]);
     }
 
     private function milikSaya(Request $request, PengawasJadwal $jadwal): void

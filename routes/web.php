@@ -61,6 +61,8 @@ Route::middleware(['auth', 'account'])->group(function () {
         // Cetak Dokumen Panitia, Kartu Peserta Ujian & Jadwal Ujian
         Route::get('cetak-dokumen', [Admin\CetakDokumenController::class, 'index'])->name('cetak-dokumen.index');
         Route::get('cetak-dokumen/daftar-hadir', [Admin\CetakDokumenController::class, 'daftarHadir'])->name('cetak-dokumen.daftar-hadir');
+        Route::get('cetak-dokumen/rekap-kehadiran', [Admin\CetakDokumenController::class, 'rekapKehadiran'])->name('cetak-dokumen.rekap-kehadiran');
+        Route::post('cetak-dokumen/rekap-kehadiran', [Admin\CetakDokumenController::class, 'simpanKehadiranAdmin'])->name('cetak-dokumen.simpan-kehadiran');
         Route::get('cetak-dokumen/jadwal-pengawas', [Admin\CetakDokumenController::class, 'jadwalPengawas'])->name('cetak-dokumen.jadwal-pengawas');
         Route::get('kartu-ujian', [KartuUjianController::class, 'index'])->name('kartu-ujian.index');
         Route::get('cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwalUmum'])->name('cetak-jadwal.index');
@@ -176,6 +178,8 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::post('pengawasan/{jadwal}/absen', [Guru\PengawasanController::class, 'absen'])->name('pengawasan.absen');
         Route::post('pengawasan/{jadwal}/berhalangan', [Guru\PengawasanController::class, 'berhalangan'])->name('pengawasan.berhalangan');
         Route::post('pengawasan/{jadwal}/berita-acara', [Guru\PengawasanController::class, 'beritaAcara'])->name('pengawasan.berita-acara');
+        Route::post('pengawasan/{jadwal}/kehadiran', [Guru\PengawasanController::class, 'simpanKehadiran'])->name('pengawasan.kehadiran');
+        Route::get('pengawasan/{jadwal}/daftar-hadir', [Guru\PengawasanController::class, 'cetakDaftarHadir'])->name('pengawasan.daftar-hadir');
         Route::get('mapel', [Guru\MapelSayaController::class, 'index'])->name('mapel.index');
         Route::put('mapel/{mapel}', [Guru\MapelSayaController::class, 'update'])->name('mapel.update');
     });

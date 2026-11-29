@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Jurusan;
+use App\Models\KehadiranUjian;
 use App\Models\Kelas;
 use App\Models\PaketUjian;
 use App\Models\PengaturanSekolah;
 use App\Models\PengawasJadwal;
 use App\Models\RuangUjian;
-use App\Models\Ujian;
 use App\Models\User;
+use App\Services\DaftarHadirService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +21,9 @@ class CetakDokumenController extends Controller
     /**
      * Nama Fungsi: index
      * Algoritma:
-     * 1. Verifikasi tabel paket_ujian tersedia agar aman bila migrasi belum dijalankan.
+     * 1. Verifikasi tabel `paket_ujian` tersedia agar aman bila migrasi belum dijalankan.
      * 2. Muat daftar Paket Ujian dan tentukan paket terpilih dari parameter `paket_id` (prioritas paket yang berisi ujian).
-     * 3. Kumpulkan ringkasan kesiapan cetak (jumlah mapel, hari ujian, ruang, peserta ruang, jadwal pengawas) beserta opsi filter untuk 5 dokumen resmi panitia.
+     * 3. Kumpulkan ringkasan kesiapan cetak beserta opsi filter untuk 5 dokumen resmi panitia.
      */
     public function index(Request $request)
     {
@@ -67,12 +67,11 @@ class CetakDokumenController extends Controller
     /**
      * Nama Fungsi: daftarHadir
      * Algoritma:
-     * 1. Baca parameter paket, sumber (`ruang` atau `kelas`), filter `ruang_id`/`kelas_id`, `tanggal`, `ujian_id`, dan `tanggal_surat`.
-     * 2. Muat seluruh ujian milik paket beserta relasi mapel, kelas, eskul, dan peserta perorangan.
-     * 3. Susun daftar halaman cetak: per Ruang (urut nomor kursi lalu nama siswa, lengkap dengan pengawas jika tanggal dipilih) atau per Kelas (seluruh siswa aktif kelas tersebut).
-     * 4. Saring daftar mapel/waktu yang cocok untuk peserta di setiap halaman agar informasi sesi pada lembar daftar hadir akurat.
+     * 1. Tentukan paket, mode (`per_ruang`, `rekap_semua`, atau `per_kelas`), ruang/kelas filter, serta tanggal pelaksanaan (otomatis pilih tanggal hari ini/pertama paket kecuali `tanggal=kosong`).
+     * 2. Bangun data kehadiran berkolom mata pelajaran via `DaftarHadirService`.
+     * 3. Kirim hasil ke view cetak `admin.cetak-dokumen.daftar-hadir` dengan 1 lembar per ruangan (mode `per_ruang`), 1 tabel rekapan seluruh ruangan (mode `rekap_semua`), atau per kelas.
      */
-    public function daftarHadir(Request $request)
+    public function daftarHadir(Request $request, DaftarHadirService $daftarHadirService)
     {
         if (! Schema::hasTable('paket_ujian')) {
             return redirect()->route('dashboard')
@@ -82,52 +81,45 @@ class CetakDokumenController extends Controller
         $paketList = PaketUjian::withCount(['ujian', 'ruang'])->orderByDesc('id')->get();
         $paket = $this->pilihPaketAktif($paketList, $request->input('paket_id'), true);
 
-        $sumber = $request->input('sumber', 'ruang') === 'kelas' ? 'kelas' : 'ruang';
+        $mode = (string) $request->input('mode', '');
+        if (! in_array($mode, ['per_ruang', 'rekap_semua', 'per_kelas'], true)) {
+            $sumberLegacy = (string) $request->input('sumber', 'ruang');
+            $mode = $sumberLegacy === 'kelas' ? 'per_kelas' : 'per_ruang';
+        }
+
         $ruangId = $request->filled('ruang_id') ? (int) $request->input('ruang_id') : null;
         $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
-        $tanggal = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input('tanggal', ''))
-            ? (string) $request->input('tanggal')
-            : '';
         $ujianId = $request->filled('ujian_id') ? (int) $request->input('ujian_id') : null;
 
-        $withUjian = ['mapel', 'kelas'];
-        if (Ujian::punyaTabelEskul()) {
-            $withUjian[] = 'eskul.siswa';
-        }
-        if (Ujian::punyaTabelUjianSiswa()) {
-            $withUjian[] = 'siswaPeserta';
-        }
-
-        $ujianPaket = $paket
-            ? $paket->ujian()->with($withUjian)->orderBy('waktu_mulai')->get()
-            : collect();
+        $tanggalList = $paket ? $paket->tanggalPelaksanaan() : [];
+        $ujianPaket = $paket ? $paket->ujian()->with('mapel')->orderBy('waktu_mulai')->get() : collect();
         $ujianTerpilih = $ujianId ? $ujianPaket->firstWhere('id', $ujianId) : null;
 
-        if ($ujianTerpilih && $tanggal === '' && $ujianTerpilih->waktu_mulai) {
+        $tanggalParam = (string) $request->input('tanggal', '');
+        if ($tanggalParam === 'kosong') {
+            $tanggal = '';
+        } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalParam)) {
+            $tanggal = $tanggalParam;
+        } elseif ($ujianTerpilih && $ujianTerpilih->waktu_mulai) {
             $tanggal = $ujianTerpilih->waktu_mulai->toDateString();
+        } else {
+            $hariIni = now()->toDateString();
+            $tanggal = in_array($hariIni, $tanggalList, true) ? $hariIni : ($tanggalList[0] ?? '');
         }
 
         $tanggalSurat = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input('tanggal_surat', ''))
             ? (string) $request->input('tanggal_surat')
             : ($tanggal !== '' ? $tanggal : now()->toDateString());
 
-        $ujianSaring = $ujianPaket->filter(function (Ujian $u) use ($tanggal, $ujianTerpilih) {
-            if ($ujianTerpilih) {
-                return $u->id === $ujianTerpilih->id;
-            }
-            if ($tanggal !== '') {
-                return $u->waktu_mulai?->toDateString() === $tanggal;
-            }
-
-            return true;
-        })->values();
-
-        $halamanList = [];
         $ruangList = $paket ? $paket->ruang()->withCount('siswa')->orderBy('nama')->get() : collect();
         $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
-        $tanggalList = $paket ? $paket->tanggalPelaksanaan() : [];
 
-        if ($sumber === 'ruang' && $paket) {
+        $halamanList = [];
+        $kolomSemua = [];
+        $barisSemua = [];
+        $ringkasanSemua = [];
+
+        if ($mode !== 'per_kelas' && $paket) {
             $ruangCetak = $paket->ruang()
                 ->with(['siswa' => function ($q) {
                     $q->with('kelas.jurusan')
@@ -138,26 +130,11 @@ class CetakDokumenController extends Controller
                 ->orderBy('nama')
                 ->get();
 
-            $jadwalPengawas = $tanggal !== ''
-                ? PengawasJadwal::with(['pengawas', 'pengawasSemula'])
-                    ->where('paket_ujian_id', $paket->id)
-                    ->whereDate('tanggal', $tanggal)
-                    ->get()
-                    ->keyBy('ruang_ujian_id')
-                : collect();
-
-            foreach ($ruangCetak as $r) {
-                $siswaUnit = $r->siswa;
-                $mapelCocok = $this->saringMapelUnit($ujianSaring, $siswaUnit);
-
-                $halamanList[] = [
-                    'judul_unit' => $r->nama,
-                    'jenis_unit' => 'Ruang',
-                    'siswa' => $siswaUnit,
-                    'pengawas' => $jadwalPengawas[$r->id] ?? null,
-                    'mapel_list' => $mapelCocok,
-                ];
-            }
+            $hasil = $daftarHadirService->bangunDataRuangan($paket, $tanggal, $ruangCetak, $ujianId);
+            $halamanList = $hasil['per_ruang'];
+            $kolomSemua = $hasil['kolom_semua'];
+            $barisSemua = $hasil['baris_semua'];
+            $ringkasanSemua = $hasil['ringkasan_semua'];
         } else {
             $kelasCetak = $kelasList->when($kelasId, fn ($col) => $col->where('id', $kelasId))->values();
             $siswaPerKelas = User::siswa()
@@ -168,27 +145,20 @@ class CetakDokumenController extends Controller
                 ->get()
                 ->groupBy('kelas_id');
 
-            foreach ($kelasCetak as $k) {
-                $siswaUnit = $siswaPerKelas->get($k->id, collect());
-                $mapelCocok = $this->saringMapelUnit($ujianSaring, $siswaUnit, collect([$k->id]));
-
-                $halamanList[] = [
-                    'judul_unit' => 'Kelas ' . $k->nama,
-                    'jenis_unit' => 'Kelas',
-                    'siswa' => $siswaUnit,
-                    'pengawas' => null,
-                    'mapel_list' => $mapelCocok,
-                ];
-            }
+            $hasil = $daftarHadirService->bangunDataPerKelas($paket, $tanggal, $kelasCetak, $siswaPerKelas, $ujianId);
+            $halamanList = $hasil['per_kelas'];
+            $kolomSemua = $hasil['kolom_semua'];
         }
 
         return view('admin.cetak-dokumen.daftar-hadir', [
             'paketList' => $paketList,
             'paket' => $paket,
-            'sumber' => $sumber,
+            'mode' => $mode,
+            'sumber' => $mode === 'per_kelas' ? 'kelas' : 'ruang',
             'ruangId' => $ruangId,
             'kelasId' => $kelasId,
             'tanggal' => $tanggal,
+            'tanggalKosong' => $tanggalParam === 'kosong',
             'ujianId' => $ujianId,
             'ujianTerpilih' => $ujianTerpilih,
             'tanggalSurat' => $tanggalSurat,
@@ -197,9 +167,118 @@ class CetakDokumenController extends Controller
             'tanggalList' => $tanggalList,
             'ujianPaket' => $ujianPaket,
             'halamanList' => $halamanList,
+            'kolomSemua' => $kolomSemua,
+            'barisSemua' => $barisSemua,
+            'ringkasanSemua' => $ringkasanSemua,
             'pengaturan' => PengaturanSekolah::semua(),
-            'kompetensi' => $this->daftarKompetensiKeahlian(),
+            'kompetensi' => $daftarHadirService->daftarKompetensiKeahlian(),
+            'modePengawas' => false,
+            'kembaliUrl' => route('admin.cetak-dokumen.index', $paket ? ['paket_id' => $paket->id] : []),
         ]);
+    }
+
+    /**
+     * Nama Fungsi: rekapKehadiran
+     * Algoritma:
+     * 1. Muat daftar Paket Ujian dan pilih paket aktif, tanggal pelaksanaan, serta filter ruangan opsional.
+     * 2. Bangun matriks rekapan seluruh ruangan & kolom mata pelajaran melalui `DaftarHadirService`.
+     * 3. Tampilkan rekapan lengkap Admin/Superadmin beserta opsi penyesuaian status manual dan tombol cetak 1 lembar/ruang maupun rekapan semua ruangan.
+     */
+    public function rekapKehadiran(Request $request, DaftarHadirService $daftarHadirService)
+    {
+        if (! Schema::hasTable('paket_ujian')) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Fitur Paket Ujian belum aktif: jalankan "php artisan migrate --force" di server.');
+        }
+
+        $paketList = PaketUjian::withCount(['ujian', 'ruang'])->orderByDesc('id')->get();
+        $paket = $this->pilihPaketAktif($paketList, $request->input('paket_id'), true);
+
+        $tanggalList = $paket ? $paket->tanggalPelaksanaan() : [];
+        $tanggalParam = (string) $request->input('tanggal', '');
+        $hariIni = now()->toDateString();
+        $tanggal = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalParam)
+            ? $tanggalParam
+            : (in_array($hariIni, $tanggalList, true) ? $hariIni : ($tanggalList[0] ?? $hariIni));
+
+        $ruangId = $request->filled('ruang_id') ? (int) $request->input('ruang_id') : null;
+        $ruangList = $paket ? $paket->ruang()->withCount('siswa')->orderBy('nama')->get() : collect();
+
+        $rekap = [
+            'kolom_semua' => [],
+            'baris_semua' => [],
+            'per_ruang' => [],
+            'ringkasan_semua' => ['total_siswa' => 0, 'hadir' => 0, 'sedang_mengerjakan' => 0, 'sudah_selesai' => 0, 'belum_hadir' => 0],
+        ];
+
+        if ($paket) {
+            $ruangTarget = $paket->ruang()
+                ->with(['siswa' => function ($q) {
+                    $q->with('kelas.jurusan')
+                        ->orderByRaw('COALESCE(ruang_ujian_siswa.no_kursi, 999999)')
+                        ->orderBy('users.name');
+                }])
+                ->when($ruangId, fn ($q) => $q->where('id', $ruangId))
+                ->orderBy('nama')
+                ->get();
+
+            $rekap = $daftarHadirService->bangunDataRuangan($paket, $tanggal, $ruangTarget);
+        }
+
+        return view('admin.cetak-dokumen.rekap-kehadiran', [
+            'paketList' => $paketList,
+            'paket' => $paket,
+            'tanggalList' => $tanggalList,
+            'tanggal' => $tanggal,
+            'ruangList' => $ruangList,
+            'ruangId' => $ruangId,
+            'rekap' => $rekap,
+            'bisaSimpanKehadiran' => KehadiranUjian::punyaTabel(),
+        ]);
+    }
+
+    /**
+     * Nama Fungsi: simpanKehadiranAdmin
+     * Algoritma: Validasi permintaan penyesuaian status kehadiran dari halaman Rekapan Admin/Superadmin dan simpan via `DaftarHadirService::simpanStatusManual()`.
+     */
+    public function simpanKehadiranAdmin(Request $request, DaftarHadirService $daftarHadirService)
+    {
+        if (! KehadiranUjian::punyaTabel()) {
+            return back()->with('error', 'Tabel kehadiran ujian belum tersedia. Jalankan "php artisan migrate --force" di server.');
+        }
+
+        $data = $request->validate([
+            'paket_id' => ['required', 'integer', 'exists:paket_ujian,id'],
+            'tanggal' => ['required', 'date'],
+            'status' => ['nullable', 'array'],
+            'status.*' => ['nullable', 'array'],
+            'status.*.*' => ['nullable', 'in:otomatis,hadir,sakit,izin,alfa'],
+        ]);
+
+        $paket = PaketUjian::findOrFail((int) $data['paket_id']);
+        $ruangRows = DB::table('ruang_ujian_siswa')
+            ->where('paket_ujian_id', $paket->id)
+            ->get(['user_id', 'ruang_ujian_id']);
+
+        $allowedUserIds = $ruangRows->pluck('user_id')->unique()->values();
+        $userRuangMap = $ruangRows->pluck('ruang_ujian_id', 'user_id')->all();
+        $ujianTanggalMap = $paket->ujian()
+            ->whereDate('waktu_mulai', $data['tanggal'])
+            ->get()
+            ->keyBy('id');
+
+        $daftarHadirService->simpanStatusManual(
+            $data['status'] ?? [],
+            $allowedUserIds,
+            $ujianTanggalMap,
+            $paket->id,
+            null,
+            $userRuangMap,
+            $request->user()->id,
+            $data['tanggal']
+        );
+
+        return back()->with('success', 'Rekapan daftar kehadiran seluruh ruangan berhasil disimpan.');
     }
 
     /**
@@ -209,7 +288,7 @@ class CetakDokumenController extends Controller
      * 2. Gabungkan tanggal pelaksanaan mapel paket dengan tanggal pengawas yang sudah tersimpan.
      * 3. Susun matriks `tanggal × ruang` beserta ringkasan jam ujian harian serta rekap total tugas masing-masing pengawas.
      */
-    public function jadwalPengawas(Request $request)
+    public function jadwalPengawas(Request $request, DaftarHadirService $daftarHadirService)
     {
         if (! Schema::hasTable('paket_ujian')) {
             return redirect()->route('dashboard')
@@ -303,7 +382,7 @@ class CetakDokumenController extends Controller
             'tanggalSurat' => $tanggalSurat,
             'namaPanitia' => $namaPanitia,
             'pengaturan' => $pengaturan,
-            'kompetensi' => $this->daftarKompetensiKeahlian(),
+            'kompetensi' => $daftarHadirService->daftarKompetensiKeahlian(),
         ]);
     }
 
@@ -325,44 +404,5 @@ class CetakDokumenController extends Controller
         }
 
         return $paketList->first();
-    }
-
-    /**
-     * Nama Fungsi: daftarKompetensiKeahlian
-     * Algoritma: Format seluruh nama jurusan sekolah menjadi teks kapital terpisah koma dan "DAN" untuk kop surat resmi.
-     */
-    private function daftarKompetensiKeahlian(): string
-    {
-        $jurusanArr = Jurusan::orderBy('id')->pluck('nama')->map(fn ($n) => mb_strtoupper((string) $n))->all();
-
-        if (count($jurusanArr) > 1) {
-            $terakhir = array_pop($jurusanArr);
-
-            return implode(', ', $jurusanArr) . ' DAN ' . $terakhir;
-        }
-
-        if (count($jurusanArr) === 1) {
-            return $jurusanArr[0];
-        }
-
-        return 'TEKNIK KOMPUTER DAN JARINGAN, TEKNIK KENDARAAN RINGAN DAN PERBANKAN';
-    }
-
-    /**
-     * Nama Fungsi: saringMapelUnit
-     * Algoritma: Saring ujian dari `$ujianSaring` yang pesertanya cocok dengan himpunan siswa atau kelas unit cetak.
-     */
-    private function saringMapelUnit(Collection $ujianSaring, Collection $siswaUnit, ?Collection $kelasOverride = null): Collection
-    {
-        $siswaIds = $siswaUnit->pluck('id')->filter()->unique()->values();
-        $kelasIds = $kelasOverride && $kelasOverride->isNotEmpty()
-            ? $kelasOverride
-            : $siswaUnit->pluck('kelas_id')->filter()->unique()->values();
-
-        if ($siswaIds->isEmpty() && $kelasIds->isEmpty()) {
-            return $ujianSaring;
-        }
-
-        return $ujianSaring->filter(fn (Ujian $u) => $u->diikutiOlehKelompok($siswaIds, $kelasIds))->values();
     }
 }
