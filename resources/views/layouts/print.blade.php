@@ -14,11 +14,16 @@
         .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
         .btn-primary { background: #2563eb; color: #fff; }
         .btn-outline { background: #fff; color: #374151; border-color: #d1d5db; }
-        .kop { display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 3px double #1e3a8a; padding-bottom: 12px; margin-bottom: 15px; }
-        .kop img { width: 55px; height: 55px; object-fit: contain; }
-        .kop-text { text-align: center; flex: 1; }
-        .kop-text .inst { font-size: 18px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; }
-        .kop-text .sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+        /* Kop Surat Resmi */
+        .kop { display: flex; align-items: center; gap: 14px; padding-bottom: 6px; font-family: 'Times New Roman', Times, serif; }
+        .kop img { width: 80px; height: 80px; object-fit: contain; flex-shrink: 0; }
+        .kop-text { flex: 1; text-align: center; line-height: 1.2; }
+        .kop-text .yayasan { font-size: 13.5px; font-weight: 600; }
+        .kop-text .sekolah { font-size: 20px; font-weight: 700; margin-top: 2px; }
+        .kop-text .akreditasi { font-size: 15px; font-weight: 700; margin-top: 1px; }
+        .kop-text .keahlian { font-size: 10.5px; font-weight: 700; margin-top: 3px; }
+        .kop-text .alamat { font-size: 9.5px; margin-top: 2px; }
+        .kop-rule { border-top: 3px solid #000; border-bottom: 1px solid #000; height: 5px; margin-bottom: 12px; }
         .doc-title { text-align: center; margin: 15px 0 18px; }
         .doc-title h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .03em; }
         .doc-title .meta { font-size: 13px; color: #4b5563; margin-top: 4px; }
@@ -51,15 +56,6 @@
             @endif
             <button type="button" class="btn btn-outline" onclick="window.close()">Tutup</button>
         </div>
-    </div>
-
-    <div class="kop">
-        <img src="{{ asset('images/logo-smk.png') }}" alt="Logo SMK">
-        <div class="kop-text">
-            <div class="inst">SMK Plus Al Hilal Arjawinangun</div>
-            <div class="sub">Ujian Berbasis Komputer · HilalSmart</div>
-        </div>
-        <img src="{{ asset('images/icon-hilalsmart.png') }}" alt="HilalSmart">
     </div>
 
     @yield('body')

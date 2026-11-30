@@ -97,7 +97,7 @@
             body { background: #fff; padding: 0; }
             .toolbar { display: none !important; }
             .sheet { box-shadow: none; padding: 0; margin: 0; max-width: 100%; border-radius: 0; }
-            @page { size: A4 {{ $isLandscape ? 'landscape' : 'portrait' }}; margin: 9mm 11mm; }
+            @page { size: 215mm 330mm {{ $isLandscape ? 'landscape' : 'portrait' }}; margin: 9mm 11mm; }
         }
     </style>
 </head>

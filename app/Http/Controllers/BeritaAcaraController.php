@@ -7,6 +7,7 @@ use App\Models\PaketUjian;
 use App\Models\PengawasJadwal;
 use App\Models\RuangUjian;
 use App\Models\Ujian;
+use App\Services\DaftarHadirService;
 use Illuminate\Http\Request;
 
 class BeritaAcaraController extends Controller
@@ -18,7 +19,7 @@ class BeritaAcaraController extends Controller
      * 2. Muat jadwal pengawas pada tanggal terkait; untuk Admin yang memilih `semua_ruang` atau belum menetapkan pengawas, buat entri ruang kosong agar formulir Berita Acara tetap dapat dicetak.
      * 3. Muat ujian pada tanggal tersebut beserta relasi kelas, eskul, dan peserta perorangan agar daftar mapel per ruang akurat.
      */
-    public function cetak(Request $request, PaketUjian $paket, string $tanggal)
+    public function cetak(Request $request, PaketUjian $paket, string $tanggal, DaftarHadirService $daftarHadirService)
     {
         abort_unless(preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) === 1, 404);
         $user = $request->user();
@@ -68,6 +69,8 @@ class BeritaAcaraController extends Controller
         $ujianHari = $paket->ujian()->with($withHari)->whereDate('waktu_mulai', $tanggal)->get();
         $acara = BeritaAcara::where('paket_ujian_id', $paket->id)->whereDate('tanggal', $tanggal)->get()->keyBy('ruang_ujian_id');
 
-        return view('paket-ujian.berita-acara', compact('paket', 'tanggal', 'jadwal', 'ujianHari', 'acara'));
+        $kompetensi = $daftarHadirService->daftarKompetensiKeahlian();
+
+        return view('paket-ujian.berita-acara', compact('paket', 'tanggal', 'jadwal', 'ujianHari', 'acara', 'kompetensi'));
     }
 }

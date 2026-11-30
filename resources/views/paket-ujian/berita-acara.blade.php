@@ -21,6 +21,8 @@
             $tidakHadir = $ba?->jumlah_tidak_hadir;
         @endphp
         <div class="page">
+            @include('partials.kop-surat-resmi', ['kompetensi' => $kompetensi ?? app(\App\Services\DaftarHadirService::class)->daftarKompetensiKeahlian()])
+
             <div class="doc-title">
                 <h2>BERITA ACARA PELAKSANAAN {{ strtoupper($paket->nama) }}</h2>
                 <div class="meta">{{ \Carbon\Carbon::parse($tanggal)->translatedFormat('l, d F Y') }}</div>

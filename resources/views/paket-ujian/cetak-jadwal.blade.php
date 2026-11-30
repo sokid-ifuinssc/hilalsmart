@@ -140,7 +140,7 @@
             body { background: #fff; padding: 0; }
             .sheet { box-shadow: none; padding: 0; max-width: 100%; border-radius: 0; }
             .toolbar { display: none !important; }
-            @page { size: A4 portrait; margin: 8mm 10mm; }
+            @page { size: 215mm 330mm portrait; margin: 8mm 10mm; }
         }
     </style>
 </head>

@@ -7,7 +7,7 @@
 @push('styles')
 <style>
     @media print {
-        @page { size: A4 portrait; margin: 12mm 15mm; }
+        @page { size: 215mm 330mm portrait; margin: 12mm 15mm; }
         body { background: #fff !important; }
         .sidebar, .topbar, .site-footer, .bottom-nav, .sim-banner, .no-print, .alert { display: none !important; }
         .app, .main, .content { display: block !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
