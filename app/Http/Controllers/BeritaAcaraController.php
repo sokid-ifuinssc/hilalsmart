@@ -31,7 +31,7 @@ class BeritaAcaraController extends Controller
             ->get()->sortBy(fn ($j) => $j->ruang?->nama ?? '')->values();
 
         if (! $user->isAdmin()) {
-            abort_unless($user->isGuru(), 403);
+            abort_unless($user->isGuru() || $user->isTendik(), 403);
             $jadwal = $jadwal->where('pengawas_id', $user->id)->values();
             abort_if($jadwal->isEmpty(), 403);
         } elseif ($request->boolean('semua_ruang') || $jadwal->isEmpty()) {

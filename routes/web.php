@@ -172,16 +172,19 @@ Route::middleware(['auth', 'account'])->group(function () {
     Route::get('paket-ujian/{paket}/berita-acara/{tanggal}', [\App\Http\Controllers\BeritaAcaraController::class, 'cetak'])
         ->name('berita-acara.cetak');
 
-    // ======================= GURU =======================
-    Route::prefix('guru')->name('guru.')->middleware('role:guru')->group(function () {
+    // ======================= GURU & TENDIK (pengawasan ujian) =======================
+    Route::prefix('guru')->name('guru.')->middleware('role:guru,tendik')->group(function () {
         Route::get('pengawasan', [Guru\PengawasanController::class, 'index'])->name('pengawasan.index');
         Route::post('pengawasan/{jadwal}/absen', [Guru\PengawasanController::class, 'absen'])->name('pengawasan.absen');
         Route::post('pengawasan/{jadwal}/berhalangan', [Guru\PengawasanController::class, 'berhalangan'])->name('pengawasan.berhalangan');
         Route::post('pengawasan/{jadwal}/berita-acara', [Guru\PengawasanController::class, 'beritaAcara'])->name('pengawasan.berita-acara');
         Route::post('pengawasan/{jadwal}/kehadiran', [Guru\PengawasanController::class, 'simpanKehadiran'])->name('pengawasan.kehadiran');
         Route::get('pengawasan/{jadwal}/daftar-hadir', [Guru\PengawasanController::class, 'cetakDaftarHadir'])->name('pengawasan.daftar-hadir');
-        Route::get('mapel', [Guru\MapelSayaController::class, 'index'])->name('mapel.index');
-        Route::put('mapel/{mapel}', [Guru\MapelSayaController::class, 'update'])->name('mapel.update');
+
+        Route::middleware('role:guru')->group(function () {
+            Route::get('mapel', [Guru\MapelSayaController::class, 'index'])->name('mapel.index');
+            Route::put('mapel/{mapel}', [Guru\MapelSayaController::class, 'update'])->name('mapel.update');
+        });
     });
 
     // ======================= SISWA =======================

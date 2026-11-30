@@ -30,12 +30,18 @@
         $mengajar = [];
         if ($u->isGuru()) {
             $mengajar[] = ['Mapel Saya', 'ri-book-open-line', 'guru.mapel.index', 'guru.mapel.*'];
+        }
+        if ($u->isGuru() || $u->isTendik()) {
             $mengajar[] = ['Tugas Pengawasan', 'ri-user-star-line', 'guru.pengawasan.index', 'guru.pengawasan.*'];
         }
         $mengajar[] = ['Kelola Ujian', 'ri-file-list-3-line', 'ujian.index', 'ujian.*'];
         $mengajar[] = ['Bank Soal', 'ri-questionnaire-line', 'soal.index', 'soal.*'];
         $mengajar[] = ['Rekap Nilai', 'ri-bar-chart-box-line', 'nilai.index', 'nilai.*'];
         $menu[] = ['label' => $u->isAdmin() ? 'Ujian & Penilaian' : 'Mengajar', 'items' => $mengajar];
+    } elseif ($u->isTendik()) {
+        $menu[] = ['label' => 'Pengawasan', 'items' => [
+            ['Tugas Pengawasan', 'ri-user-star-line', 'guru.pengawasan.index', 'guru.pengawasan.*'],
+        ]];
     }
 
     if ($u->isSiswa()) {

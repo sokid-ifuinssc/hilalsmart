@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\Mapel;
+use App\Models\PengawasJadwal;
 use App\Models\Ujian;
 use App\Models\UjianPeserta;
 use App\Models\User;
@@ -19,7 +20,7 @@ class DashboardController extends Controller
             $user->isAdmin() => $this->admin($user),
             $user->isGuru() => $this->guru($user),
             $user->isSiswa() => $this->siswa($user),
-            default => view('dashboard.tendik', compact('user')),
+            default => $this->tendik($user),
         };
     }
 
@@ -104,6 +105,17 @@ class DashboardController extends Controller
         $riwayat = $selesai->sortByDesc('selesai_at')->take(5)->values();
 
         return view('dashboard.siswa', compact('user', 'tersedia', 'attempts', 'stat', 'riwayat'));
+    }
+
+    private function tendik(User $user)
+    {
+        $tugasPengawasan = PengawasJadwal::with(['paket', 'ruang'])
+            ->where('pengawas_id', $user->id)
+            ->whereDate('tanggal', '>=', now()->subDays(14)->toDateString())
+            ->orderBy('tanggal')
+            ->get();
+
+        return view('dashboard.tendik', compact('user', 'tugasPengawasan'));
     }
 }
 
