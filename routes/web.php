@@ -160,6 +160,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('ujian/{ujian}/hasil/export', [UjianController::class, 'exportHasil'])->name('ujian.hasil.export');
         Route::get('ujian/{ujian}/peserta/{peserta}', [UjianController::class, 'detailPeserta'])->name('ujian.peserta');
         Route::put('ujian/{ujian}/peserta/{peserta}/skor', [UjianController::class, 'updateSkor'])->name('ujian.peserta.skor');
+        Route::post('ujian/{ujian}/peserta-reset-massal', [UjianController::class, 'resetPesertaMassal'])->name('ujian.peserta.reset-massal');
         Route::delete('ujian/{ujian}/peserta/{peserta}', [UjianController::class, 'resetPeserta'])->name('ujian.peserta.reset');
         Route::resource('ujian', UjianController::class)->except(['show']);
 
@@ -199,6 +200,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('ujian/{ujian}', [Siswa\UjianController::class, 'konfirmasi'])->name('ujian.konfirmasi');
         Route::post('ujian/{ujian}/mulai', [Siswa\UjianController::class, 'mulai'])->name('ujian.mulai');
         Route::get('ujian/{ujian}/kerjakan', [Siswa\UjianController::class, 'kerjakan'])->name('ujian.kerjakan');
+        Route::get('ujian/{ujian}/versi', [Siswa\UjianController::class, 'versi'])->name('ujian.versi');
         Route::post('ujian/{ujian}/jawab', [Siswa\UjianController::class, 'jawab'])->name('ujian.jawab');
         Route::post('ujian/{ujian}/pelanggaran', [Siswa\UjianController::class, 'pelanggaran'])->name('ujian.pelanggaran');
         Route::post('ujian/{ujian}/selesai', [Siswa\UjianController::class, 'selesai'])->name('ujian.selesai');

@@ -33,11 +33,21 @@ class MonitoringRuanganController extends Controller
             ? $service->bangunRingkasanMonitoring(
                 $paket,
                 $request->input('tanggal'),
-                $request->filled('ujian_id') ? (int) $request->input('ujian_id') : null
+                $this->parseUjianId($request)
             )
             : null;
 
         return view('admin.monitoring-ruangan.index', compact('paketList', 'paket', 'ringkasan'));
+    }
+
+    /** null = otomatis sesuai jam, 0 = semua mapel, selain itu id ujian. */
+    private function parseUjianId(Request $request): ?int
+    {
+        if (! $request->filled('ujian_id')) {
+            return null;
+        }
+
+        return $request->input('ujian_id') === 'semua' ? 0 : (int) $request->input('ujian_id');
     }
 
     /**
@@ -57,7 +67,7 @@ class MonitoringRuanganController extends Controller
         $ringkasan = $service->bangunRingkasanMonitoring(
             $paket,
             $request->input('tanggal'),
-            $request->filled('ujian_id') ? (int) $request->input('ujian_id') : null
+            $this->parseUjianId($request)
         );
 
         return response()->json([
@@ -70,3 +80,4 @@ class MonitoringRuanganController extends Controller
         ]);
     }
 }
+

@@ -41,7 +41,8 @@
 
                     @if($ringkasan && $ringkasan['ujian_hari']->isNotEmpty())
                         <select name="ujian_id" class="form-select" onchange="this.form.submit()">
-                            <option value="">Semua Mapel Hari Ini ({{ $ringkasan['ujian_hari']->count() }})</option>
+                            <option value="" @selected(! request()->filled('ujian_id'))>Otomatis sesuai jam ujian</option>
+                            <option value="semua" @selected(request('ujian_id') === 'semua')>Semua Mapel Hari Ini ({{ $ringkasan['ujian_hari']->count() }})</option>
                             @foreach($ringkasan['ujian_hari'] as $u)
                                 <option value="{{ $u->id }}" @selected($ringkasan['ujian_terpilih_id'] === $u->id)>
                                     {{ $u->waktu_mulai?->format('H:i') ?? '-' }} — {{ $u->mapel?->nama ?? $u->judul }}
@@ -342,7 +343,7 @@
     $monitoringDataUrl = route('admin.monitoring-ruangan.data', array_filter([
         'paket_id' => $paket->id,
         'tanggal' => $ringkasan['tanggal_aktif'] ?? null,
-        'ujian_id' => $ringkasan['ujian_terpilih_id'] ?? null,
+        'ujian_id' => $ringkasan['ujian_terpilih_id'] ?? (request('ujian_id') === 'semua' ? 'semua' : null),
     ]));
     $pengawasEditUrl = route('admin.paket-ujian.pengawas.index', array_filter([
         'paket' => $paket,

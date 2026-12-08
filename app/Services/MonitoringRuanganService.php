@@ -45,7 +45,15 @@ class MonitoringRuanganService
             ? $ujianHari->firstWhere('id', $ujianId)
             : null;
 
-        $ujianTarget = $ujianTerpilih ? collect([$ujianTerpilih]) : $ujianHari;
+        // $ujianId === 0 berarti "Semua Mapel"; null berarti otomatis mengikuti jam pelaksanaan.
+        $otomatis = $ujianId === null && $tanggalAktif === $hariIni;
+        if ($ujianTerpilih) {
+            $ujianTarget = collect([$ujianTerpilih]);
+        } elseif ($otomatis && $ujianHari->isNotEmpty()) {
+            $ujianTarget = $this->pilihUjianBerdasarkanJam($ujianHari);
+        } else {
+            $ujianTarget = $ujianHari;
+        }
         $ujianTargetIds = $ujianTarget->pluck('id')->all();
 
         $ruangList = $paket->ruang()
@@ -130,10 +138,34 @@ class MonitoringRuanganService
             'tanggal_aktif' => $tanggalAktif,
             'ujian_hari' => $ujianHari,
             'ujian_terpilih_id' => $ujianTerpilih?->id,
+            'mode_otomatis' => $otomatis,
+            'ujian_target_ids' => $ujianTarget->pluck('id')->all(),
             'global' => $global,
             'ruangan' => $daftarRuangan,
             'diperbarui_pada' => now()->format('H:i:s'),
         ];
+    }
+
+    /**
+     * Nama Fungsi: pilihUjianBerdasarkanJam
+     * Algoritma: Pilih ujian yang sedang berlangsung; bila tidak ada, ambil sesi terakhir yang sudah dimulai;
+     * bila belum ada yang dimulai, ambil sesi paling awal hari itu.
+     */
+    private function pilihUjianBerdasarkanJam(Collection $ujianHari): Collection
+    {
+        $now = now();
+        $berjalan = $ujianHari->filter(fn ($u) => $u->waktu_mulai && $u->waktu_selesai
+            && $now->gte($u->waktu_mulai) && $now->lte($u->waktu_selesai));
+        if ($berjalan->isNotEmpty()) {
+            return $berjalan->values();
+        }
+
+        $sudahMulai = $ujianHari->filter(fn ($u) => $u->waktu_mulai && $now->gte($u->waktu_mulai));
+        $acuan = $sudahMulai->isNotEmpty()
+            ? $sudahMulai->max('waktu_mulai')
+            : $ujianHari->min('waktu_mulai');
+
+        return $ujianHari->filter(fn ($u) => $u->waktu_mulai && $u->waktu_mulai->equalTo($acuan))->values();
     }
 
     /**

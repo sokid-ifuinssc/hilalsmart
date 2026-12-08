@@ -150,7 +150,7 @@ class UjianController extends Controller
         }
 
         $ujian->load('mapel', 'soal.passage');
-        $urutan = $attempt->urutan_soal ?: $ujian->soal->pluck('id')->all();
+        $urutan = $this->sinkronkanUrutan($ujian, $attempt);
         $soalList = $ujian->soal->whereIn('id', $urutan)
             ->sortBy(fn ($s) => array_search($s->id, $urutan))->values();
         $jawaban = $attempt->jawaban()->pluck('jawaban', 'soal_id');
@@ -160,8 +160,45 @@ class UjianController extends Controller
         $soalKeHalaman = $halamanData['soal_ke_halaman'];
 
         return response()
-            ->view('siswa.ujian.kerjakan', compact('ujian', 'attempt', 'soalList', 'jawaban', 'halamanList', 'soalKeHalaman'))
+            ->view('siswa.ujian.kerjakan', array_merge(compact('ujian', 'attempt', 'soalList', 'jawaban', 'halamanList', 'soalKeHalaman'), ['versiSoal' => $this->versiSoal($ujian)]))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+
+    /**
+     * Samakan urutan soal peserta dengan soal terbaru pada ujian (soal dihapus dibuang,
+     * soal baru ditambahkan di akhir) agar hasil edit guru langsung tampil tanpa menghambat ujian.
+     */
+    private function sinkronkanUrutan(Ujian $ujian, UjianPeserta $attempt): array
+    {
+        $idsTerkini = $ujian->soal()->pluck('soal.id')->map(fn ($v) => (int) $v)->all();
+        $urutan = array_map('intval', $attempt->urutan_soal ?: []);
+        if (empty($urutan)) {
+            return $idsTerkini;
+        }
+        $baru = array_values(array_merge(
+            array_values(array_filter($urutan, fn ($id) => in_array($id, $idsTerkini, true))),
+            array_values(array_diff($idsTerkini, $urutan))
+        ));
+        if ($baru !== $urutan) {
+            $attempt->urutan_soal = $baru;
+            $attempt->save();
+        }
+
+        return $baru;
+    }
+
+    private function versiSoal(Ujian $ujian): string
+    {
+        return md5($ujian->soal()->get()->map(fn ($s) => [$s->id, (string) $s->updated_at, json_encode($s->pivot?->getAttributes())])->toJson());
+    }
+
+    /** Sidik jari soal ujian: berubah bila guru mengedit/menambah/menghapus soal. */
+    public function versi(Ujian $ujian)
+    {
+        $this->cekAkses($ujian);
+        $hash = md5($ujian->soal()->get()->map(fn ($s) => [$s->id, (string) $s->updated_at, json_encode($s->pivot?->getAttributes())])->toJson());
+
+        return response()->json(['versi' => $hash])->header('Cache-Control', 'no-store');
     }
 
     public function jawab(Request $request, Ujian $ujian)
@@ -175,7 +212,7 @@ class UjianController extends Controller
             'soal_id' => 'required|integer',
             'jawaban' => 'nullable|string|max:20000',
         ]);
-        abort_unless(in_array((int) $data['soal_id'], $attempt->urutan_soal ?? []), 422);
+        abort_unless(in_array((int) $data['soal_id'], $this->sinkronkanUrutan($ujian, $attempt)), 422);
 
         Jawaban::updateOrCreate(
             ['ujian_peserta_id' => $attempt->id, 'soal_id' => $data['soal_id']],
@@ -238,7 +275,7 @@ class UjianController extends Controller
         if ($attempt && ! $attempt->isSelesai()) {
             // simpan jawaban terakhir yang ikut terkirim (fallback jika autosave gagal)
             foreach ((array) $request->input('jawaban', []) as $soalId => $isi) {
-                if (in_array((int) $soalId, $attempt->urutan_soal ?? []) && is_string($isi) && $isi !== '') {
+                if (in_array((int) $soalId, $this->sinkronkanUrutan($ujian, $attempt)) && is_string($isi) && $isi !== '') {
                     Jawaban::updateOrCreate(
                         ['ujian_peserta_id' => $attempt->id, 'soal_id' => (int) $soalId],
                         ['jawaban' => mb_substr($isi, 0, 20000)]
@@ -304,4 +341,5 @@ class UjianController extends Controller
         return view('siswa.ujian.jadwal', compact('user', 'semuaUjian', 'ujianList', 'jenisList', 'jenisTerpilih'));
     }
 }
+
 

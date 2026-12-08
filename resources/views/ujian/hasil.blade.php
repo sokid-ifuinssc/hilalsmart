@@ -25,6 +25,9 @@
                 </select>
             </form>
             <div class="actions">
+                @if($bisaAtur)
+                    <button type="submit" form="formResetMassal" id="btnResetMassal" class="btn btn-danger btn-sm" disabled><i class="ri-refresh-line"></i> Reset Terpilih (<span id="jmlTerpilih">0</span>)</button>
+                @endif
                 <a href="{{ route('ujian.hasil.export', $ujian) }}" class="btn btn-green btn-sm"><i class="ri-file-excel-2-line"></i> Unduh Excel</a>
                 <a href="{{ route('ujian.preview', $ujian) }}" class="btn btn-soft btn-sm"><i class="ri-eye-line"></i> Pratinjau Ujian</a>
                 <a href="{{ route('ujian.soal', $ujian) }}" class="btn btn-outline btn-sm"><i class="ri-list-check-2"></i> Soal ({{ $ujian->soal_count }})</a>
@@ -36,6 +39,7 @@
             <table class="table">
                 <thead>
                     <tr>
+                        @if($bisaAtur)<th style="width:32px;"><input type="checkbox" id="cekSemua" title="Pilih semua"></th>@endif
                         <th>No</th>
                         <th>Siswa</th>
                         <th>Kelas</th>
@@ -50,6 +54,7 @@
                 @forelse($siswa as $i => $m)
                     @php $p = $peserta->get($m->id); @endphp
                     <tr>
+                        @if($bisaAtur)<td>@if($p)<input type="checkbox" name="peserta_ids[]" value="{{ $p->id }}" form="formResetMassal" class="cek-peserta">@endif</td>@endif
                         <td class="text-muted">{{ $i + 1 }}</td>
                         <td>
                             <div class="fw-600">{{ $m->name }}</div>
@@ -92,11 +97,37 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="empty">Tidak ada siswa pada kelas tujuan ujian ini.</td></tr>
+                    <tr><td colspan="9" class="empty">Tidak ada siswa pada kelas tujuan ujian ini.</td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
     </div>
+
+    @if($bisaAtur)
+        <form id="formResetMassal" action="{{ route('ujian.peserta.reset-massal', $ujian) }}" method="POST"
+              onsubmit="return confirm('Reset ' + document.querySelectorAll('.cek-peserta:checked').length + ' peserta terpilih? Jawaban mereka akan dihapus dan mereka dapat mengulang ujian.')">
+            @csrf
+        </form>
+    @endif
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const semua = document.getElementById('cekSemua');
+        const btn = document.getElementById('btnResetMassal');
+        if (!semua || !btn) return;
+        const items = () => Array.from(document.querySelectorAll('.cek-peserta'));
+        function sync() {
+            const n = items().filter(c => c.checked).length;
+            document.getElementById('jmlTerpilih').textContent = n;
+            btn.disabled = n === 0;
+            semua.checked = n > 0 && n === items().length;
+        }
+        semua.addEventListener('change', () => { items().forEach(c => c.checked = semua.checked); sync(); });
+        items().forEach(c => c.addEventListener('change', sync));
+    })();
+</script>
+@endpush
 

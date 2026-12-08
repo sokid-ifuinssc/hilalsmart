@@ -164,6 +164,36 @@
                     <div class="text-xs text-muted">Belum ada siswa yang ditempatkan ke ruangan ini.</div>
                 @endif
 
+                @php $logPel = $pelanggaran[$j->id] ?? collect(); @endphp
+                <hr>
+                <details @if($logPel->isNotEmpty() && $hariIni) open @endif>
+                    <summary class="text-sm fw-700" style="cursor:pointer;">
+                        <i class="ri-shield-alert-line"></i> Detail Pelanggaran Peserta
+                        <span class="badge {{ $logPel->isNotEmpty() ? 'badge-red' : '' }}">{{ $logPel->count() }}</span>
+                    </summary>
+                    @if($logPel->isEmpty())
+                        <div class="text-xs text-muted mt-2">Belum ada pelanggaran tercatat pada tanggal ini.</div>
+                    @else
+                        <div class="table-wrap mt-2">
+                            <table class="table">
+                                <thead><tr><th>Waktu</th><th>Siswa</th><th>Keterangan</th><th class="hide-sm">Perangkat / Browser</th><th class="hide-sm">IP</th><th>Level</th></tr></thead>
+                                <tbody>
+                                @foreach($logPel as $lg)
+                                    <tr>
+                                        <td class="text-sm">{{ $lg->created_at?->format('H:i:s') }}</td>
+                                        <td><div class="fw-600">{{ $lg->nama_pengguna }}</div><div class="text-xs text-muted mono">{{ $lg->username }}</div></td>
+                                        <td class="text-sm">{{ $lg->deskripsi }}</td>
+                                        <td class="hide-sm text-xs">{{ trim(($lg->perangkat ?? '-') . ' · ' . ($lg->sistem_operasi ?? '') . ' · ' . ($lg->browser ?? ''), ' ·') }}</td>
+                                        <td class="hide-sm text-xs mono">{{ $lg->ip_address }}</td>
+                                        <td><span class="badge {{ $lg->level === 'bahaya' ? 'badge-red' : 'badge-yellow' }}">{{ ucfirst($lg->level) }}</span></td>
+                                    </tr>
+                                @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </details>
+
                 @if($j->status === 'hadir' || $hariIni || $j->tanggal->isPast())
                     <hr>
                     <form method="POST" action="{{ route('guru.pengawasan.berita-acara', $j) }}">

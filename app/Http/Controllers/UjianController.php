@@ -1064,6 +1064,23 @@ class UjianController extends Controller
         return back()->with('success', 'Skor essay diperbarui. Nilai akhir: ' . $peserta->nilai);
     }
 
+    public function resetPesertaMassal(Request $request, Ujian $ujian)
+    {
+        $this->authorizeKelolaJadwal($ujian);
+        $data = $request->validate([
+            'peserta_ids' => 'required|array|min:1',
+            'peserta_ids.*' => 'integer',
+        ], ['peserta_ids.required' => 'Pilih minimal satu siswa yang akan direset.']);
+
+        $jumlah = UjianPeserta::where('ujian_id', $ujian->id)
+            ->whereIn('id', $data['peserta_ids'])
+            ->get()
+            ->each->delete()
+            ->count();
+
+        return back()->with('success', "{$jumlah} peserta direset. Siswa dapat mengulang ujian.");
+    }
+
     public function resetPeserta(Ujian $ujian, UjianPeserta $peserta)
     {
         $this->authorizeKelolaJadwal($ujian);

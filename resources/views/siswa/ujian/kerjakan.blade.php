@@ -373,5 +373,27 @@
         .catch(() => {});
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) laporPelanggaran(); });
+
+    // Sinkronisasi soal: bila guru/admin mengubah soal, muat ulang otomatis (jawaban sudah tersimpan)
+    (function pantauPerubahanSoal() {
+        let versi = @json($versiSoal ?? null);
+        const key = 'ujian_{{ $ujian->id }}_hal';
+        const saved = parseInt(sessionStorage.getItem(key) ?? '', 10);
+        if (!isNaN(saved)) { sessionStorage.removeItem(key); if (saved > 0) goToPage(Math.min(saved, totalPages - 1)); }
+        setInterval(() => {
+            if (isSubmitting || document.hidden) return;
+            fetch(@json(route('siswa.ujian.versi', $ujian)), { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                    if (!d || !d.versi || !versi || d.versi === versi) return;
+                    versi = d.versi;
+                    // beri waktu autosave essay yang sedang diketik sebelum memuat ulang
+                    const tunda = debounceTimer || (document.activeElement && document.activeElement.tagName === 'TEXTAREA') ? 2500 : 0;
+                    sessionStorage.setItem(key, currentPage);
+                    setTimeout(() => { if (!isSubmitting) location.reload(); }, tunda);
+                })
+                .catch(() => {});
+        }, 30000);
+    })();
 </script>
 @endpush

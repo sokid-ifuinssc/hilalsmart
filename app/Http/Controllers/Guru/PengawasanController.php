@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Models\BeritaAcara;
 use App\Models\KehadiranUjian;
+use App\Models\LogKeamanan;
+use Illuminate\Support\Facades\Schema;
 use App\Models\PengaturanSekolah;
 use App\Models\PengawasJadwal;
 use App\Services\DaftarHadirService;
@@ -60,7 +62,22 @@ class PengawasanController extends Controller
 
         $bisaSimpanKehadiran = KehadiranUjian::punyaTabel();
 
-        return view('guru.pengawasan.index', compact('jadwal', 'acara', 'pantauan', 'bisaSimpanKehadiran'));
+        // Detail pelanggaran siswa per ruangan (sumber sama dengan Log Keamanan Super Admin)
+        $pelanggaran = [];
+        if (Schema::hasTable('log_keamanan')) {
+            foreach ($jadwal as $j) {
+                if (! $j->ruang) {
+                    continue;
+                }
+                $pelanggaran[$j->id] = LogKeamanan::where('aksi', 'pelanggaran_ujian')
+                    ->whereIn('user_id', $j->ruang->siswa->pluck('id'))
+                    ->whereDate('created_at', $j->tanggal->toDateString())
+                    ->orderByDesc('created_at')
+                    ->get();
+            }
+        }
+
+        return view('guru.pengawasan.index', compact('jadwal', 'acara', 'pantauan', 'bisaSimpanKehadiran', 'pelanggaran'));
     }
 
     /**
