@@ -63,8 +63,14 @@
                     </table>
                 </div>
                 <div class="card-body">
-                    <button class="btn btn-primary"><i class="ri-save-line"></i> Simpan / Ganti Pengawas</button>
-                    <span class="text-xs text-muted">Mengganti pengawas dapat dilakukan kapan saja; absen pengganti dimulai dari awal.</span>
+                    <button class="btn btn-primary"><i class="ri-save-line"></i> {{ $tanggal && \Carbon\Carbon::parse($tanggal)->isFuture() ? 'Simpan Pengawas' : 'Simpan / Ganti Pengawas' }}</button>
+                    <span class="text-xs text-muted">
+                        @if($tanggal && \Carbon\Carbon::parse($tanggal)->isFuture())
+                            Sebelum hari pelaksanaan, pengawas dapat diubah bebas dan langsung tersimpan (tanpa catatan pengganti).
+                        @else
+                            Hari pelaksanaan sudah berjalan: perubahan dicatat sebagai pengganti; absen pengganti dimulai dari awal.
+                        @endif
+                    </span>
                 </div>
             </form>
         </div>

@@ -60,7 +60,14 @@ class PengawasController extends Controller
                 foreach ($ruangIds as $rid) {
                     $ada = PengawasJadwal::where('ruang_ujian_id', $rid)->whereDate('tanggal', $tanggal)->first();
                     if ($ada && (int) $ada->pengawas_id !== (int) $pilihan->get($rid)) {
-                        $ada->update(['pengawas_semula_id' => $ada->pengawas_semula_id ?: $ada->pengawas_id]);
+                        // Riwayat "mengganti" hanya dicatat bila hari pelaksanaan sudah berjalan/lewat
+                        // atau pengawas sebelumnya menyatakan berhalangan. Sebelum itu, simpan langsung.
+                        $dianggapGanti = ! \Carbon\Carbon::parse($tanggal)->isFuture()
+                            || $ada->status === 'tidak_hadir';
+                        $ada->pengawas_semula_id = $dianggapGanti
+                            ? ($ada->pengawas_semula_id ?: $ada->pengawas_id)
+                            : $ada->pengawas_semula_id;
+                        $ada->save();
                         $ada->delete();
                         $semula[$rid] = $ada;
                     }
@@ -75,7 +82,7 @@ class PengawasController extends Controller
                         'tanggal' => $tanggal, 'pengawas_id' => $uid,
                         'pengawas_semula_id' => $semula[$rid]->pengawas_semula_id ?? null,
                     ]);
-                    $ditugaskanBaru[] = ['ruang_id' => $rid, 'user_id' => (int) $uid, 'pengganti' => isset($semula[$rid])];
+                    $ditugaskanBaru[] = ['ruang_id' => $rid, 'user_id' => (int) $uid, 'pengganti' => isset($semula[$rid]) && $semula[$rid]->pengawas_semula_id !== null];
                 }
             });
         } catch (\Illuminate\Database\QueryException $e) {
