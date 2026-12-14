@@ -97,6 +97,17 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('log-keamanan/export', [Admin\LogKeamananController::class, 'export'])->name('log-keamanan.export');
         Route::delete('log-keamanan/bersihkan', [Admin\LogKeamananController::class, 'bersihkan'])->name('log-keamanan.bersihkan');
 
+        // Backup & Restore Database
+        Route::get('backup-database', [Admin\BackupDatabaseController::class, 'index'])->name('backup-database.index');
+        Route::post('backup-database/export', [Admin\BackupDatabaseController::class, 'export'])->name('backup-database.export');
+        Route::post('backup-database/import', [Admin\BackupDatabaseController::class, 'import'])->name('backup-database.import');
+        Route::get('backup-database/{berkas}/download', [Admin\BackupDatabaseController::class, 'download'])
+            ->where('berkas', '[A-Za-z0-9_\-.]+')->name('backup-database.download');
+        Route::post('backup-database/{berkas}/restore', [Admin\BackupDatabaseController::class, 'restore'])
+            ->where('berkas', '[A-Za-z0-9_\-.]+')->name('backup-database.restore');
+        Route::delete('backup-database/{berkas}', [Admin\BackupDatabaseController::class, 'destroy'])
+            ->where('berkas', '[A-Za-z0-9_\-.]+')->name('backup-database.destroy');
+
         // Pengaturan Tahun Ajaran, Semester & Panitia Ujian
         Route::get('pengaturan', [Admin\PengaturanSekolahController::class, 'index'])->name('pengaturan.index');
         Route::put('pengaturan', [Admin\PengaturanSekolahController::class, 'update'])->name('pengaturan.update');

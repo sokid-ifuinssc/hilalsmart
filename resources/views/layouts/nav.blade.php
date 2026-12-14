@@ -23,6 +23,7 @@
             ['Monitoring Ruangan', 'ri-radar-line', 'admin.monitoring-ruangan.index', 'admin.monitoring-ruangan.*'],
             ['Notifikasi Sistem', 'ri-notification-3-line', 'notifikasi.index', 'notifikasi.*'],
             ['Log Keamanan', 'ri-shield-keyhole-line', 'admin.log-keamanan.index', 'admin.log-keamanan.*'],
+            ['Backup Database', 'ri-database-2-line', 'admin.backup-database.index', 'admin.backup-database.*'],
         ]];
     }
 
