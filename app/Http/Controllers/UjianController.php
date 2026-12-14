@@ -149,6 +149,30 @@ class UjianController extends Controller
                 ? $request->get('jenis')
                 : ($user->isAdmin() ? 'PTS' : ($allowedJenis[0] ?? 'UH')));
 
+        // Jenis terkunci bila dipilih dari tab (mis. PAS): form fokus ke jenis itu saja.
+        $jenisKunci = null;
+        if (! $paketDipilih && $request->filled('jenis') && in_array($request->get('jenis'), $allowedJenis, true)) {
+            $jenisKunci = $request->get('jenis');
+        } elseif ($paketDipilih && in_array($paketDipilih->jenis, $allowedJenis, true)) {
+            $jenisKunci = $paketDipilih->jenis;
+        }
+        if ($jenisKunci) {
+            $jenisOptions = [$jenisKunci => $jenisOptions[$jenisKunci]];
+            $paketList = $paketList->where('jenis', $jenisKunci)->values();
+        }
+
+        // Mapel yang sudah dijadwalkan (jenis sama dalam 6 bulan terakhir / paket yang sama) disembunyikan dari pilihan.
+        $terjadwalJenis = [];
+        $terjadwalPaket = [];
+        Ujian::where('waktu_mulai', '>=', now()->subMonths(6))
+            ->get(['mapel_id', 'jenis', 'paket_ujian_id'])
+            ->each(function ($u) use (&$terjadwalJenis, &$terjadwalPaket) {
+                $terjadwalJenis[$u->mapel_id][$u->jenis] = $u->jenis;
+                if ($u->paket_ujian_id) {
+                    $terjadwalPaket[$u->mapel_id][$u->paket_ujian_id] = (int) $u->paket_ujian_id;
+                }
+            });
+
         $ujian = new Ujian([
             'paket_ujian_id' => $paketDipilih?->id,
             'judul' => $paketDipilih?->nama,
@@ -169,6 +193,9 @@ class UjianController extends Controller
             'eskulTerpilih' => [],
             'siswaTerpilih' => [],
             'mapelTerpilih' => $defaultMapelId ? [$defaultMapelId] : [],
+            'jenisKunci' => $jenisKunci,
+            'terjadwalJenis' => array_map('array_values', $terjadwalJenis),
+            'terjadwalPaket' => array_map('array_values', $terjadwalPaket),
         ]);
     }
 
@@ -1088,6 +1115,36 @@ class UjianController extends Controller
         $peserta->delete();
 
         return back()->with('success', 'Data ujian peserta direset. Siswa dapat mengulang ujian.');
+    }
+
+    /**
+     * Nama Fungsi: updateJadwalSatu
+     * Algoritma: Simpan jadwal (mulai, selesai, durasi, aktif) untuk satu ujian saja tanpa membuka Edit Lengkap.
+     * Mengembalikan JSON agar tombol simpan per baris tidak memuat ulang halaman.
+     */
+    public function updateJadwalSatu(Request $request, Ujian $ujian)
+    {
+        $user = auth()->user();
+        $ujian->loadMissing('pembuat');
+        if (! Ujian::dapatDikelola($user)->whereKey($ujian->id)->exists() || ! $ujian->bolehDiaturOleh($user)) {
+            return response()->json(['ok' => false, 'message' => 'Ujian ini diatur oleh Admin/Panitia.'], 403);
+        }
+
+        $data = $request->validate([
+            'waktu_mulai' => 'required|date',
+            'waktu_selesai' => 'required|date|after:waktu_mulai',
+            'durasi' => 'required|integer|min:1|max:600',
+            'is_active' => 'nullable|boolean',
+        ], [], ['waktu_mulai' => 'Waktu mulai', 'waktu_selesai' => 'Waktu selesai', 'durasi' => 'Durasi']);
+
+        $ujian->update([
+            'waktu_mulai' => $data['waktu_mulai'],
+            'waktu_selesai' => $data['waktu_selesai'],
+            'durasi' => (int) $data['durasi'],
+            'is_active' => (bool) ($data['is_active'] ?? false),
+        ]);
+
+        return response()->json(['ok' => true, 'message' => 'Jadwal ' . $ujian->judul . ' disimpan.']);
     }
 
     // ================= Update Jadwal & Aktivasi Serempak =================

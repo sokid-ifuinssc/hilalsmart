@@ -129,7 +129,7 @@
             <div class="card-body" style="padding-top: .65rem; padding-bottom: .65rem; background: var(--gray-50); border-bottom: 1px solid var(--gray-200);">
                 <div class="text-xs text-muted">
                     <i class="ri-information-line text-blue"></i>
-                    Centang kotak kiri untuk langsung <strong>Aktifkan / Nonaktifkan Terpilih</strong>, klik ikon jeda/putar di kolom <strong>Aksi</strong> untuk 1 mapel, atau ubah waktu/durasi/status aktif lalu klik <strong>Simpan Semua Jadwal</strong>.
+                    Centang kotak kiri untuk langsung <strong>Aktifkan / Nonaktifkan Terpilih</strong>, klik ikon jeda/putar di kolom <strong>Aksi</strong> untuk 1 mapel, atau ubah waktu/durasi/status aktif lalu klik ikon <strong>simpan</strong> (disket) pada baris untuk menyimpan 1 mapel, atau <strong>Simpan Semua Jadwal</strong>. Ikon pensil tetap untuk Edit Lengkap.
                 </div>
             </div>
 
@@ -262,6 +262,9 @@
                                                         title="{{ $u->is_active ? 'Nonaktifkan mapel ujian ini' : 'Aktifkan mapel ujian ini' }}">
                                                     <i class="{{ $u->is_active ? 'ri-pause-circle-line' : 'ri-play-circle-line' }}"></i>
                                                 </button>
+                                                <button type="button" class="btn-icon btn-simpan-satu" style="color:#15803d;border-color:#86efac;background:#f0fdf4;"
+                                                        data-url="{{ route('ujian.jadwal-satu.update', $u) }}" onclick="simpanJadwalSatu(this)"
+                                                        title="Simpan jadwal mapel ini saja"><i class="ri-save-3-line"></i></button>
                                                 <a href="{{ route('ujian.preview', $u) }}" class="btn-icon" title="Pratinjau Soal"><i class="ri-eye-line"></i></a>
                                                 <a href="{{ route('ujian.soal', $u) }}" class="btn-icon" title="Kelola Soal"><i class="ri-list-check-2"></i></a>
                                                 <a href="{{ route('ujian.edit', $u) }}" class="btn-icon" title="Edit Lengkap"><i class="ri-edit-line"></i></a>
@@ -466,6 +469,41 @@
 
 @push('scripts')
 <script>
+    /**
+     * Nama Fungsi: simpanJadwalSatu
+     * Algoritma: Kirim waktu mulai/selesai, durasi, dan status aktif dari baris terkait ke server (AJAX) tanpa memuat ulang halaman, lalu tampilkan hasilnya pada tombol.
+     */
+    function simpanJadwalSatu(btn) {
+        const tr = btn.closest('tr');
+        const val = n => tr.querySelector(`[name$="[${n}]"]`);
+        const icon = btn.querySelector('i');
+        const csrf = document.querySelector('meta[name="csrf-token"]').content;
+        btn.disabled = true; icon.className = 'ri-loader-4-line';
+        fetch(btn.dataset.url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify({
+                waktu_mulai: val('waktu_mulai').value,
+                waktu_selesai: val('waktu_selesai').value,
+                durasi: val('durasi').value,
+                is_active: val('is_active').checked ? 1 : 0,
+            })
+        })
+        .then(async r => ({ ok: r.ok, d: await r.json().catch(() => ({})) }))
+        .then(({ ok, d }) => {
+            if (ok && d.ok) {
+                icon.className = 'ri-check-line';
+                tr.style.background = '#f0fdf4';
+                setTimeout(() => { icon.className = 'ri-save-3-line'; tr.style.background = ''; }, 1800);
+            } else {
+                icon.className = 'ri-save-3-line';
+                const msg = d.message || (d.errors ? Object.values(d.errors).flat().join('\n') : 'Gagal menyimpan.');
+                alert(msg);
+            }
+        })
+        .catch(() => { icon.className = 'ri-save-3-line'; alert('Gagal menyimpan. Periksa koneksi.'); })
+        .finally(() => { btn.disabled = false; });
+    }
     /**
      * Nama Fungsi: toggleSatuUjian
      * Algoritma: Mengambil URL toggle dari atribut `data-toggle-url` tombol baris terkait, menerapkannya ke form tersembunyi `#formToggleSatuUjian`, lalu mengirimkan permintaan PATCH tanpa membuat form bersarang.

@@ -7,6 +7,10 @@
     $terpilih = collect(old('kelas_ids', $kelasTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
     $eskulTerpilihIds = collect(old('eskul_ids', $eskulTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
     $siswaTerpilihIds = collect(old('siswa_ids', $siswaTerpilih ?? []))->map(fn ($v) => (int) $v)->all();
+    $jenisKunci = $jenisKunci ?? null;
+    $terjadwalJenis = $terjadwalJenis ?? [];
+    $terjadwalPaket = $terjadwalPaket ?? [];
+    $judulDefault = ['PTS' => 'Penilaian Tengah Semester (PTS) Ganjil', 'PAS' => 'Penilaian Akhir Semester (PAS) Ganjil', 'PAT' => 'Penilaian Akhir Tahun (PAT)', 'UH' => 'Ulangan Harian'];
     $mapelTerpilihIds = collect(old('mapel_ids', $mapelTerpilih ?? ($ujian->mapel_id ? [$ujian->mapel_id] : [])))->map(fn ($v) => (int) $v)->all();
 @endphp
 
@@ -44,6 +48,9 @@
                                     <option value="{{ $k }}" @selected(old('jenis', $ujian->jenis) === $k)>{{ $k }} — {{ $v }}</option>
                                 @endforeach
                             </select>
+                            @if($jenisKunci && ! $edit)
+                                <div class="form-hint"><i class="ri-lock-line"></i> Terkunci ke <strong>{{ $jenisKunci }}</strong> sesuai tab yang dipilih. <a href="{{ route('ujian.create') }}">Ganti jenis ujian</a></div>
+                            @endif
                             @unless($isAdminUser)
                                 <div class="form-hint">PTS, PAS, PAT &amp; ujian paket diatur oleh Admin/Panitia dan tampil otomatis di Kelola Ujian.</div>
                             @endunless
@@ -67,7 +74,7 @@
 
                     <div class="form-group">
                         <label class="form-label" for="judul">Judul Ujian <span class="req">*</span></label>
-                        <input type="text" id="judul" name="judul" class="form-control" value="{{ old('judul', $ujian->judul ?: ($isAdminUser ? 'Penilaian Tengah Semester (PTS) Ganjil' : 'Ulangan Harian')) }}" placeholder="{{ $isAdminUser ? 'Contoh: Penilaian Tengah Semester (PTS) Ganjil 2026/2027' : 'Contoh: Ulangan Harian Bab 1' }}" required maxlength="255">
+                        <input type="text" id="judul" name="judul" class="form-control" value="{{ old('judul', $ujian->judul ?: ($judulDefault[$jenisKunci ?? ''] ?? ($isAdminUser ? 'Penilaian Tengah Semester (PTS) Ganjil' : 'Ulangan Harian'))) }}" placeholder="{{ $isAdminUser ? 'Contoh: Penilaian Tengah Semester (PTS) Ganjil 2026/2027' : 'Contoh: Ulangan Harian Bab 1' }}" required maxlength="255">
                         <div class="form-hint">Jika memilih lebih dari satu mata pelajaran, nama mapel otomatis ditambahkan di belakang judul.</div>
                     </div>
 
@@ -135,8 +142,8 @@
                             </div>
                             <div class="check-grid" style="max-height: 260px; overflow-y: auto;">
                                 @forelse($mapelList as $m)
-                                    <label class="chip-check blue mapel-item-box" data-nama="{{ strtolower($m->nama . ' ' . $m->kode . ' ' . $m->jurusan_label) }}">
-                                        <input type="checkbox" class="mapel-check" name="mapel_ids[]" value="{{ $m->id }}" {{ in_array($m->id, $mapelTerpilihIds, true) ? 'checked' : '' }} onchange="updateMapelCount()">
+                                    <label class="chip-check blue mapel-item-box" data-nama="{{ strtolower($m->nama . ' ' . $m->kode . ' ' . $m->jurusan_label) }}" data-jenis-terjadwal='@json($terjadwalJenis[$m->id] ?? [])' data-paket-terjadwal='@json($terjadwalPaket[$m->id] ?? [])'>
+                                        <input type="checkbox" class="mapel-check" name="mapel_ids[]" value="{{ $m->id }}" {{ in_array($m->id, $mapelTerpilihIds, true) ? 'checked' : '' }} onchange="updateMapelCount()" data-awal="{{ in_array($m->id, $mapelTerpilihIds, true) ? 1 : 0 }}">
                                         <span><strong>{{ $m->nama }}</strong> <small style="opacity: .75;">({{ $m->kode }} &middot; {{ $m->jurusan_label }})</small></span>
                                     </label>
                                 @empty
@@ -146,6 +153,12 @@
                             @error('mapel_ids')<div class="invalid mt-1">{{ $message }}</div>@enderror
                             <div class="flex items-center justify-between text-xs text-muted mt-2">
                                 <span id="mapelCountLabel"><strong id="totalMapelTerpilih">{{ count($mapelTerpilihIds) }}</strong> mata pelajaran dipilih</span>
+                                @unless($edit)
+                                    <label class="check text-xs" title="Mapel yang sudah dijadwalkan pada jenis/paket ini disembunyikan agar tidak terbuat ganda">
+                                        <input type="checkbox" id="tampilTerjadwal" onchange="refreshMapel()">
+                                        <span>Tampilkan mapel yang sudah dijadwalkan (<strong id="jmlTerjadwal">0</strong>)</span>
+                                    </label>
+                                @endunless
                                 <label class="check text-xs">
                                     <input type="checkbox" name="sesuaikan_kelas_mapel" value="1" checked>
                                     <span>Sesuaikan kelas kejuruan otomatis</span>
@@ -281,15 +294,35 @@
         if (el) el.textContent = cnt;
     }
 
-    function filterMapelBoxes(val) {
-        const q = val.trim().toLowerCase();
+    function filterMapelBoxes() { refreshMapel(); }
+
+    /** Tampilkan mapel sesuai pencarian; sembunyikan yang sudah dijadwalkan (jenis/paket terpilih) kecuali diminta. */
+    function refreshMapel() {
+        const q = (document.getElementById('cariMapelInput')?.value || '').trim().toLowerCase();
+        const jenis = document.getElementById('jenis')?.value || '';
+        const paket = parseInt(document.getElementById('paket_ujian_id')?.value || '0', 10);
+        const modeBuat = !!document.getElementById('tampilTerjadwal');
+        const tampil = modeBuat ? document.getElementById('tampilTerjadwal').checked : true;
+        let jml = 0;
         document.querySelectorAll('.mapel-item-box').forEach(el => {
             const txt = el.getAttribute('data-nama') || '';
-            el.style.display = txt.includes(q) ? '' : 'none';
+            let terjadwal = false;
+            if (modeBuat) {
+                const dJenis = JSON.parse(el.dataset.jenisTerjadwal || '[]');
+                const dPaket = JSON.parse(el.dataset.paketTerjadwal || '[]');
+                const cb = el.querySelector('.mapel-check');
+                terjadwal = (paket ? dPaket.includes(paket) : dJenis.includes(jenis)) && !(cb && cb.dataset.awal === '1');
+                if (terjadwal) { jml++; if (!tampil && cb) cb.checked = false; }
+            }
+            el.style.display = (txt.includes(q) && (tampil || !terjadwal)) ? '' : 'none';
         });
+        const j = document.getElementById('jmlTerjadwal'); if (j) j.textContent = jml;
+        updateMapelCount();
     }
+    document.addEventListener('DOMContentLoaded', refreshMapel);
 
     function onJenisChange(val) {
+        refreshMapel();
         const judulEl = document.getElementById('judul');
         if (judulEl && !judulEl.value.includes('—')) {
             const labelMap = {
@@ -325,6 +358,7 @@
         if (judulEl && nama && !isEdit) {
             judulEl.value = nama;
         }
+        refreshMapel();
     }
     /**
      * Nama Fungsi: filterSiswaPeserta
@@ -365,4 +399,3 @@
     }
 </script>
 @endpush
-
