@@ -47,6 +47,9 @@ class CetakDokumenController extends Controller
         $totalPengawasTerjadwal = $paket
             ? (int) PengawasJadwal::where('paket_ujian_id', $paket->id)->count()
             : 0;
+        $totalPengawasHadir = $paket
+            ? (int) PengawasJadwal::where('paket_ujian_id', $paket->id)->where('status', 'hadir')->count()
+            : 0;
 
         $kelasList = Kelas::with('jurusan')->orderBy('tingkat')->orderBy('nama')->get();
         $pengaturan = PengaturanSekolah::semua();
@@ -59,6 +62,7 @@ class CetakDokumenController extends Controller
             'ujianList',
             'totalPesertaRuang',
             'totalPengawasTerjadwal',
+            'totalPengawasHadir',
             'kelasList',
             'pengaturan'
         ));
@@ -318,6 +322,7 @@ class CetakDokumenController extends Controller
         $matriks = [];
         $jamPerHari = [];
         $rekapPengawas = collect();
+        $totalHadir = 0;
 
         if ($paket) {
             $ruangList = $paket->ruang()->withCount('siswa')->orderBy('nama')->get();
@@ -325,6 +330,8 @@ class CetakDokumenController extends Controller
                 ->where('paket_ujian_id', $paket->id)
                 ->orderBy('tanggal')
                 ->get();
+
+            $totalHadir = $jadwalSemua->where('status', 'hadir')->count();
 
             $tanggalList = collect($paket->tanggalPelaksanaan())
                 ->merge($jadwalSemua->map(fn ($j) => $j->tanggal?->toDateString())->filter())
@@ -340,18 +347,7 @@ class CetakDokumenController extends Controller
                 }
             }
 
-            $ujianPaket = $paket->ujian()->orderBy('waktu_mulai')->get();
-            foreach ($ujianPaket->groupBy(fn ($u) => $u->waktu_mulai?->toDateString()) as $tgl => $items) {
-                if (! $tgl) {
-                    continue;
-                }
-                $mulaiMin = $items->min('waktu_mulai');
-                $selesaiMax = $items->max('waktu_selesai');
-                $jamPerHari[$tgl] = [
-                    'rentang' => ($mulaiMin?->format('H.i') ?? '-') . ' - ' . ($selesaiMax?->format('H.i') ?? '-'),
-                    'jumlah_mapel' => $items->count(),
-                ];
-            }
+            $jamPerHari = $this->bangunJamPerHari($paket);
 
             $rekapPengawas = $jadwalSemua
                 ->filter(fn ($j) => $j->pengawas !== null)
@@ -378,12 +374,171 @@ class CetakDokumenController extends Controller
             'matriks' => $matriks,
             'jamPerHari' => $jamPerHari,
             'rekapPengawas' => $rekapPengawas,
+            'totalHadir' => $totalHadir,
             'format' => $format,
             'tanggalSurat' => $tanggalSurat,
             'namaPanitia' => $namaPanitia,
             'pengaturan' => $pengaturan,
             'kompetensi' => $daftarHadirService->daftarKompetensiKeahlian(),
         ]);
+    }
+
+    /**
+     * Nama Fungsi: daftarHadirPengawas
+     * Algoritma:
+     * 1. Muat daftar Paket Ujian dan pilih paket yang diminta (atau paket yang memiliki jadwal/ujian).
+     * 2. Ambil seluruh jadwal pengawas pada paket tersebut, lalu saring HANYA yang berstatus `hadir` (sudah absen / menyimpan kehadiran).
+     * 3. Susun rincian harian, matriks kehadiran (khusus hadir), serta rekapitulasi total kehadiran masing-masing pengawas tanpa mencampur yang belum absen / tidak hadir.
+     */
+    public function daftarHadirPengawas(Request $request, DaftarHadirService $daftarHadirService)
+    {
+        if (! Schema::hasTable('paket_ujian')) {
+            return redirect()->route('dashboard')
+                ->with('error', 'Fitur Paket Ujian belum aktif: jalankan "php artisan migrate --force" di server.');
+        }
+
+        $paketList = PaketUjian::withCount(['ujian', 'ruang', 'pengawasJadwal'])
+            ->orderByDesc('id')
+            ->get();
+        $paket = $paketList->firstWhere('id', (int) $request->input('paket_id'))
+            ?? $paketList->firstWhere('pengawas_jadwal_count', '>', 0)
+            ?? $paketList->firstWhere('ujian_count', '>', 0)
+            ?? $paketList->first();
+
+        $format = $request->input('format', 'rincian') === 'matriks' ? 'matriks' : 'rincian';
+        $tanggalParam = (string) $request->input('tanggal', '');
+        $tanggalFilter = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalParam) ? $tanggalParam : null;
+        $tanggalSurat = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input('tanggal_surat', ''))
+            ? (string) $request->input('tanggal_surat')
+            : now()->toDateString();
+
+        $pengaturan = PengaturanSekolah::semua();
+        $namaPanitia = $request->exists('nama_panitia')
+            ? trim((string) $request->input('nama_panitia'))
+            : trim((string) ($pengaturan['nama_panitia'] ?? ''));
+
+        $ruangList = collect();
+        $tanggalList = [];
+        $tanggalCetak = [];
+        $jadwalHadir = collect();
+        $hadirPerTanggal = [];
+        $matriksHadir = [];
+        $jamPerHari = [];
+        $rekapHadir = collect();
+        $totalTerjadwal = 0;
+        $totalBelumAbsen = 0;
+        $totalTidakHadir = 0;
+
+        if ($paket) {
+            $ruangList = $paket->ruang()->withCount('siswa')->orderBy('nama')->get();
+            $jadwalSemua = PengawasJadwal::with(['ruang', 'pengawas', 'pengawasSemula'])
+                ->where('paket_ujian_id', $paket->id)
+                ->orderBy('tanggal')
+                ->get();
+
+            $totalTerjadwal = $jadwalSemua->count();
+            $totalBelumAbsen = $jadwalSemua->where('status', 'belum')->count();
+            $totalTidakHadir = $jadwalSemua->where('status', 'tidak_hadir')->count();
+
+            $jadwalHadirSemua = $jadwalSemua
+                ->filter(fn ($j) => $j->status === 'hadir' && $j->pengawas !== null)
+                ->values();
+
+            $tanggalList = collect($paket->tanggalPelaksanaan())
+                ->merge($jadwalSemua->map(fn ($j) => $j->tanggal?->toDateString())->filter())
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
+            $jadwalHadir = $tanggalFilter
+                ? $jadwalHadirSemua->filter(fn ($j) => $j->tanggal?->toDateString() === $tanggalFilter)->values()
+                : $jadwalHadirSemua;
+
+            $tanggalCetak = $tanggalFilter
+                ? [$tanggalFilter]
+                : $jadwalHadir->map(fn ($j) => $j->tanggal?->toDateString())->filter()->unique()->sort()->values()->all();
+
+            foreach ($jadwalHadir->groupBy(fn ($j) => $j->tanggal?->toDateString()) as $tgl => $items) {
+                if (! $tgl) {
+                    continue;
+                }
+                $urut = $items->sortBy(fn ($j) => sprintf(
+                    '%s_%s',
+                    $j->ruang?->nama ?? 'ZZZ',
+                    $j->absen_at?->format('H:i:s') ?? '99:99:99'
+                ))->values();
+                $hadirPerTanggal[$tgl] = $urut;
+
+                foreach ($urut as $j) {
+                    $matriksHadir[$tgl][$j->ruang_ujian_id] = $j;
+                }
+            }
+
+            $jamPerHari = $this->bangunJamPerHari($paket);
+
+            $rekapHadir = $jadwalHadir
+                ->groupBy('pengawas_id')
+                ->map(function (Collection $items) {
+                    $guru = $items->first()->pengawas;
+                    $rincian = $items->sortBy('tanggal')->map(fn ($j) => ($j->tanggal?->locale('id')->translatedFormat('d M') ?? '-')
+                        . ' (' . ($j->ruang?->nama ?? '-') . ')')->values()->all();
+
+                    return [
+                        'nama' => $guru->name,
+                        'username' => $guru->username,
+                        'jumlah_hadir' => $items->count(),
+                        'rincian_tugas' => $rincian,
+                    ];
+                })
+                ->sortBy(fn ($r) => sprintf('%04d_%s', 9999 - $r['jumlah_hadir'], $r['nama']))
+                ->values();
+        }
+
+        return view('admin.cetak-dokumen.daftar-hadir-pengawas', [
+            'paketList' => $paketList,
+            'paket' => $paket,
+            'ruangList' => $ruangList,
+            'tanggalList' => $tanggalList,
+            'tanggalCetak' => $tanggalCetak,
+            'tanggalFilter' => $tanggalFilter,
+            'jadwalHadir' => $jadwalHadir,
+            'hadirPerTanggal' => $hadirPerTanggal,
+            'matriksHadir' => $matriksHadir,
+            'jamPerHari' => $jamPerHari,
+            'rekapHadir' => $rekapHadir,
+            'totalTerjadwal' => $totalTerjadwal,
+            'totalBelumAbsen' => $totalBelumAbsen,
+            'totalTidakHadir' => $totalTidakHadir,
+            'format' => $format,
+            'tanggalSurat' => $tanggalSurat,
+            'namaPanitia' => $namaPanitia,
+            'pengaturan' => $pengaturan,
+            'kompetensi' => $daftarHadirService->daftarKompetensiKeahlian(),
+        ]);
+    }
+
+    /**
+     * Nama Fungsi: bangunJamPerHari
+     * Algoritma: Hitung rentang jam ujian (mulai paling awal - selesai paling akhir) serta jumlah mapel per tanggal paket.
+     */
+    private function bangunJamPerHari(PaketUjian $paket): array
+    {
+        $jamPerHari = [];
+        $ujianPaket = $paket->ujian()->orderBy('waktu_mulai')->get();
+        foreach ($ujianPaket->groupBy(fn ($u) => $u->waktu_mulai?->toDateString()) as $tgl => $items) {
+            if (! $tgl) {
+                continue;
+            }
+            $mulaiMin = $items->min('waktu_mulai');
+            $selesaiMax = $items->max('waktu_selesai');
+            $jamPerHari[$tgl] = [
+                'rentang' => ($mulaiMin?->format('H.i') ?? '-') . ' - ' . ($selesaiMax?->format('H.i') ?? '-'),
+                'jumlah_mapel' => $items->count(),
+            ];
+        }
+
+        return $jamPerHari;
     }
 
     /**

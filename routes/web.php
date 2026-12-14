@@ -64,6 +64,7 @@ Route::middleware(['auth', 'account'])->group(function () {
         Route::get('cetak-dokumen/rekap-kehadiran', [Admin\CetakDokumenController::class, 'rekapKehadiran'])->name('cetak-dokumen.rekap-kehadiran');
         Route::post('cetak-dokumen/rekap-kehadiran', [Admin\CetakDokumenController::class, 'simpanKehadiranAdmin'])->name('cetak-dokumen.simpan-kehadiran');
         Route::get('cetak-dokumen/jadwal-pengawas', [Admin\CetakDokumenController::class, 'jadwalPengawas'])->name('cetak-dokumen.jadwal-pengawas');
+        Route::get('cetak-dokumen/daftar-hadir-pengawas', [Admin\CetakDokumenController::class, 'daftarHadirPengawas'])->name('cetak-dokumen.daftar-hadir-pengawas');
         Route::get('kartu-ujian', [KartuUjianController::class, 'index'])->name('kartu-ujian.index');
         Route::get('cetak-jadwal', [Admin\PaketUjianController::class, 'cetakJadwalUmum'])->name('cetak-jadwal.index');
 

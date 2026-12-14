@@ -2,7 +2,7 @@
 
 @section('title', 'Cetak Dokumen Ujian')
 @section('page-title', 'Cetak Dokumen Ujian')
-@section('page-subtitle', 'Pusat pencetakan Jadwal, Daftar Hadir, Berita Acara, Jadwal Pengawas & Kartu Ujian')
+@section('page-subtitle', 'Pusat pencetakan Jadwal, Daftar Hadir, Berita Acara, Jadwal Pengawas, Daftar Hadir Pengawas & Kartu Ujian')
 
 @push('styles')
 <style>
@@ -90,7 +90,7 @@
                     <i class="ri-printer-line"></i>
                     <h3>Belum Ada Paket Ujian</h3>
                     <p class="text-sm text-muted" style="max-width: 520px; margin: 0 auto 1.25rem;">
-                        Buat <strong>Paket Ujian</strong> terlebih dahulu (mis. PTS Ganjil / PAS Genap) agar Panitia dapat mencetak Jadwal, Daftar Hadir per Ruang, Berita Acara, Jadwal Pengawas, dan Kartu Peserta sekaligus.
+                        Buat <strong>Paket Ujian</strong> terlebih dahulu (mis. PTS Ganjil / PAS Genap) agar Panitia dapat mencetak Jadwal, Daftar Hadir Siswa, Berita Acara, Jadwal Pengawas, Daftar Hadir Pengawas, dan Kartu Peserta sekaligus.
                     </p>
                     <div class="flex items-center gap-2 wrap" style="justify-content: center;">
                         <a href="{{ route('admin.paket-ujian.index') }}" class="btn btn-primary"><i class="ri-stack-line"></i> Buka Paket Ujian</a>
@@ -137,6 +137,7 @@
                     <span class="badge {{ $ruangList->isNotEmpty() ? 'badge-green' : 'badge-yellow' }}"><i class="ri-building-2-line"></i> {{ $ruangList->count() }} Ruang</span>
                     <span class="badge {{ $totalPesertaRuang > 0 ? 'badge-green' : 'badge-yellow' }}"><i class="ri-group-line"></i> {{ $totalPesertaRuang }} Siswa di Ruang</span>
                     <span class="badge {{ $totalPengawasTerjadwal > 0 ? 'badge-green' : 'badge-yellow' }}"><i class="ri-user-star-line"></i> {{ $totalPengawasTerjadwal }} Penugasan Pengawas</span>
+                    <span class="badge {{ $totalPengawasHadir > 0 ? 'badge-green' : 'badge-yellow' }}"><i class="ri-user-follow-line"></i> {{ $totalPengawasHadir }} Pengawas Hadir</span>
                 </div>
                 <div class="text-xs text-muted">
                     Seluruh dokumen di bawah langsung terbuka dalam format siap cetak A4 / PDF.
@@ -144,7 +145,7 @@
             </div>
         </div>
 
-        {{-- 5 Kartu Dokumen Resmi Panitia --}}
+        {{-- 6 Kartu Dokumen Resmi Panitia --}}
         <div class="doc-grid">
             {{-- 1. Jadwal Ujian --}}
             <div class="doc-card card-accent">
@@ -311,7 +312,7 @@
                     </div>
                     <div style="min-width:0;">
                         <h3 class="mb-0">4. Jadwal Pengawas</h3>
-                        <div class="text-xs text-muted">Jadwal tugas pengawas ruang (Matriks Hari &times; Ruang atau Rincian Harian) disertai rekap total tugas tiap pengawas.</div>
+                        <div class="text-xs text-muted">Rencana jadwal tugas pengawas sebelum ujian (Matriks Hari &times; Ruang atau Rincian Per Hari) disertai rekap penjadwalan.</div>
                     </div>
                 </div>
                 <form method="GET" action="{{ route('admin.cetak-dokumen.jadwal-pengawas') }}" target="_blank" class="doc-card-body">
@@ -321,7 +322,7 @@
                             <label class="form-label" for="jp_format">Format Tampilan</label>
                             <select id="jp_format" name="format" class="form-select">
                                 <option value="matriks">Matriks Semua Hari &times; Ruang</option>
-                                <option value="rincian">Rincian Per Hari + Paraf</option>
+                                <option value="rincian">Rincian Per Hari</option>
                             </select>
                         </div>
                         <div class="form-group mb-0">
@@ -343,15 +344,63 @@
                 </form>
             </div>
 
-            {{-- 5. Cetak Kartu Ujian Peserta --}}
+            {{-- 5. Daftar Hadir Pengawas --}}
             <div class="doc-card card-accent-green">
                 <div class="doc-card-head">
                     <div class="doc-num-ico green">
                         <span class="doc-step">5</span>
+                        <i class="ri-user-follow-line"></i>
+                    </div>
+                    <div style="min-width:0;">
+                        <h3 class="mb-0">5. Daftar Hadir Pengawas</h3>
+                        <div class="text-xs text-muted">Bukti kehadiran &amp; rekapan khusus pengawas yang sudah absen / menyimpan daftar hadir (terpisah dari yang belum absen/berhalangan).</div>
+                    </div>
+                </div>
+                <form method="GET" action="{{ route('admin.cetak-dokumen.daftar-hadir-pengawas') }}" target="_blank" class="doc-card-body">
+                    <input type="hidden" name="paket_id" value="{{ $paket->id }}">
+                    <div class="grid grid-2" style="gap:.65rem;">
+                        <div class="form-group mb-0">
+                            <label class="form-label" for="dhp_format">Format Tampilan</label>
+                            <select id="dhp_format" name="format" class="form-select">
+                                <option value="rincian">Daftar Hadir Per Hari</option>
+                                <option value="matriks">Matriks Kehadiran Hari &times; Ruang</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="form-label" for="dhp_tanggal">Filter Tanggal</label>
+                            <select id="dhp_tanggal" name="tanggal" class="form-select">
+                                <option value="">Semua Hari</option>
+                                @foreach($tanggalList as $t)
+                                    <option value="{{ $t }}">{{ \Carbon\Carbon::parse($t)->locale('id')->translatedFormat('D, d M Y') }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-2" style="gap:.65rem;">
+                        <div class="form-group mb-0">
+                            <label class="form-label" for="dhp_tgl_surat">Tanggal Surat</label>
+                            <input type="date" id="dhp_tgl_surat" name="tanggal_surat" class="form-control" value="{{ now()->toDateString() }}">
+                        </div>
+                        <div class="text-xs text-muted" style="align-self:end;padding-bottom:.35rem;">
+                            Tercatat <strong>{{ $totalPengawasHadir }}</strong> hadir dari <strong>{{ $totalPengawasTerjadwal }}</strong> penugasan.
+                        </div>
+                    </div>
+                    <div class="doc-card-foot">
+                        <a href="{{ route('admin.monitoring-ruangan.index', ['paket_id' => $paket->id]) }}" class="btn btn-ghost btn-sm"><i class="ri-radar-line"></i> Monitoring</a>
+                        <button type="submit" class="btn btn-green btn-sm"><i class="ri-printer-line"></i> Cetak Daftar Hadir Pengawas</button>
+                    </div>
+                </form>
+            </div>
+
+            {{-- 6. Cetak Kartu Ujian Peserta --}}
+            <div class="doc-card card-accent-green">
+                <div class="doc-card-head">
+                    <div class="doc-num-ico green">
+                        <span class="doc-step">6</span>
                         <i class="ri-id-card-line"></i>
                     </div>
                     <div style="min-width:0;">
-                        <h3 class="mb-0">5. Cetak Kartu Ujian Peserta</h3>
+                        <h3 class="mb-0">6. Cetak Kartu Ujian Peserta</h3>
                         <div class="text-xs text-muted">Satu kartu login untuk setiap peserta lengkap dengan NISN/NIS, Ruang/Kursi, Username, Password (maks. 6 digit), &amp; TTD Panitia.</div>
                     </div>
                 </div>

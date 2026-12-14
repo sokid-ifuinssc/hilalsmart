@@ -83,6 +83,9 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 @if($paket)
+                    <a href="{{ route('admin.cetak-dokumen.daftar-hadir-pengawas', ['paket_id' => $paket->id]) }}" class="btn">
+                        <i class="ri-user-follow-line"></i> Daftar Hadir Pengawas ({{ $totalHadir ?? 0 }})
+                    </a>
                     <a href="{{ route('admin.paket-ujian.pengawas.index', $paket) }}" class="btn">
                         <i class="ri-user-settings-line"></i> Atur Pengawas
                     </a>
@@ -111,7 +114,7 @@
                 <span>Format Tampilan</span>
                 <select name="format" class="tb-select" onchange="this.form.submit()">
                     <option value="matriks" @selected($format === 'matriks')>Matriks Semua Hari &times; Ruang</option>
-                    <option value="rincian" @selected($format === 'rincian')>Rincian Per Hari + Paraf</option>
+                    <option value="rincian" @selected($format === 'rincian')>Rincian Per Hari</option>
                 </select>
             </label>
             <label class="tb-field">
@@ -194,8 +197,7 @@
                         <th style="width:120px;">Ruang</th>
                         <th style="width:74px;">Peserta</th>
                         <th>Nama Pengawas</th>
-                        <th style="width:140px;">Status</th>
-                        <th style="width:90px;">Paraf</th>
+                        <th style="width:180px;">Keterangan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -213,8 +215,7 @@
                                 <span style="color:#94a3b8;">Belum ditentukan</span>
                             @endif
                         </td>
-                        <td class="tc">{{ $j ? (\App\Models\PengawasJadwal::STATUS[$j->status] ?? $j->status) : '-' }}</td>
-                        <td></td>
+                        <td>{{ $j?->pengawasSemula ? 'Pengganti ' . $j->pengawasSemula->name : '' }}</td>
                     </tr>
                 @endforeach
                 </tbody>
@@ -223,13 +224,16 @@
     @endif
 
     @if($rekapPengawas->isNotEmpty())
-        <div class="rekap-title">Rekapitulasi Tugas Mengawas</div>
+        <div class="rekap-title">Rekapitulasi Penjadwalan Tugas Mengawas</div>
+        <div style="font-size:10px;color:#475569;margin-bottom:5px;">
+            Catatan: Data di bawah adalah rencana penjadwalan tugas mengawas (sebelum/selama ujian). Realisasi kehadiran dicetak terpisah pada menu <strong>Daftar Hadir Pengawas</strong>.
+        </div>
         <table class="sched-table" style="font-size:10.5px;">
             <thead>
                 <tr>
                     <th style="width:34px;">No</th>
                     <th>Nama Pengawas</th>
-                    <th style="width:110px;">Jumlah Tugas</th>
+                    <th style="width:130px;">Jumlah Dijadwalkan</th>
                     <th>Ruang Tugas</th>
                 </tr>
             </thead>
